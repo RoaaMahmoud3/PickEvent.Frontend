@@ -1,0 +1,36 @@
+<section class="min-h-screen">
+  <div class="mx-auto w-full max-w-7xl px-6 py-14">
+    <div class="mb-10 text-center">
+      <p class="text-sm font-bold uppercase tracking-[0.2em] text-(--orange-4)">
+        Recommended For You
+      </p>
+
+      <h1 class="mt-2 text-4xl font-extrabold text-slate-900">
+        Events Picked
+        <span class="text-(--orange-3)">For You</span>
+      </h1>
+
+      <p class="mx-auto mt-3 max-w-2xl text-sm text-slate-500">
+        Based on your interests and activity, here are events we think you'll enjoy.
+      </p>
+    </div>
+
+    @if (events().length === 0) {
+      <div class="py-16 text-center">
+        <p class="text-xl font-bold text-slate-800">No recommendations yet</p>
+
+        <p class="mt-2 text-sm text-slate-500">
+          Explore events and we'll improve your recommendations over time.
+        </p>
+      </div>
+    }
+
+    @if (events().length > 0) {
+      <div class="grid grid-cols-1 items-stretch gap-8 pb-10 sm:grid-cols-2 lg:grid-cols-3">
+        @for (event of events(); track event.id) {
+          <app-event-card [event]="event" (favoriteToggle)="toggleFavorite($event)" />
+        }
+      </div>
+    }
+  </div>
+</section>

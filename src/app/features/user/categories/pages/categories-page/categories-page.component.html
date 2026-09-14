@@ -1,0 +1,23 @@
+<section class="min-h-screen">
+  <div class="mx-auto w-full max-w-7xl px-6 py-10">
+    <div class="mb-8">
+      <p class="text-sm font-bold uppercase tracking-[0.22em] text-orange-600">Explore</p>
+
+      <h1 class="mt-2 text-4xl font-extrabold text-slate-900">Categories</h1>
+
+      <p class="mt-2 text-slate-700">Find your next experience by what excites you.</p>
+    </div>
+
+    @if (categories().length === 0) {
+      <div class="rounded-2xl bg-white/70 p-6 text-slate-700 shadow-sm">
+        No categories available.
+      </div>
+    } @else {
+      <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        @for (category of categories(); track category.id) {
+          <app-category-item [category]="category"></app-category-item>
+        }
+      </div>
+    }
+  </div>
+</section>

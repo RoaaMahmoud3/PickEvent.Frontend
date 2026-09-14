@@ -1,0 +1,11 @@
+<div class="user-shell" [style.--page-bg]="pageBackground()">
+  <app-user-navbar />
+
+  <main class="user-content">
+    <router-outlet />
+  </main>
+
+  @if (!isChatbotPage()) {
+    <app-chatbot-badge />
+  }
+</div>

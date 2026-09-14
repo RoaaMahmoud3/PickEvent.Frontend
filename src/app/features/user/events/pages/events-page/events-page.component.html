@@ -1,0 +1,431 @@
+<section class="min-h-screen ">
+  <div class="mx-auto w-full max-w-7xl px-6">
+    <!-- Page heading -->
+    <div class="py-14 text-center">
+      <h1 class="text-4xl font-extrabold leading-tight text-slate-900">
+        Find Your Next
+        <span class="text-(--orange-3)">Event</span>
+      </h1>
+
+      <span
+        class="mt-4 inline-flex rounded-full bg-orange-100 px-4 py-1.5 text-sm font-bold text-(--orange-4)"
+      >
+        Discover What's Happening
+      </span>
+    </div>
+
+    <!-- Discovery Panel -->
+    <div
+      class="relative z-20 mb-8 rounded-3xl border-3 border-orange-100 bg-white/70 px-6 py-5 shadow-md backdrop-blur-sm"
+    >
+      <!-- Decorative shape -->
+      <div
+        class="pointer-events-none absolute right-0 top-0 h-24 w-24 rounded-bl-full bg-orange-100/70"
+      ></div>
+
+      <div class="relative z-10">
+        <!-- Header -->
+        <div class="mb-4 flex items-center justify-between gap-4">
+          <div>
+            <p class="text-sm font-bold uppercase tracking-[0.2em] text-(--orange-4)">Explore</p>
+
+            <h2 class="mt-1 text-2xl font-bold text-slate-900">
+              Find something that fits your mood
+            </h2>
+          </div>
+
+          <!-- Sort -->
+          <div class="relative z-50">
+            <button
+              type="button"
+              (click)="toggleSort()"
+              class="flex cursor-pointer items-center gap-2 rounded-full bg-(--orange-4) px-5 py-3 text-sm font-bold text-white shadow-md transition hover:scale-105 hover:bg-(--orange-3)"
+              aria-label="Sort events"
+            >
+              <span>Sort</span>
+              <span aria-hidden="true">↕</span>
+            </button>
+
+            @if (sortOpen()) {
+              <div
+                class="absolute right-0 top-full z-50 mt-1 w-56 rounded-2xl border-3 border-orange-100 bg-white p-1.5 shadow-xl"
+              >
+                <button
+                  type="button"
+                  (click)="selectSort('newest')"
+                  class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-(--orange-4)"
+                >
+                  Newest
+                </button>
+
+                <button
+                  type="button"
+                  (click)="selectSort('oldest')"
+                  class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-(--orange-4)"
+                >
+                  Oldest
+                </button>
+
+                <button
+                  type="button"
+                  (click)="selectSort('titleAsc')"
+                  class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-(--orange-4)"
+                >
+                  Title A–Z
+                </button>
+
+                <button
+                  type="button"
+                  (click)="selectSort('titleDesc')"
+                  class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-(--orange-4)"
+                >
+                  Title Z–A
+                </button>
+
+                <button
+                  type="button"
+                  (click)="selectSort('priceAsc')"
+                  class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-(--orange-4)"
+                >
+                  Price Low–High
+                </button>
+
+                <button
+                  type="button"
+                  (click)="selectSort('priceDesc')"
+                  class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-(--orange-4)"
+                >
+                  Price High–Low
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Search -->
+        <div
+          class="mb-4 flex items-center gap-3 rounded-2xl border border-orange-100 bg-white px-5 py-3.5 shadow-sm transition focus-within:border-(--orange-3)"
+        >
+          <button
+            type="button"
+            (click)="searchEvents()"
+            class="flex cursor-pointer items-center justify-center text-lg text-(--orange-4) transition hover:scale-110"
+            aria-label="Search events"
+          >
+            ⌕
+          </button>
+
+          <input
+            type="text"
+            placeholder="Search events, venues or organizers..."
+            [value]="searchTerm()"
+            (input)="onSearchInput($any($event.target).value)"
+            (keydown.enter)="searchEvents()"
+            class="w-full bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400"
+          />
+        </div>
+
+        <!-- Filters -->
+        <div class="flex flex-wrap items-center gap-3">
+          <!-- Category -->
+          <div class="relative z-40">
+            <button
+              type="button"
+              (click)="toggleCategory()"
+              class="flex cursor-pointer items-center gap-2 rounded-full border border-orange-200 bg-[#FFF8F2] px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:bg-orange-50 hover:text-(--orange-4)"
+            >
+              <span>🎨</span>
+
+              <span>
+                {{ selectedCategoryName() }}
+              </span>
+
+              @if (selectedCategoryId() !== null) {
+                <span
+                  (click)="$event.stopPropagation(); clearCategory()"
+                  class="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-base leading-none text-(--orange-4) transition hover:bg-orange-200"
+                >
+                  ×
+                </span>
+              } @else {
+                <span class="text-slate-400">⌄</span>
+              }
+            </button>
+
+            @if (categoryOpen()) {
+              <div
+                class="absolute left-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border-3 border-orange-100 bg-white p-1.5 shadow-xl"
+              >
+                <div class="max-h-64 overflow-y-auto">
+                  <button
+                    type="button"
+                    (click)="clearCategory()"
+                    class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold transition"
+                    [class.bg-orange-50]="selectedCategoryId() === null"
+                    [class.text-(--orange-4)]="selectedCategoryId() === null"
+                    [class.text-slate-700]="selectedCategoryId() !== null"
+                  >
+                    All Categories
+                  </button>
+
+                  @for (category of categories(); track category.id) {
+                    <button
+                      type="button"
+                      (click)="selectCategory(category.id)"
+                      class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold transition hover:bg-orange-50 hover:text-(--orange-4)"
+                      [class.bg-orange-50]="selectedCategoryId() === category.id"
+                      [class.text-(--orange-4)]="selectedCategoryId() === category.id"
+                      [class.text-slate-700]="selectedCategoryId() !== category.id"
+                    >
+                      {{ category.name }}
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+
+          <!-- City -->
+          <div class="relative z-40">
+            <button
+              type="button"
+              (click)="toggleCity()"
+              class="flex cursor-pointer items-center gap-2 rounded-full border border-orange-200 bg-[#FFF8F2] px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:bg-orange-50 hover:text-(--orange-4)"
+            >
+              <span>📍</span>
+
+              <span>
+                {{ selectedCityName() }}
+              </span>
+
+              @if (selectedCityId() !== null) {
+                <span
+                  (click)="$event.stopPropagation(); clearCity()"
+                  class="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-base leading-none text-(--orange-4) transition hover:bg-orange-200"
+                >
+                  ×
+                </span>
+              } @else {
+                <span class="text-slate-400">⌄</span>
+              }
+            </button>
+
+            @if (cityOpen()) {
+              <div
+                class="absolute left-0 top-full z-50 mt-2 w-48 overflow-hidden rounded-2xl border-3 border-orange-100 bg-white p-1.5 shadow-xl"
+              >
+                <button
+                  type="button"
+                  (click)="clearCity()"
+                  class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold transition"
+                  [class.bg-orange-50]="selectedCityId() === null"
+                  [class.text-(--orange-4)]="selectedCityId() === null"
+                  [class.text-slate-700]="selectedCityId() !== null"
+                >
+                  All Cities
+                </button>
+
+                @for (city of cities; track city.id) {
+                  <button
+                    type="button"
+                    (click)="selectCity(city.id)"
+                    class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold transition hover:bg-orange-50 hover:text-(--orange-4)"
+                    [class.bg-orange-50]="selectedCityId() === city.id"
+                    [class.text-(--orange-4)]="selectedCityId() === city.id"
+                    [class.text-slate-700]="selectedCityId() !== city.id"
+                  >
+                    {{ city.name }}
+                  </button>
+                }
+              </div>
+            }
+          </div>
+
+          <!-- Date -->
+          <div class="relative z-30">
+            <button
+              type="button"
+              (click)="toggleDate()"
+              class="flex cursor-pointer items-center gap-2 rounded-full border border-orange-200 bg-[#FFF8F2] px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:bg-orange-50 hover:text-(--orange-4)"
+            >
+              <span>📅</span>
+
+              <span>
+                {{ selectedDate() ?? 'Date' }}
+              </span>
+
+              @if (selectedDate()) {
+                <span
+                  (click)="$event.stopPropagation(); clearDate()"
+                  class="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-base leading-none text-(--orange-4) transition hover:bg-orange-200"
+                >
+                  ×
+                </span>
+              } @else {
+                <span class="text-slate-400">⌄</span>
+              }
+            </button>
+
+            @if (dateOpen()) {
+              <div
+                class="absolute left-0 top-full z-50 mt-2 w-64 rounded-2xl border-3 border-orange-100 bg-white p-4 shadow-xl"
+              >
+                <p class="mb-3 text-xs font-bold uppercase tracking-[0.15em] text-(--orange-4)">
+                  Choose Date
+                </p>
+
+                <input
+                  type="date"
+                  [value]="selectedDate() ?? ''"
+                  (change)="selectDate($any($event.target).value)"
+                  class="w-full cursor-pointer rounded-xl border border-orange-200 bg-[#FFF8F2] px-4 py-2.5 text-sm font-semibold text-slate-700 outline-none transition focus:border-(--orange-3)"
+                />
+              </div>
+            }
+          </div>
+
+          <!-- Price -->
+          <div class="relative z-20">
+            <button
+              type="button"
+              (click)="togglePrice()"
+              class="flex cursor-pointer items-center gap-2 rounded-full border border-orange-200 bg-[#FFF8F2] px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:bg-orange-50 hover:text-(--orange-4)"
+            >
+              <span>EGP</span>
+
+              @if (maxPrice() !== null) {
+                <span> Up to {{ maxPrice() }} </span>
+
+                <span
+                  (click)="$event.stopPropagation(); clearPrice()"
+                  class="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-base leading-none text-(--orange-4) transition hover:bg-orange-200"
+                >
+                  ×
+                </span>
+              } @else {
+                <span>Price</span>
+                <span class="text-slate-400">⌄</span>
+              }
+            </button>
+
+            @if (priceOpen()) {
+              <div
+                class="absolute left-0 top-full z-50 mt-2 w-64 rounded-2xl border-3 border-orange-100 bg-white p-4 shadow-xl"
+              >
+                <p class="mb-3 text-xs font-bold uppercase tracking-[0.15em] text-(--orange-4)">
+                  Maximum Price
+                </p>
+
+                <div class="flex items-center gap-2">
+                  <input
+                    #priceInput
+                    type="number"
+                    min="0"
+                    placeholder="e.g. 500"
+                    [value]="maxPrice() ?? ''"
+                    (keydown.enter)="applyMaxPrice(priceInput.value)"
+                    class="min-w-0 flex-1 rounded-xl border border-orange-200 bg-[#FFF8F2] px-4 py-2.5 text-sm font-semibold text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-(--orange-3)"
+                  />
+
+                  <button
+                    type="button"
+                    (click)="applyMaxPrice(priceInput.value)"
+                    class="cursor-pointer rounded-xl bg-(--orange-4) px-4 py-2.5 text-sm font-bold text-white transition hover:bg-(--orange-3)"
+                  >
+                    Apply
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+
+          <!-- Free only -->
+          <button
+            type="button"
+            (click)="toggleFreeOnly()"
+            class="flex cursor-pointer items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold shadow-sm transition hover:-translate-y-0.5"
+            [class.bg-(--orange-4)]="freeOnly()"
+            [class.text-white]="freeOnly()"
+            [class.bg-[#FFF8F2]]="!freeOnly()"
+            [class.text-slate-700]="!freeOnly()"
+            [class.border]="!freeOnly()"
+            [class.border-orange-200]="!freeOnly()"
+          >
+            <span>✦</span>
+            <span>Free only</span>
+
+            @if (freeOnly()) {
+              <span class="ml-1 text-base leading-none"> × </span>
+            }
+          </button>
+
+          <!-- Applied Sort -->
+          @if (sortApplied()) {
+            <div
+              class="flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-4 py-2.5 text-sm font-bold text-(--orange-4)"
+            >
+              <span> Sort: {{ sortLabels[sort()] }} </span>
+
+              <button
+                type="button"
+                (click)="clearSort()"
+                class="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-lg leading-none transition hover:bg-orange-200"
+                aria-label="Clear sort"
+              >
+                ×
+              </button>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Results controls -->
+    <div class="mb-6 flex items-center justify-end">
+      <div
+        class="flex items-center gap-3 rounded-3xl border border-orange-200 bg-white/80 px-4 py-2.5 shadow-sm"
+      >
+        <span class="text-sm font-semibold text-slate-600"> Show </span>
+
+        <select
+          [value]="pageSize()"
+          (change)="changePageSize($any($event.target).value)"
+          class="cursor-pointer rounded-xl border border-orange-200 bg-[#FFF8F2] px-3 py-2 text-sm font-bold text-slate-700 outline-none transition focus:border-(--orange-3)"
+          aria-label="Events per page"
+        >
+          <option value="10">10</option>
+          <option value="20">20</option>
+          <option value="50">50</option>
+        </select>
+
+        <span class="text-sm font-semibold text-slate-600"> per page </span>
+      </div>
+    </div>
+    <!-- No Results -->
+    @if (events().length === 0) {
+      <div class="py-16 text-center">
+        <p class="text-xl font-bold text-slate-800">No events found</p>
+
+        <p class="mt-2 text-sm text-slate-500">Try changing your search or filters.</p>
+      </div>
+    }
+
+    <!-- Events grid -->
+    @if (events().length > 0) {
+      <div
+        class="relative z-0 grid grid-cols-1 items-stretch gap-8 pb-8 sm:grid-cols-2 lg:grid-cols-3"
+      >
+        @for (event of events(); track event.id) {
+          <app-event-card [event]="event"  (favoriteToggle)="toggleFavorite($event)"/>
+        }
+      </div>
+
+      <!-- Pagination -->
+      <app-pagination
+        [currentPage]="currentPage()"
+        [totalPages]="totalPages()"
+        (pageChange)="onPageChange($event)"
+      />
+    }
+  </div>
+</section>

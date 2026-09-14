@@ -1,0 +1,555 @@
+import { DatePipe } from '@angular/common';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { LucideHeart } from '@lucide/angular';
+import { ToastrService } from '@openng/ngx-toastr';
+
+import {
+  EventBookingConfigurationResponse,
+  EventResponse,
+  EventSessionResponse,
+  EventTicketPackageResponse,
+} from '../../models/event.model';
+import { EventsService } from '../../services/events.service';
+import { BasketService } from '../../../basket/services/basket.service';
+import { FavoritesService } from '../../../favorites/services/favorites.service';
+
+interface AvailableDate {
+  date: Date;
+  dateKey: string;
+}
+
+interface OpeningHour {
+  label: string;
+  value: string;
+}
+
+interface PackageExtraDetails {
+  durationMinutes: number | null;
+  peopleIncluded: number | null;
+  credits: number | null;
+  isRechargeable: boolean | null;
+}
+
+@Component({
+  selector: 'app-event-details-page',
+  standalone: true,
+  imports: [RouterLink, DatePipe, LucideHeart],
+  templateUrl: './event-details-page.component.html',
+  styleUrl: './event-details-page.component.css',
+})
+export class EventDetailsPageComponent implements OnInit {
+  private readonly route = inject(ActivatedRoute);
+  private readonly eventsService = inject(EventsService);
+  private readonly basketService = inject(BasketService);
+  private readonly favoritesService = inject(FavoritesService);
+  private readonly toastrService = inject(ToastrService);
+
+  event = signal<EventResponse | null>(null);
+
+  sessions = signal<EventSessionResponse[]>([]);
+  ticketPackages = signal<EventTicketPackageResponse[]>([]);
+
+  bookingConfiguration = signal<EventBookingConfigurationResponse | null>(null);
+
+  selectedDate = signal<string | null>(null);
+  selectedSessionId = signal<number | null>(null);
+  selectedPackageId = signal<number | null>(null);
+
+  quantity = signal(1);
+
+  isAddingToBasket = signal(false);
+  isUpdatingFavorite = signal(false);
+
+  pricingType = computed(
+    () => this.bookingConfiguration()?.pricingType?.replaceAll('_', '').toLowerCase() ?? '',
+  );
+
+  isPerPerson = computed(() => this.pricingType() === 'perperson');
+
+  isPerSession = computed(() => this.pricingType() === 'persession');
+
+  minimumQuantity = computed(() => {
+    if (!this.isPerPerson()) {
+      return 1;
+    }
+
+    return this.bookingConfiguration()?.minPeople ?? 1;
+  });
+
+  maximumQuantity = computed<number | null>(() => {
+    if (!this.isPerPerson()) {
+      return null;
+    }
+
+    return this.bookingConfiguration()?.maxPeople ?? null;
+  });
+
+  availableDates = computed<AvailableDate[]>(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const endDate = new Date(today);
+    endDate.setMonth(endDate.getMonth() + 1);
+
+    const startKey =
+      `${today.getFullYear()}-` +
+      `${String(today.getMonth() + 1).padStart(2, '0')}-` +
+      `${String(today.getDate()).padStart(2, '0')}`;
+
+    const endKey =
+      `${endDate.getFullYear()}-` +
+      `${String(endDate.getMonth() + 1).padStart(2, '0')}-` +
+      `${String(endDate.getDate()).padStart(2, '0')}`;
+
+    const uniqueDates = new Map<string, Date>();
+
+    for (const session of this.sessions()) {
+      const dateKey = session.startDateTime.slice(0, 10);
+
+      if (dateKey < startKey || dateKey > endKey) {
+        continue;
+      }
+
+      if (!uniqueDates.has(dateKey)) {
+        uniqueDates.set(dateKey, new Date(`${dateKey}T00:00:00`));
+      }
+    }
+
+    return Array.from(uniqueDates.entries())
+      .sort(([firstDate], [secondDate]) => firstDate.localeCompare(secondDate))
+      .map(([dateKey, date]) => ({
+        dateKey,
+        date,
+      }));
+  });
+
+  selectedDateSessions = computed(() => {
+    const selectedDate = this.selectedDate();
+
+    if (!selectedDate) {
+      return [];
+    }
+
+    return this.sessions()
+      .filter((session) => session.startDateTime.slice(0, 10) === selectedDate)
+      .sort((a, b) => a.startDateTime.localeCompare(b.startDateTime));
+  });
+
+  selectedSession = computed(() => {
+    const sessionId = this.selectedSessionId();
+
+    if (!sessionId) {
+      return null;
+    }
+
+    return this.sessions().find((session) => session.id === sessionId) ?? null;
+  });
+
+  selectedPackage = computed(() => {
+    const packageId = this.selectedPackageId();
+
+    if (!packageId) {
+      return null;
+    }
+
+    return this.ticketPackages().find((packageItem) => packageItem.id === packageId) ?? null;
+  });
+
+  dateStepComplete = computed(() => {
+    return this.selectedDate() !== null;
+  });
+
+  timeStepComplete = computed(() => {
+    if (!this.bookingConfiguration()?.requiresTimeSlot) {
+      return this.dateStepComplete();
+    }
+
+    return this.selectedSessionId() !== null;
+  });
+
+  packageStepVisible = computed(() => {
+    return this.timeStepComplete() && this.ticketPackages().length > 0;
+  });
+
+  packageStepComplete = computed(() => {
+    if (this.ticketPackages().length === 0) {
+      return this.timeStepComplete();
+    }
+
+    return this.selectedPackageId() !== null;
+  });
+
+  quantityStepVisible = computed(() => {
+    return this.packageStepComplete();
+  });
+
+  summaryVisible = computed(() => {
+    return this.quantityStepVisible() && this.quantity() >= this.minimumQuantity();
+  });
+
+  selectedUnitPrice = computed(() => {
+    const packageItem = this.selectedPackage();
+
+    if (packageItem) {
+      return packageItem.price;
+    }
+
+    const session = this.selectedSession();
+
+    if (session?.price !== null && session?.price !== undefined) {
+      return session.price;
+    }
+
+    return this.event()?.price ?? 0;
+  });
+
+  selectedTotalPrice = computed(() => {
+    return this.selectedUnitPrice() * this.quantity();
+  });
+
+  eventDuration = computed<string | null>(() => {
+    const configuredDuration = this.bookingConfiguration()?.durationMinutes;
+
+    if (configuredDuration) {
+      return this.formatDuration(configuredDuration);
+    }
+
+    const timedSession = this.sessions().find((session) => session.endDateTime !== null);
+
+    if (!timedSession?.endDateTime) {
+      return null;
+    }
+
+    const start = new Date(timedSession.startDateTime);
+    const end = new Date(timedSession.endDateTime);
+
+    const durationMinutes = (end.getTime() - start.getTime()) / 60000;
+
+    if (durationMinutes <= 0) {
+      return null;
+    }
+
+    return this.formatDuration(durationMinutes);
+  });
+
+  openingHours = computed<OpeningHour[]>(() => {
+    const json = this.bookingConfiguration()?.openingHoursJson;
+
+    if (!json) {
+      return [];
+    }
+
+    try {
+      const parsed = JSON.parse(json);
+
+      if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+        return [];
+      }
+
+      return Object.entries(parsed).map(([key, value]) => ({
+        label: key.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()),
+        value: String(value),
+      }));
+    } catch {
+      return [];
+    }
+  });
+
+  bookingExtraDetails = computed(() => {
+    const json = this.bookingConfiguration()?.detailsJson;
+
+    if (!json) {
+      return {
+        activityType: null,
+        includes: null,
+      };
+    }
+
+    try {
+      const details = JSON.parse(json);
+
+      return {
+        activityType: details.activity_type ?? null,
+        includes: details.includes ?? null,
+      };
+    } catch {
+      return {
+        activityType: null,
+        includes: null,
+      };
+    }
+  });
+
+  ngOnInit(): void {
+    const eventId = Number(this.route.snapshot.paramMap.get('id'));
+
+    if (!eventId) {
+      console.error('Invalid event id');
+      return;
+    }
+
+    this.loadEvent(eventId);
+    this.loadSessions(eventId);
+    this.loadTicketPackages(eventId);
+    this.loadBookingConfiguration(eventId);
+  }
+
+  selectDate(dateKey: string): void {
+    if (this.selectedDate() === dateKey) {
+      this.selectedDate.set(null);
+      this.selectedSessionId.set(null);
+      this.resetPackageSelection();
+      return;
+    }
+
+    this.selectedDate.set(dateKey);
+
+    if (this.bookingConfiguration()?.requiresTimeSlot) {
+      this.selectedSessionId.set(null);
+    } else {
+      const dateSession = this.sessions().find(
+        (session) => session.startDateTime.slice(0, 10) === dateKey,
+      );
+
+      this.selectedSessionId.set(dateSession?.id ?? null);
+    }
+
+    this.resetPackageSelection();
+  }
+
+  isSessionUnavailable(session: EventSessionResponse): boolean {
+    if (session.availableTickets <= 0) {
+      return true;
+    }
+
+    const cairoNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Cairo' }));
+
+    return new Date(session.startDateTime) <= cairoNow;
+  }
+
+  selectSession(sessionId: number): void {
+    const session = this.sessions().find((item) => item.id === sessionId);
+
+    if (!session || this.isSessionUnavailable(session)) {
+      return;
+    }
+
+    if (this.selectedSessionId() === sessionId) {
+      this.selectedSessionId.set(null);
+      this.resetPackageSelection();
+      return;
+    }
+
+    this.selectedSessionId.set(sessionId);
+    this.resetPackageSelection();
+  }
+
+  selectPackage(packageId: number): void {
+    if (this.selectedPackageId() === packageId) {
+      this.resetPackageSelection();
+      return;
+    }
+
+    this.selectedPackageId.set(packageId);
+    this.quantity.set(this.minimumQuantity());
+  }
+
+  increaseQuantity(): void {
+    const maximum = this.maximumQuantity();
+
+    if (maximum !== null && this.quantity() >= maximum) {
+      return;
+    }
+
+    this.quantity.update((value) => value + 1);
+  }
+
+  decreaseQuantity(): void {
+    if (this.quantity() <= this.minimumQuantity()) {
+      return;
+    }
+
+    this.quantity.update((value) => value - 1);
+  }
+
+  addToBasket(): void {
+    const event = this.event();
+
+    if (!event || !this.summaryVisible() || this.isAddingToBasket()) {
+      return;
+    }
+
+    const sessionId = this.selectedSessionId();
+
+    const ticketPackageId = this.ticketPackages().length > 0 ? this.selectedPackageId() : null;
+
+    this.isAddingToBasket.set(true);
+
+    this.basketService.addItem(event.id, sessionId, ticketPackageId, this.quantity()).subscribe({
+      next: () => {
+        this.isAddingToBasket.set(false);
+
+        this.toastrService.success('Event added to your basket', 'Basket');
+      },
+
+      error: (error) => {
+        console.error('Add to basket error:', error);
+
+        this.isAddingToBasket.set(false);
+
+        this.toastrService.error(
+          'Could not add this event to your basket. Please try again.',
+          'Basket',
+        );
+      },
+    });
+  }
+
+  getPackageDetails(packageItem: EventTicketPackageResponse): PackageExtraDetails {
+    if (!packageItem.detailsJson) {
+      return {
+        durationMinutes: null,
+        peopleIncluded: null,
+        credits: null,
+        isRechargeable: null,
+      };
+    }
+
+    try {
+      const details = JSON.parse(packageItem.detailsJson);
+
+      return {
+        durationMinutes: details.duration_minutes ?? null,
+        peopleIncluded: details.people_included ?? null,
+        credits: details.credits ?? null,
+        isRechargeable: details.is_rechargeable ?? null,
+      };
+    } catch {
+      return {
+        durationMinutes: null,
+        peopleIncluded: null,
+        credits: null,
+        isRechargeable: null,
+      };
+    }
+  }
+
+  formatDuration(minutes: number): string {
+    if (minutes < 60) {
+      return `${minutes} minutes`;
+    }
+
+    const hours = Math.floor(minutes / 60);
+    const remainingMinutes = minutes % 60;
+
+    if (remainingMinutes === 0) {
+      return hours === 1 ? '1 hour' : `${hours} hours`;
+    }
+
+    return `${hours}h ${remainingMinutes}m`;
+  }
+
+  toggleFavorite(): void {
+    const event = this.event();
+
+    if (!event || this.isUpdatingFavorite()) {
+      return;
+    }
+
+    const wasFavorite = event.isFavorite;
+
+    const request = wasFavorite
+      ? this.favoritesService.removeFavorite(event.id)
+      : this.favoritesService.addFavorite(event.id);
+
+    this.isUpdatingFavorite.set(true);
+
+    request.subscribe({
+      next: () => {
+        this.event.update((currentEvent) =>
+          currentEvent ? { ...currentEvent, isFavorite: !currentEvent.isFavorite } : null,
+        );
+
+        this.isUpdatingFavorite.set(false);
+
+        this.toastrService.success(
+          wasFavorite ? 'Event removed from your favorites' : 'Event added to your favorites',
+          'Favorites',
+        );
+      },
+
+      error: (error) => {
+        console.error('Failed to update favorite', error);
+
+        this.isUpdatingFavorite.set(false);
+
+        this.toastrService.error(
+          wasFavorite
+            ? 'Could not remove this event from your favorites.'
+            : 'Could not add this event to your favorites.',
+          'Favorites',
+        );
+      },
+    });
+  }
+
+  private resetPackageSelection(): void {
+    this.selectedPackageId.set(null);
+    this.quantity.set(this.minimumQuantity());
+  }
+
+  private loadEvent(eventId: number): void {
+    this.eventsService.getEventById(eventId).subscribe({
+      next: (response) => {
+        this.event.set(response);
+        this.favoritesService.setFavoriteState(response.id, response.isFavorite);
+      },
+
+      error: (error) => {
+        console.error('Event details error:', error);
+      },
+    });
+  }
+
+  private loadSessions(eventId: number): void {
+    this.eventsService.getEventSessions(eventId).subscribe({
+      next: (response) => {
+        this.sessions.set(response);
+      },
+
+      error: (error) => {
+        console.error('Event sessions error:', error);
+      },
+    });
+  }
+
+  private loadTicketPackages(eventId: number): void {
+    this.eventsService.getEventTicketPackages(eventId).subscribe({
+      next: (response) => {
+        this.ticketPackages.set(response);
+      },
+
+      error: (error) => {
+        console.error('Event ticket packages error:', error);
+      },
+    });
+  }
+
+  private loadBookingConfiguration(eventId: number): void {
+    this.eventsService.getBookingConfiguration(eventId).subscribe({
+      next: (response) => {
+        this.bookingConfiguration.set(response);
+        this.quantity.set(
+          response.pricingType?.replaceAll('_', '').toLowerCase() === 'perperson'
+            ? (response.minPeople ?? 1)
+            : 1,
+        );
+      },
+
+      error: (error) => {
+        console.error('Booking configuration error:', error);
+      },
+    });
+  }
+}

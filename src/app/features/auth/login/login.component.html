@@ -1,0 +1,71 @@
+<section class="auth-page auth-page--login">
+  <img src="/images/ProjectName.png" alt="PickEvent" class="auth-logo" />
+
+  <form class="auth-card" [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+    <h1 class="auth-title">Welcome back</h1>
+    <p class="auth-subtitle">Sign in to continue.</p>
+
+    <div class="auth-fields">
+      <div class="flex flex-col gap-1">
+        <div class="field">
+          <label for="login-email" class="sr-only">Email address</label>
+          <span class="field-icon"><svg lucideMail [size]="18"></svg></span>
+          <input
+            id="login-email"
+            formControlName="email"
+            type="email"
+            autocomplete="email"
+            placeholder="Email address"
+            class="field-input focus:text-orange-600 caret-orange-500"
+          />
+        </div>
+        <app-error-message [control]="loginForm.controls.email" label="Email" />
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <div class="field">
+          <label for="login-password" class="sr-only">Password</label>
+          <span class="field-icon"><svg lucideLock [size]="18"></svg></span>
+          <input
+            id="login-password"
+            formControlName="password"
+            autocomplete="current-password"
+            [type]="showPassword ? 'text' : 'password'"
+            placeholder="Password"
+            class="field-input focus:text-orange-600 caret-orange-500"
+          />
+          <button
+            type="button"
+            (click)="showPassword = !showPassword"
+            class="field-icon field-icon--trailing cursor-pointer text-orange-500 transition hover:text-orange-600"
+            aria-label="Toggle password visibility"
+          >
+            @if (showPassword) {
+              <svg lucideEyeOff [size]="18"></svg>
+            } @else {
+              <svg lucideEye [size]="18"></svg>
+            }
+          </button>
+        </div>
+        <app-error-message [control]="loginForm.controls.password" label="Password" />
+      </div>
+
+      <div class="auth-options">
+        <label class="check-label">
+          <input type="checkbox" formControlName="rememberMe" />
+          Remember me
+        </label>
+        <span class="auth-link">Forgot password?</span>
+      </div>
+
+      <button type="submit" class="btn-primary disabled:cursor-not-allowed disabled:opacity-50" [disabled]="loginForm.invalid">
+        Sign in
+      </button>
+    </div>
+
+    <p class="auth-switch">
+      Don't have an account?
+      <a routerLink="/register" class="auth-link">Create account</a>
+    </p>
+  </form>
+</section>

@@ -1,0 +1,13 @@
+@import '../auth-shared.css';
+
+@media (max-width: 767px) {
+  .auth-page--login {
+    padding-top: 11rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .auth-page--login {
+    padding-top: 9rem;
+  }
+}

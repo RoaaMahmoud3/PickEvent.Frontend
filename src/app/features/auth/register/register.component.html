@@ -1,0 +1,163 @@
+<section class="auth-page auth-page--register">
+  <img src="/images/ProjectName.png" alt="PickEvent" class="auth-logo" />
+
+  <form class="auth-card" [formGroup]="registerForm" (ngSubmit)="onSubmit()">
+    <h1 class="auth-title">Create account</h1>
+    <p class="auth-subtitle">Join the event community.</p>
+
+    <div class="auth-fields">
+      <div class="flex flex-col gap-1">
+        <div class="field">
+          <label for="register-fullname" class="sr-only">Full name</label>
+          <span class="field-icon">
+            <svg lucideUser [size]="18"></svg>
+          </span>
+
+          <input
+            id="register-fullname"
+            formControlName="fullName"
+            type="text"
+            placeholder="Full name"
+            class="field-input  focus:text-orange-600 caret-orange-500"
+          />
+        </div>
+
+        <app-error-message [control]="registerForm.controls.fullName" label="Full name" />
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <div class="field">
+          <label for="register-email" class="sr-only">Email address</label>
+          <span class="field-icon">
+            <svg lucideMail [size]="18"></svg>
+          </span>
+
+          <input
+            id="register-email"
+            formControlName="email"
+            type="email"
+            placeholder="Email address"
+            class="field-input focus:text-orange-600 caret-orange-500"
+          />
+        </div>
+
+        <app-error-message [control]="registerForm.controls.email" label="Email" />
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <div class="field">
+          <label for="register-phone" class="sr-only">Phone number</label>
+          <span class="field-icon">
+            <svg lucidePhone [size]="18"></svg>
+          </span>
+
+          <input
+            id="register-phone"
+            formControlName="phoneNumber"
+            type="tel"
+            placeholder="Phone number"
+            class="field-input focus:text-orange-600 caret-orange-500"
+          />
+        </div>
+
+        <app-error-message
+          [control]="registerForm.controls.phoneNumber"
+          label="Phone number"
+          patternMessage="Please enter a valid Egyptian mobile number."
+        />
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <div class="field">
+          <label for="register-password" class="sr-only">Password</label>
+          <span class="field-icon">
+            <svg lucideLock [size]="18"></svg>
+          </span>
+
+          <input
+            id="register-password"
+            formControlName="password"
+            autocomplete="new-password"
+            [type]="showPassword ? 'text' : 'password'"
+            placeholder="Password"
+            class="field-input focus:text-orange-600 caret-orange-500"
+          />
+
+          <button
+            type="button"
+            (click)="showPassword = !showPassword"
+            class="field-icon field-icon--trailing cursor-pointer text-orange-500 transition hover:text-orange-600"
+            aria-label="Toggle password visibility"
+          >
+            @if (showPassword) {
+              <svg lucideEyeOff [size]="18"></svg>
+            } @else {
+              <svg lucideEye [size]="18"></svg>
+            }
+          </button>
+        </div>
+
+        <app-error-message [control]="registerForm.controls.password" label="Password" />
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <div class="field">
+          <label for="register-confirm-password" class="sr-only"> Confirm password </label>
+
+          <span class="field-icon">
+            <svg lucideLock [size]="18"></svg>
+          </span>
+
+          <input
+            id="register-confirm-password"
+            formControlName="confirmPassword"
+            autocomplete="new-password"
+            [type]="showConfirmPassword ? 'text' : 'password'"
+            placeholder="Confirm password"
+            class="field-input focus:text-orange-600 caret-orange-500"
+          />
+
+          <button
+            type="button"
+            (click)="showConfirmPassword = !showConfirmPassword"
+            class="field-icon field-icon--trailing cursor-pointer text-orange-500 transition hover:text-orange-600"
+            aria-label="Toggle confirm password visibility"
+          >
+            @if (showConfirmPassword) {
+              <svg lucideEyeOff [size]="18"></svg>
+            } @else {
+              <svg lucideEye [size]="18"></svg>
+            }
+          </button>
+        </div>
+
+        <app-error-message
+          [control]="registerForm.controls.confirmPassword"
+          label="Confirm password"
+        />
+
+        @if (
+          registerForm.controls.confirmPassword.touched &&
+          registerForm.controls.confirmPassword.value &&
+          registerForm.hasError('passwordMismatch')
+        ) {
+          <div
+            class="rounded-lg border border-red-300/50 bg-red-50/70 px-3 py-1.5 text-sm text-red-700"
+          >
+            <ul class="list-disc pl-4">
+              <li>Passwords do not match.</li>
+            </ul>
+          </div>
+        }
+      </div>
+
+      <button type="submit" class="btn-primary disabled:cursor-not-allowed disabled:opacity-50"
+      [disabled]="registerForm.invalid">Create account</button>
+    </div>
+
+    <p class="auth-switch">
+      Already have an account?
+      <a routerLink="/login" class="auth-link">Sign in</a>
+    </p>
+  </form>
+</section>

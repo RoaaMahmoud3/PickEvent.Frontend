@@ -1,0 +1,63 @@
+<section class="min-h-screen">
+  <div class="mx-auto w-full max-w-4xl px-6 py-14">
+    <div class="mb-8 flex items-end justify-between gap-6">
+      <div>
+        <p class="text-sm font-bold uppercase tracking-[0.2em] text-(--orange-4)">
+          Stay Updated
+        </p>
+
+        <h1 class="mt-2 text-4xl font-extrabold text-slate-900">
+          Notifications
+        </h1>
+
+        <p class="mt-2 text-sm text-slate-500">
+          Booking updates, reminders and important event changes.
+        </p>
+      </div>
+
+      @if (notificationCount() > 0) {
+        <button
+          type="button"
+          (click)="markAllAsRead()"
+          class="cursor-pointer rounded-xl bg-(--orange-4) px-4 py-2.5 text-sm font-bold text-white transition hover:bg-(--orange-3)"
+        >
+          Mark all as read
+        </button>
+      }
+    </div>
+
+    @if (notifications().length === 0) {
+      <div class="rounded-3xl bg-white px-6 py-16 text-center shadow-sm">
+        <p class="text-xl font-bold text-slate-800">
+          No notifications yet
+        </p>
+
+        <p class="mt-2 text-sm text-slate-500">
+          Your booking updates and event reminders will appear here.
+        </p>
+      </div>
+    }
+
+    @if (notifications().length > 0) {
+      <div class="space-y-4">
+        @for (notification of notifications(); track notification.id) {
+          <app-notification-item
+  [notification]="notification"
+  (markRead)="markAsRead($event)"
+  (notificationClick)="openNotification($event)"
+/>
+        }
+      </div>
+
+      @if (totalPages() > 1) {
+        <div class="mt-10">
+          <app-pagination
+            [currentPage]="currentPage()"
+            [totalPages]="totalPages()"
+            (pageChange)="onPageChange($event)"
+          />
+        </div>
+      }
+    }
+  </div>
+</section>

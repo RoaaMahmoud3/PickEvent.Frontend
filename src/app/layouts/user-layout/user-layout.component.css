@@ -1,0 +1,16 @@
+:host {
+  display: block;
+  min-height: 100vh;
+}
+
+.user-shell {
+  min-height: 100vh;
+  background: var(--page-bg, #ffffff);
+
+  /* Prevent navbar margin from escaping outside the shell */
+  display: flow-root;
+}
+
+.user-content {
+  min-height: 100vh;
+}
