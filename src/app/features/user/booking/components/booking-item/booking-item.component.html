@@ -1,36 +1,32 @@
-<article
-  class="rounded-[28px] border border-white/70 bg-[#FFF4E6] px-6 py-5 shadow-lg transition duration-300 hover:-translate-y-0.5 hover:shadow-xl"
->
+<article class="rounded-[28px] border border-white/70 bg-[#FFF4E6] px-6 py-5 shadow-lg transition duration-300 hover:-translate-y-0.5 hover:shadow-xl">
   <div class="flex flex-col gap-6 xl:flex-row xl:items-center">
     <!-- Booking information -->
     <div class="min-w-0 flex-1">
       <!-- Top -->
-      <div
-        class="flex flex-col gap-4 border-b border-orange-200/70 pb-5 sm:flex-row sm:items-center sm:justify-between"
-      >
+      <div class="flex flex-col gap-4 border-b border-orange-200/70 pb-5 sm:flex-row sm:items-center sm:justify-between">
         <!-- Booking code -->
         <h2 class="break-all text-xl font-extrabold text-orange-600">
-          {{ booking.bookingReference }}
+          {{ booking().bookingReference }}
         </h2>
 
         <!-- Status -->
         <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
           <!-- Booking status -->
           <div class="flex items-center gap-2">
-            <span class="text-xs font-semibold text-slate-500"> Booking: </span>
+            <span class="text-xs font-semibold text-slate-500">Booking:</span>
 
-            <span class="rounded-full px-3 py-1 text-xs font-bold" [class]="bookingStatusClass">
-              {{ booking.status }}
+            <span class="rounded-full px-3 py-1 text-xs font-bold" [class]="bookingStatusClass()">
+              {{ booking().status }}
             </span>
           </div>
 
           <!-- Payment status -->
-          @if (booking.paymentStatus) {
+          @if (booking().paymentStatus) {
             <div class="flex items-center gap-2">
-              <span class="text-xs font-semibold text-slate-500"> Payment: </span>
+              <span class="text-xs font-semibold text-slate-500">Payment:</span>
 
-              <span class="rounded-full px-3 py-1 text-xs font-bold" [class]="paymentStatusClass">
-                {{ booking.paymentStatus }}
+              <span class="rounded-full px-3 py-1 text-xs font-bold" [class]="paymentStatusClass()">
+                {{ booking().paymentStatus }}
               </span>
             </div>
           }
@@ -41,9 +37,7 @@
       <div class="mt-5 grid grid-cols-1 gap-y-5 sm:grid-cols-3 sm:divide-x sm:divide-orange-200/70">
         <!-- Created -->
         <div class="flex items-center gap-3 sm:pr-5">
-          <div
-            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100 text-orange-600"
-          >
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100 text-orange-600">
             <svg lucideCalendarDays [size]="19"></svg>
           </div>
 
@@ -51,16 +45,14 @@
             <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Created</p>
 
             <p class="mt-1 text-sm font-semibold text-[#17233C]">
-              {{ booking.createdAt | date: 'medium' }}
+              {{ booking().createdAt | date: 'medium' }}
             </p>
           </div>
         </div>
 
         <!-- Items -->
         <div class="flex items-center gap-3 sm:px-5">
-          <div
-            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100 text-orange-600"
-          >
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100 text-orange-600">
             <svg lucideTickets [size]="19"></svg>
           </div>
 
@@ -68,16 +60,14 @@
             <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Items</p>
 
             <p class="mt-1 text-lg font-extrabold text-[#17233C]">
-              {{ booking.itemCount }}
+              {{ booking().itemCount }}
             </p>
           </div>
         </div>
 
         <!-- Total -->
         <div class="flex items-center gap-3 sm:pl-5">
-          <div
-            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100 text-orange-600"
-          >
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100 text-orange-600">
             <svg lucideCreditCard [size]="19"></svg>
           </div>
 
@@ -85,8 +75,8 @@
             <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total</p>
 
             <p class="mt-1 text-lg font-extrabold text-orange-600">
-              {{ booking.totalPrice | number: '1.2-2' }}
-              {{ booking.currency }}
+              {{ booking().totalPrice | number: '1.2-2' }}
+              {{ booking().currency }}
             </p>
           </div>
         </div>
@@ -96,7 +86,7 @@
     <!-- Action -->
     <div class="flex shrink-0 xl:border-l xl:border-orange-200/70 xl:pl-7">
       <a
-        [routerLink]="['/bookings', booking.bookingId]"
+        [routerLink]="['/bookings', booking().bookingId]"
         class="flex w-full items-center justify-center gap-3 rounded-2xl border border-orange-500 bg-transparent px-6 py-3 text-sm font-bold text-orange-600 transition hover:bg-orange-500 hover:text-white xl:w-auto"
       >
         View Details

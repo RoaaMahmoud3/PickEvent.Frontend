@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideHeart } from '@lucide/angular';
 
@@ -12,11 +12,10 @@ import { FavoriteEventResponse } from '../../models/favorite.model';
   styleUrl: './favorite-item.component.css',
 })
 export class FavoriteItemComponent {
-  @Input({ required: true }) favorite!: FavoriteEventResponse;
-
-  @Output() remove = new EventEmitter<number>();
+  readonly favorite = input.required<FavoriteEventResponse>();
+  readonly remove = output<number>();
 
   removeFavorite(): void {
-    this.remove.emit(this.favorite.eventId);
+    this.remove.emit(this.favorite().eventId);
   }
 }

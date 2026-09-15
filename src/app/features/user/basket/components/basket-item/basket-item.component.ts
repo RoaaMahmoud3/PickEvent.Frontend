@@ -1,6 +1,5 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
-
 import { DatePipe } from '@angular/common';
+import { Component, input, output } from '@angular/core';
 
 import { BasketItemResponse } from '../../models/basket.model';
 
@@ -12,32 +11,31 @@ import { BasketItemResponse } from '../../models/basket.model';
   styleUrl: './basket-item.component.css',
 })
 export class BasketItemComponent {
-  @Input({ required: true })
-  item!: BasketItemResponse;
-
-  @Output()
-  remove = new EventEmitter<string>();
-
-  @Output()
-  quantityChange = new EventEmitter<number>();
+  readonly item = input.required<BasketItemResponse>();
+  readonly remove = output<string>();
+  readonly quantityChange = output<number>();
 
   onRemove(): void {
-    this.remove.emit(this.item.itemId);
+    this.remove.emit(this.item().itemId);
   }
 
   increaseQuantity(): void {
-    if (this.item.quantity >= this.item.availableQuantity) {
+    const item = this.item();
+
+    if (item.quantity >= item.availableQuantity) {
       return;
     }
 
-    this.quantityChange.emit(this.item.quantity + 1);
+    this.quantityChange.emit(item.quantity + 1);
   }
 
   decreaseQuantity(): void {
-    if (this.item.quantity <= 1) {
+    const item = this.item();
+
+    if (item.quantity <= 1) {
       return;
     }
 
-    this.quantityChange.emit(this.item.quantity - 1);
+    this.quantityChange.emit(item.quantity - 1);
   }
 }

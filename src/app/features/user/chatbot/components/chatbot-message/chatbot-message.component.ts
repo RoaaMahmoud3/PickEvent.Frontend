@@ -1,5 +1,5 @@
 import { DatePipe, NgClass } from '@angular/common';
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { ChatResponse, SuggestedAction } from '../../models/chatbot.model';
@@ -12,19 +12,19 @@ import { ChatResponse, SuggestedAction } from '../../models/chatbot.model';
   styleUrl: './chatbot-message.component.css',
 })
 export class ChatbotMessageComponent {
-  @Input({ required: true }) role!: 'user' | 'assistant';
-  @Input({ required: true }) content = '';
-  @Input() response?: ChatResponse;
+  readonly role = input.required<'user' | 'assistant'>();
+  readonly content = input.required<string>();
+  readonly response = input<ChatResponse>();
 
-  @Output() actionSelected = new EventEmitter<SuggestedAction>();
+  readonly actionSelected = output<SuggestedAction>();
 
-  get formattedContent(): string {
-    return this.content
+  readonly formattedContent = computed(() =>
+    this.content()
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
       .replace(/\*(.+?)\*/g, '<em>$1</em>')
-      .replace(/\n/g, '<br>');
-  }
+      .replace(/\n/g, '<br>'),
+  );
 }

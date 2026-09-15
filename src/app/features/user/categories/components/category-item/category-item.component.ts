@@ -1,8 +1,7 @@
-import { Component, Input } from '@angular/core';
+import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { CategoryResponse } from '../../models/category.model';
-
 @Component({
   selector: 'app-category-item',
   standalone: true,
@@ -11,5 +10,5 @@ import { CategoryResponse } from '../../models/category.model';
   styleUrl: './category-item.component.css',
 })
 export class CategoryItemComponent {
-  @Input({ required: true }) category!: CategoryResponse;
+  readonly category = input.required<CategoryResponse>();
 }

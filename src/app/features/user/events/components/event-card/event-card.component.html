@@ -1,11 +1,9 @@
-<article
-  class="flex h-full w-full max-w-sm flex-col overflow-hidden rounded-3xl bg-white shadow-lg"
->
+<article class="flex h-full w-full max-w-sm flex-col overflow-hidden rounded-3xl bg-white shadow-lg">
   <!-- Image -->
   <div class="relative h-64 overflow-hidden">
     <img
-      [src]="event.imageUrl ? 'https://localhost:7166' + event.imageUrl : '/images/BgImgBig.png'"
-      [alt]="event.title"
+      [src]="event().imageUrl ? 'https://localhost:7166' + event().imageUrl : '/images/BgImgBig.png'"
+      [alt]="event().title"
       class="h-full w-full object-cover object-center"
     />
 
@@ -14,11 +12,11 @@
       type="button"
       (click)="toggleFavorite()"
       class="absolute right-4 top-4 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/90 shadow-sm transition hover:scale-105"
-      [class.text-orange-500]="event.isFavorite"
-      [class.text-slate-800]="!event.isFavorite"
-      [attr.aria-label]="event.isFavorite ? 'Remove from favorites' : 'Add to favorites'"
+      [class.text-orange-500]="event().isFavorite"
+      [class.text-slate-800]="!event().isFavorite"
+      [attr.aria-label]="event().isFavorite ? 'Remove from favorites' : 'Add to favorites'"
     >
-      <svg lucideHeart [size]="20" [class.fill-orange-500]="event.isFavorite"></svg>
+      <svg lucideHeart [size]="20" [class.fill-orange-500]="event().isFavorite"></svg>
     </button>
   </div>
 
@@ -26,19 +24,18 @@
   <div class="flex flex-1 flex-col p-5">
     <!-- Category -->
     <p class="mb-2 text-sm font-bold text-(--orange-4)">
-      {{ event.category.name }}
+      {{ event().category.name }}
     </p>
 
     <!-- Title -->
     <h3 class="mb-3 min-h-14 text-xl font-bold leading-snug text-slate-900">
-      {{ event.title }}
+      {{ event().title }}
     </h3>
 
     <!-- Venue -->
     <div class="mb-4 flex items-center gap-2 text-sm text-slate-500">
       <svg lucideMapPin [size]="18" class="text-red-500"></svg>
-
-      <span>{{ event.venue }}</span>
+      <span>{{ event().venue }}</span>
     </div>
 
     <!-- Rating + Price -->
@@ -47,18 +44,18 @@
         <svg lucideStar [size]="18" class="fill-amber-400 text-amber-400"></svg>
 
         <span class="font-semibold text-slate-800">
-          {{ event.averageRating ?? 0 }}
+          {{ event().averageRating ?? 0 }}
         </span>
       </div>
 
       <span class="rounded-full bg-orange-50 px-4 py-2 text-sm font-bold text-orange-700">
-        {{ event.currency }} {{ event.price }}
+        {{ event().currency }} {{ event().price }}
       </span>
     </div>
 
     <!-- View Details -->
     <a
-      [routerLink]="['/events', event.id]"
+      [routerLink]="['/events', event().id]"
       class="mt-auto flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-(--orange-4) px-4 py-3 text-sm font-bold text-white transition hover:bg-(--orange-3)"
     >
       <span>View Details</span>

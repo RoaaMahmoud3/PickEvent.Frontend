@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 
 type PaginationItem = number | '...';
 
@@ -6,50 +6,42 @@ type PaginationItem = number | '...';
   selector: 'app-pagination',
   standalone: true,
   templateUrl: './pagination.component.html',
-  styleUrl: './pagination.component.css'
+  styleUrl: './pagination.component.css',
 })
-export class PaginationComponent implements OnChanges {
-  @Input() currentPage = 1;
-  @Input() totalPages = 1;
+export class PaginationComponent {
+  readonly currentPage = input(1);
+  readonly totalPages = input(1);
 
-  @Output() pageChange = new EventEmitter<number>();
+  readonly pageChange = output<number>();
 
-  pages: PaginationItem[] = [];
-
-  ngOnChanges(): void {
-  this.buildPages();
-}
-
-  goToPage(page: number): void {
-    if (page < 1 || page > this.totalPages || page === this.currentPage) return;
-
-    this.pageChange.emit(page);
-  }
-
-  private buildPages(): void {
-    const total = this.totalPages;
-    const current = this.currentPage;
+  readonly pages = computed<PaginationItem[]>(() => {
+    const total = this.totalPages();
+    const current = this.currentPage();
 
     if (total <= 1) {
-      this.pages = [];
-      return;
+      return [];
     }
 
     if (total <= 5) {
-      this.pages = Array.from({ length: total }, (_, i) => i + 1);
-      return;
+      return Array.from({ length: total }, (_, i) => i + 1);
     }
 
     if (current <= 3) {
-      this.pages = [1, 2, 3, '...', total];
-      return;
+      return [1, 2, 3, '...', total];
     }
 
     if (current >= total - 2) {
-      this.pages = [1, '...', total - 2, total - 1, total];
+      return [1, '...', total - 2, total - 1, total];
+    }
+
+    return [1, '...', current, current + 1, '...', total];
+  });
+
+  goToPage(page: number): void {
+    if (page < 1 || page > this.totalPages() || page === this.currentPage()) {
       return;
     }
 
-    this.pages = [1, '...', current, current + 1, '...', total];
+    this.pageChange.emit(page);
   }
 }
