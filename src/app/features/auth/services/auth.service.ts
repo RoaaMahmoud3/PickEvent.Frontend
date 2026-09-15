@@ -80,6 +80,23 @@ export class AuthService {
     }
   }
 
+  getUserId(): number | null {
+    const token = this.getAccessToken();
+
+    if (!token) {
+      return null;
+    }
+
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      const userId = Number(payload.sub);
+
+      return Number.isInteger(userId) ? userId : null;
+    } catch {
+      return null;
+    }
+  }
+  
   isRemembered(): boolean {
     return this.cookieService.get('rememberMe') === 'true';
   }

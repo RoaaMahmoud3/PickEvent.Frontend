@@ -308,6 +308,10 @@
         }
       </div>
 
+
+      <!-- Reviews -->
+      <app-reviews-section [eventId]="event()!.id"  (reviewsChanged)="onReviewsChanged()"/>
+
       <!-- Booking Area -->
       <div class="mt-8 max-w-5xl">
         <div

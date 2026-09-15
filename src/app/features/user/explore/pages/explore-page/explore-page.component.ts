@@ -1,0 +1,293 @@
+import {
+  Component,
+  computed,
+  inject,
+  OnDestroy,
+  OnInit,
+  signal,
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { ToastrService } from '@openng/ngx-toastr';
+
+import { LucideChevronRight } from '@lucide/angular';
+
+import { CategoriesService } from '../../../categories/services/categories.service';
+import { CategoryResponse } from '../../../categories/models/category.model';
+
+import { EventCardComponent } from '../../../events/components/event-card/event-card.component';
+import { EventResponse } from '../../../events/models/event.model';
+import { EventsService } from '../../../events/services/events.service';
+
+import { FavoritesService } from '../../../favorites/services/favorites.service';
+
+@Component({
+  selector: 'app-explore-page',
+  standalone: true,
+  imports: [
+    RouterLink,
+    EventCardComponent,
+    LucideChevronRight,
+  ],
+  templateUrl: './explore-page.component.html',
+  styleUrl: './explore-page.component.css',
+})
+export class ExplorePageComponent implements OnInit, OnDestroy {
+  private readonly eventsService = inject(EventsService);
+  private readonly categoriesService = inject(CategoriesService);
+  private readonly favoritesService = inject(FavoritesService);
+  private readonly toastrService = inject(ToastrService);
+
+  private heroInterval?: ReturnType<typeof setInterval>;
+  private recommendedInterval?: ReturnType<typeof setInterval>;
+  private exploreInterval?: ReturnType<typeof setInterval>;
+
+  readonly heroEvents = signal<EventResponse[]>([]);
+  readonly recommendedEvents = signal<EventResponse[]>([]);
+  readonly exploreEvents = signal<EventResponse[]>([]);
+  readonly categories = signal<CategoryResponse[]>([]);
+
+  readonly activeHeroIndex = signal(0);
+  readonly activeRecommendedPage = signal(0);
+  readonly activeExplorePage = signal(0);
+
+  readonly recommendedPages = computed(() =>
+    this.chunkEvents(this.recommendedEvents(), 3),
+  );
+
+  readonly explorePages = computed(() =>
+    this.chunkEvents(this.exploreEvents(), 3),
+  );
+
+  ngOnInit(): void {
+    this.loadHeroEvents();
+    this.loadRecommendedEvents();
+    this.loadExploreEvents();
+    this.loadCategories();
+  }
+
+  ngOnDestroy(): void {
+    this.stopHeroAutoSlide();
+    this.stopRecommendedAutoSlide();
+    this.stopExploreAutoSlide();
+  }
+
+  setHero(index: number): void {
+    this.activeHeroIndex.set(index);
+    this.startHeroAutoSlide();
+  }
+
+  setRecommendedPage(index: number): void {
+    this.activeRecommendedPage.set(index);
+    this.startRecommendedAutoSlide();
+  }
+
+  setExplorePage(index: number): void {
+    this.activeExplorePage.set(index);
+    this.startExploreAutoSlide();
+  }
+
+  toggleFavorite(event: EventResponse): void {
+    const wasFavorite = event.isFavorite;
+
+    const request = wasFavorite
+      ? this.favoritesService.removeFavorite(event.id)
+      : this.favoritesService.addFavorite(event.id);
+
+    request.subscribe({
+      next: () => {
+        this.updateFavoriteState(event.id, !wasFavorite);
+
+        this.toastrService.success(
+          wasFavorite
+            ? 'Event removed from your favorites'
+            : 'Event added to your favorites',
+          'Favorites',
+        );
+      },
+      error: (error) => {
+        console.error('Failed to update favorite', error);
+
+        this.toastrService.error(
+          'Could not update your favorites. Please try again.',
+          'Favorites',
+        );
+      },
+    });
+  }
+
+  private loadHeroEvents(): void {
+    this.eventsService
+      .getEvents({
+        pageNumber: 1,
+        pageSize: 4,
+        sort: 'newest',
+      })
+      .subscribe({
+        next: (response) => {
+          this.heroEvents.set(response.data);
+          this.activeHeroIndex.set(0);
+
+          this.startHeroAutoSlide();
+        },
+        error: (error) => {
+          console.error('Failed to load hero events', error);
+        },
+      });
+  }
+
+  private loadRecommendedEvents(): void {
+    this.eventsService.getRecommendedEvents(5).subscribe({
+      next: (response) => {
+        this.recommendedEvents.set(response);
+        this.activeRecommendedPage.set(0);
+
+        this.startRecommendedAutoSlide();
+      },
+      error: (error) => {
+        console.error('Failed to load recommended events', error);
+      },
+    });
+  }
+
+  private loadExploreEvents(): void {
+    this.eventsService
+      .getEvents({
+        pageNumber: 1,
+        pageSize: 5,
+        sort: 'newest',
+      })
+      .subscribe({
+        next: (response) => {
+          this.exploreEvents.set(response.data);
+          this.activeExplorePage.set(0);
+
+          this.startExploreAutoSlide();
+        },
+        error: (error) => {
+          console.error('Failed to load explore events', error);
+        },
+      });
+  }
+
+  private loadCategories(): void {
+    this.categoriesService.getCategories().subscribe({
+      next: (response) => {
+        this.categories.set(response.slice(0, 6));
+      },
+      error: (error) => {
+        console.error('Failed to load categories', error);
+      },
+    });
+  }
+
+  private startHeroAutoSlide(): void {
+    this.stopHeroAutoSlide();
+
+    if (this.heroEvents().length <= 1) {
+      return;
+    }
+
+    this.heroInterval = setInterval(() => {
+      const total = this.heroEvents().length;
+
+      this.activeHeroIndex.update(
+        (index) => (index + 1) % total,
+      );
+    }, 2300);
+  }
+
+  private stopHeroAutoSlide(): void {
+    if (this.heroInterval) {
+      clearInterval(this.heroInterval);
+      this.heroInterval = undefined;
+    }
+  }
+
+  private startRecommendedAutoSlide(): void {
+    this.stopRecommendedAutoSlide();
+
+    if (this.recommendedPages().length <= 1) {
+      return;
+    }
+
+    this.recommendedInterval = setInterval(() => {
+      const total = this.recommendedPages().length;
+
+      this.activeRecommendedPage.update(
+        (index) => (index + 1) % total,
+      );
+    }, 5000);
+  }
+
+  private stopRecommendedAutoSlide(): void {
+    if (this.recommendedInterval) {
+      clearInterval(this.recommendedInterval);
+      this.recommendedInterval = undefined;
+    }
+  }
+
+  private startExploreAutoSlide(): void {
+    this.stopExploreAutoSlide();
+
+    if (this.explorePages().length <= 1) {
+      return;
+    }
+
+    this.exploreInterval = setInterval(() => {
+      const total = this.explorePages().length;
+
+      this.activeExplorePage.update(
+        (index) => (index + 1) % total,
+      );
+    }, 5000);
+  }
+
+  private stopExploreAutoSlide(): void {
+    if (this.exploreInterval) {
+      clearInterval(this.exploreInterval);
+      this.exploreInterval = undefined;
+    }
+  }
+
+  private chunkEvents(
+    events: EventResponse[],
+    size: number,
+  ): EventResponse[][] {
+    const chunks: EventResponse[][] = [];
+
+    for (let index = 0; index < events.length; index += size) {
+      chunks.push(events.slice(index, index + size));
+    }
+
+    return chunks;
+  }
+
+  private updateFavoriteState(
+    eventId: number,
+    isFavorite: boolean,
+  ): void {
+    this.recommendedEvents.update((events) =>
+      events.map((event) =>
+        event.id === eventId
+          ? { ...event, isFavorite }
+          : event,
+      ),
+    );
+
+    this.exploreEvents.update((events) =>
+      events.map((event) =>
+        event.id === eventId
+          ? { ...event, isFavorite }
+          : event,
+      ),
+    );
+
+    this.heroEvents.update((events) =>
+      events.map((event) =>
+        event.id === eventId
+          ? { ...event, isFavorite }
+          : event,
+      ),
+    );
+  }
+}

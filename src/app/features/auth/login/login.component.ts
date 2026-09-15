@@ -68,7 +68,7 @@ export class LoginComponent {
 
         this.interestsService.getMyInterests().subscribe({
           next: (interests) => {
-            this.router.navigate([interests.length > 0 ? '/events' : '/interests']);
+            this.router.navigate([interests.length > 0 ? '/explore' : '/interests']);
           },
           error: (error) => {
             console.error('Failed to check interests:', error);

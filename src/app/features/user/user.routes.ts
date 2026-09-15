@@ -33,6 +33,17 @@ export const USER_ROUTES: Routes = [
         canActivate: [interestsGuard],
         children: [
           {
+            path: 'explore',
+            title: 'Explore',
+            data: {
+              pageBackground: '#B93445',
+            },
+            loadComponent: () =>
+              import('./explore/pages/explore-page/explore-page.component').then(
+                (m) => m.ExplorePageComponent,
+              ),
+          },
+          {
             path: 'events',
             data: {
               pageBackground: '#F7F0E7',

@@ -10,10 +10,18 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadChildren: () => import('./features/user/user.routes').then((m) => m.USER_ROUTES),
   },
-  //   {
-  //     path: 'admin',
-  //     loadChildren: () =>
-  //       import('./features/admin/admin.routes')
-  //         .then(m => m.ADMIN_ROUTES)
-  //   }
+
+  // {
+  //   path: 'admin',
+  //   loadChildren: () =>
+  //     import('./features/admin/admin.routes').then(
+  //       (m) => m.ADMIN_ROUTES,
+  //     ),
+  // },
+
+  {
+    path: '**',
+    loadComponent: () =>
+      import('./shared/components/not-found/not-found.component').then((m) => m.NotFoundComponent),
+  },
 ];

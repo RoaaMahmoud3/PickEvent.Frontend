@@ -115,6 +115,10 @@ export class UserNavbarComponent implements OnInit, OnDestroy {
   private syncActiveItem(): void {
     const url = this.router.url.split('?')[0];
 
+    if (url === '/explore' || url.startsWith('/explore/')) {
+      this.activeIndex.set(0);
+      return;
+    }
     if (url === '/events' || url.startsWith('/events/')) {
       this.activeIndex.set(1);
       return;

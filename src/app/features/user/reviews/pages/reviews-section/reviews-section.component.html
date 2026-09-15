@@ -1,0 +1,152 @@
+<section class="mt-8">
+  <!-- Header -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <p class="text-xs font-bold uppercase tracking-[0.16em] text-orange-500">
+        Community Feedback
+      </p>
+
+      <div class="mt-1 flex items-center gap-2">
+        <h2 class="text-2xl font-extrabold text-slate-900">Reviews</h2>
+
+        <span class="rounded-full bg-orange-50 px-2.5 py-1 text-xs font-bold text-orange-500">
+          {{ totalCount() }}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Review Form -->
+  @if (!myReview() || editingReview()) {
+    <div class="mt-4">
+      <app-review-form
+        [review]="editingReview()"
+        [isSubmitting]="isSubmitting()"
+        (submitReview)="saveReview($event)"
+        (cancelEdit)="cancelEdit()"
+      />
+    </div>
+  }
+
+  <!-- Reviews -->
+  <div class="mt-5">
+    @if (isLoading()) {
+      <div
+        class="rounded-2xl bg-amber-50 px-5 py-8 text-center shadow-[0_0_0_1px_rgba(249,115,22,0.08),0_10px_28px_rgba(249,115,22,0.14)]"
+      >
+        <p class="text-sm font-medium text-slate-500">Loading reviews...</p>
+      </div>
+    } @else if (reviews().length === 0) {
+      <div
+        class="rounded-2xl border border-dashed border-orange-200 bg-amber-50 px-5 py-8 text-center"
+      >
+        <p class="text-2xl">⭐</p>
+
+        <h3 class="mt-2 font-bold text-slate-900">No reviews yet</h3>
+
+        <p class="mt-1 text-sm text-slate-500">Be the first to share your experience.</p>
+      </div>
+    } @else {
+      <div class="relative px-12 sm:px-14">
+        <!-- Left Arrow -->
+        <button
+          type="button"
+          (click)="scrollReviews('left')"
+          aria-label="Previous reviews"
+          class="absolute left-0 top-1/2 z-10 flex h-14 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-orange-200 bg-white text-xl font-bold text-orange-500 shadow-sm transition hover:bg-orange-50 hover:shadow-md active:scale-95"
+        >
+          ‹
+        </button>
+
+        <!-- Reviews Scroller -->
+        <div
+          #reviewsScroller
+          class="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-2 scrollbar-none [&::-webkit-scrollbar]:hidden"
+        >
+          @for (review of reviews(); track review.id) {
+            <div class="w-[88%] shrink-0 snap-start sm:w-[60%] lg:w-[42%] xl:w-[32%]">
+              <app-review-item
+                [review]="review"
+                [isOwnReview]="review.userId === myReview()?.userId"
+                (editReview)="startEdit($event)"
+                (deleteReview)="openDeleteModal()"
+              />
+            </div>
+          }
+        </div>
+
+        <!-- Right Arrow -->
+        <button
+          type="button"
+          (click)="scrollReviews('right')"
+          aria-label="Next reviews"
+          class="absolute right-0 top-1/2 z-10 flex h-14 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-orange-200 bg-white text-xl font-bold text-orange-500 shadow-sm transition hover:bg-orange-50 hover:shadow-md active:scale-95"
+        >
+          ›
+        </button>
+      </div>
+
+      <!-- Pagination -->
+      @if (totalPages() > 1) {
+        <div class="mt-4 flex justify-center">
+          <app-pagination
+            [currentPage]="currentPage()"
+            [totalPages]="totalPages()"
+            (pageChange)="changePage($event)"
+          />
+        </div>
+      }
+    }
+  </div>
+</section>
+
+@if (showDeleteModal()) {
+  <div
+    class="fixed inset-0 z-100 flex items-center justify-center bg-black/40 px-4"
+    (click)="closeDeleteModal()"
+  >
+    <div
+      class="w-full max-w-md rounded-3xl border border-orange-100 bg-amber-50 p-6 shadow-2xl"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="delete-review-title"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="text-center">
+        <div
+          class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-rose-100 text-xl text-rose-500"
+        >
+          !
+        </div>
+
+        <h3 id="delete-review-title" class="mt-4 text-xl font-extrabold text-slate-900">
+          Delete your review?
+        </h3>
+
+        <p class="mt-2 text-sm leading-6 text-slate-500">
+          Are you sure you want to delete your review? This action cannot be undone.
+        </p>
+      </div>
+
+      <div class="mt-6 flex items-center justify-center gap-3">
+        <button
+          type="button"
+          (click)="closeDeleteModal()"
+          [disabled]="isDeleting()"
+          class="cursor-pointer rounded-xl border border-orange-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-orange-50 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Cancel
+        </button>
+
+        <button
+          type="button"
+          (click)="confirmDelete()"
+          [disabled]="isDeleting()"
+          class="cursor-pointer rounded-xl bg-rose-500 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-rose-600 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {{ isDeleting() ? 'Deleting...' : 'Delete Review' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

@@ -13,6 +13,7 @@ import {
 import { EventsService } from '../../services/events.service';
 import { BasketService } from '../../../basket/services/basket.service';
 import { FavoritesService } from '../../../favorites/services/favorites.service';
+import { ReviewsSectionComponent } from '../../../reviews/pages/reviews-section/reviews-section.component';
 
 interface AvailableDate {
   date: Date;
@@ -34,7 +35,7 @@ interface PackageExtraDetails {
 @Component({
   selector: 'app-event-details-page',
   standalone: true,
-  imports: [RouterLink, DatePipe, LucideHeart],
+  imports: [RouterLink, DatePipe, LucideHeart,ReviewsSectionComponent],
   templateUrl: './event-details-page.component.html',
   styleUrl: './event-details-page.component.css',
 })
@@ -45,7 +46,9 @@ export class EventDetailsPageComponent implements OnInit {
   private readonly favoritesService = inject(FavoritesService);
   private readonly toastrService = inject(ToastrService);
 
+
   event = signal<EventResponse | null>(null);
+
 
   sessions = signal<EventSessionResponse[]>([]);
   ticketPackages = signal<EventTicketPackageResponse[]>([]);
@@ -493,6 +496,15 @@ export class EventDetailsPageComponent implements OnInit {
       },
     });
   }
+  onReviewsChanged(): void {
+  const eventId = this.event()?.id;
+
+  if (!eventId) {
+    return;
+  }
+
+  this.loadEvent(eventId);
+}
 
   private resetPackageSelection(): void {
     this.selectedPackageId.set(null);
@@ -552,4 +564,5 @@ export class EventDetailsPageComponent implements OnInit {
       },
     });
   }
+
 }
