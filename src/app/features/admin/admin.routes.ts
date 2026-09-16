@@ -41,6 +41,38 @@ export const ADMIN_ROUTES: Routes = [
             (m) => m.AdminEditEventComponent,
           ),
       },
+      {
+        path: 'events/:id/booking-configuration',
+        title: 'Booking Configuration | PickEvent',
+        loadComponent: () =>
+          import('./events/pages/admin-booking-configuration/admin-booking-configuration.component').then(
+            (m) => m.AdminBookingConfigurationComponent,
+          ),
+      },
+      {
+        path: 'events/:id/recurrence',
+        title: 'Event Recurrence | PickEvent',
+        loadComponent: () =>
+          import('./events/pages/admin-event-recurrence/admin-event-recurrence.component').then(
+            (m) => m.AdminEventRecurrenceComponent,
+          ),
+      },
+      {
+        path: 'events/:id/sessions',
+        title: 'Event Sessions | PickEvent',
+        loadComponent: () =>
+          import('./events/pages/admin-event-sessions/admin-event-sessions.component').then(
+            (m) => m.AdminEventSessionsComponent,
+          ),
+      },
+      {
+        path: 'events/:id/ticket-packages',
+        title: 'Event Ticket Packages | PickEvent',
+        loadComponent: () =>
+          import('./events/pages/admin-event-ticket-packages/admin-event-ticket-packages.component').then(
+            (m) => m.AdminEventTicketPackagesComponent,
+          ),
+      },
     ],
   },
 ];

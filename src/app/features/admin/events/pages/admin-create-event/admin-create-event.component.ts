@@ -1,7 +1,9 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+
 import { LucideArrowLeft, LucideImage } from '@lucide/angular';
 import { ToastrService } from '@openng/ngx-toastr';
 
@@ -17,10 +19,13 @@ import { AdminOrganizersService } from '../../../organizers/services/admin-organ
 import { AdminCreateEventRequest } from '../../models/admin-event.model';
 import { AdminEventsService } from '../../services/admin-events.service';
 
+import { AdminHelpComponent } from '../../../../../shared/components/admin-help/admin-help.component';
+import { AdminHelpSection } from '../../../../../shared/models/admin-help.model';
+
 @Component({
   selector: 'app-admin-create-event',
   standalone: true,
-  imports: [ReactiveFormsModule, LucideArrowLeft, LucideImage],
+  imports: [ReactiveFormsModule, LucideArrowLeft, LucideImage , AdminHelpComponent],
   templateUrl: './admin-create-event.component.html',
   styleUrl: './admin-create-event.component.css',
 })
@@ -72,6 +77,108 @@ export class AdminCreateEventComponent implements OnInit {
     detailsJson: [''],
   });
 
+  // Admin guide content
+  readonly helpSections: AdminHelpSection[] = [
+    {
+      title: 'Main event details',
+      items: [
+        {
+          title: 'Title',
+          description:
+            'Enter the public name of the event. This is the main title users will see across the platform.',
+        },
+        {
+          title: 'Category',
+          description:
+            'Choose the category that best describes the event. This helps users discover and filter events.',
+        },
+        {
+          title: 'Organizer',
+          description:
+            'Select the organizer responsible for the event. If the organizer does not exist yet, you can create a new one from this page.',
+        },
+      ],
+    },
+    {
+      title: 'Location',
+      items: [
+        {
+          title: 'City',
+          description: 'Select the city where the event takes place.',
+        },
+        {
+          title: 'Area',
+          description:
+            'Choose a more specific area within the selected city. You can also create a new area when needed.',
+        },
+        {
+          title: 'Address',
+          description:
+            'Add the event address or venue location users may need when attending the event.',
+        },
+      ],
+    },
+    {
+      title: 'Pricing & capacity',
+      items: [
+        {
+          title: 'Price',
+          description: 'Set the event base price. A value of 0 can be used for a free event.',
+        },
+        {
+          title: 'Currency',
+          description: 'Select the currency used for the event price.',
+        },
+        {
+          title: 'Capacity',
+          description: 'Set the maximum number of attendees the event can accommodate.',
+        },
+        {
+          title: 'Minimum Age',
+          description:
+            'Use this when the event has an age restriction. Leave it empty when there is no minimum age requirement.',
+        },
+      ],
+    },
+    {
+      title: 'Additional information',
+      items: [
+        {
+          title: 'Image',
+          description: 'Add the event image shown to users across the platform.',
+        },
+        {
+          title: 'Description',
+          description: 'Provide the main public description explaining what the event is about.',
+        },
+        {
+          title: 'Details JSON',
+          description:
+            'Optional structured information for extra event-specific data that does not fit the standard fields.',
+        },
+      ],
+    },
+    {
+      title: 'After creating the event',
+      items: [
+        {
+          title: 'Booking Configuration',
+          description:
+            'After the event is created, configure how users are allowed to book it and whether time slots are required.',
+        },
+        {
+          title: 'Recurrence & Sessions',
+          description:
+            'Use recurrence for repeating schedules or create manual sessions when the event has specific dates or times.',
+        },
+        {
+          title: 'Ticket Packages',
+          description:
+            'Create additional ticket options later when the event needs different package prices or capacities.',
+        },
+      ],
+    },
+  ];
   ngOnInit(): void {
     this.form.controls.cityId.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -128,6 +235,12 @@ export class AdminCreateEventComponent implements OnInit {
       return;
     }
 
+    if (!this.form.controls.title.value?.trim()) {
+      this.form.controls.title.setErrors({ required: true });
+      this.form.controls.title.markAsTouched();
+      return;
+    }
+
     if (this.addingNewArea()) {
       const cityId = this.form.controls.cityId.value;
       const name = this.form.controls.newAreaName.value?.trim();
@@ -175,12 +288,11 @@ export class AdminCreateEventComponent implements OnInit {
 
         this.prepareOrganizerAndCreate();
       },
-      error: (error) => {
+      error: (error: HttpErrorResponse) => {
         console.error('Failed to create area:', error);
 
-        const message = error.error?.detail ?? 'Failed to create area.';
+        this.toastr.error(this.getErrorMessage(error, 'Failed to create area.'), 'Area Error');
 
-        this.toastr.error(message, 'Area Error');
         this.isSaving.set(false);
       },
     });
@@ -209,12 +321,14 @@ export class AdminCreateEventComponent implements OnInit {
 
         this.createEvent();
       },
-      error: (error) => {
+      error: (error: HttpErrorResponse) => {
         console.error('Failed to create organizer:', error);
 
-        const message = error.error?.detail ?? 'Failed to create organizer.';
+        this.toastr.error(
+          this.getErrorMessage(error, 'Failed to create organizer.'),
+          'Organizer Error',
+        );
 
-        this.toastr.error(message, 'Organizer Error');
         this.isSaving.set(false);
       },
     });
@@ -246,15 +360,13 @@ export class AdminCreateEventComponent implements OnInit {
       next: () => {
         this.isSaving.set(false);
         this.toastr.success('Event created successfully.', 'Event Created');
-
         this.router.navigate(['/admin/events']);
       },
-      error: (error) => {
+      error: (error: HttpErrorResponse) => {
         console.error('Failed to create event:', error);
 
-        const message = error.error?.detail ?? 'Failed to create event.';
+        this.toastr.error(this.getErrorMessage(error, 'Failed to create event.'), 'Create Error');
 
-        this.toastr.error(message, 'Create Error');
         this.isSaving.set(false);
       },
     });
@@ -263,9 +375,13 @@ export class AdminCreateEventComponent implements OnInit {
   private loadCategories(): void {
     this.categoriesService.getCategories().subscribe({
       next: (categories) => this.categories.set(categories),
-      error: (error) => {
+      error: (error: HttpErrorResponse) => {
         console.error('Failed to load categories:', error);
-        this.toastr.error('Failed to load categories.', 'Categories Error');
+
+        this.toastr.error(
+          this.getErrorMessage(error, 'Failed to load categories.'),
+          'Categories Error',
+        );
       },
     });
   }
@@ -273,9 +389,10 @@ export class AdminCreateEventComponent implements OnInit {
   private loadAreas(cityId: number): void {
     this.adminAreasService.getAreas(cityId).subscribe({
       next: (areas) => this.areas.set(areas),
-      error: (error) => {
+      error: (error: HttpErrorResponse) => {
         console.error('Failed to load areas:', error);
-        this.toastr.error('Failed to load areas.', 'Areas Error');
+
+        this.toastr.error(this.getErrorMessage(error, 'Failed to load areas.'), 'Areas Error');
       },
     });
   }
@@ -283,10 +400,30 @@ export class AdminCreateEventComponent implements OnInit {
   private loadOrganizers(): void {
     this.adminOrganizersService.getOrganizers().subscribe({
       next: (organizers) => this.organizers.set(organizers),
-      error: (error) => {
+      error: (error: HttpErrorResponse) => {
         console.error('Failed to load organizers:', error);
-        this.toastr.error('Failed to load organizers.', 'Organizers Error');
+
+        this.toastr.error(
+          this.getErrorMessage(error, 'Failed to load organizers.'),
+          'Organizers Error',
+        );
       },
     });
+  }
+
+  private getErrorMessage(error: HttpErrorResponse, fallback: string): string {
+    if (typeof error.error?.detail === 'string') return error.error.detail;
+
+    const validationErrors = error.error?.errors;
+
+    if (validationErrors && typeof validationErrors === 'object') {
+      const firstError = Object.values(validationErrors).flat()[0];
+
+      if (typeof firstError === 'string') return firstError;
+    }
+
+    if (typeof error.error?.title === 'string') return error.error.title;
+
+    return fallback;
   }
 }

@@ -1,12 +1,18 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+
 import {
   LucideArchive,
+  LucideCalendarClock,
+  LucideCalendarDays,
   LucidePencil,
   LucidePlus,
   LucideRotateCcw,
   LucideSearch,
+  LucideSettings2,
+  LucideTicket,
   LucideX,
 } from '@lucide/angular';
 import { ToastrService } from '@openng/ngx-toastr';
@@ -15,19 +21,25 @@ import { PaginationComponent } from '../../../../../shared/components/pagination
 
 import { AdminEventResponse } from '../../models/admin-event.model';
 import { AdminEventsService } from '../../services/admin-events.service';
-
+import { AdminHelpComponent } from '../../../../../shared/components/admin-help/admin-help.component';
+import { AdminHelpSection } from '../../../../../shared/models/admin-help.model';
 @Component({
   selector: 'app-admin-events',
   standalone: true,
   imports: [
     FormsModule,
     PaginationComponent,
+    AdminHelpComponent,
     LucideSearch,
     LucidePlus,
     LucidePencil,
+    LucideSettings2,
+    LucideCalendarDays,
     LucideArchive,
     LucideRotateCcw,
     LucideX,
+    LucideCalendarClock,
+    LucideTicket,
   ],
   templateUrl: './admin-events.component.html',
   styleUrl: './admin-events.component.css',
@@ -51,6 +63,74 @@ export class AdminEventsComponent implements OnInit {
   readonly eventToReactivate = signal<AdminEventResponse | null>(null);
   readonly isReactivating = signal(false);
 
+  // Admin guide content
+  readonly helpSections: AdminHelpSection[] = [
+    {
+      title: 'Event management',
+      items: [
+        {
+          title: 'New event',
+          description:
+            'Create a new event and add its main information, including category, location, organizer, pricing and capacity.',
+        },
+        {
+          title: 'Edit event',
+          description:
+            'Update the main details of an existing event. Booking rules, recurrence, sessions and ticket packages are managed separately.',
+        },
+        {
+          title: 'Archive event',
+          description:
+            'Archive an event when it should no longer appear as active. The event remains stored and can be reactivated later.',
+        },
+        {
+          title: 'Reactivate event',
+          description: 'Restore an archived event and make it active again.',
+        },
+      ],
+    },
+    {
+      title: 'Booking & scheduling',
+      items: [
+        {
+          title: 'Booking Configuration',
+          description:
+            'Control how users book the event, including booking model, pricing type, people limits and time-slot settings.',
+        },
+        {
+          title: 'Recurrence',
+          description:
+            'Define a repeating schedule and automatically generate future event sessions.',
+        },
+        {
+          title: 'Sessions',
+          description:
+            'Create manual sessions and review sessions generated automatically from a recurrence rule.',
+        },
+        {
+          title: 'Ticket Packages',
+          description:
+            'Create additional ticket options with their own price and capacity, and link them to relevant sessions.',
+        },
+      ],
+    },
+    {
+      title: 'Finding events',
+      items: [
+        {
+          title: 'Search',
+          description:
+            'Search the event list by event name. Clearing the search returns the full list.',
+        },
+        {
+          title: 'Pagination',
+          description:
+            'Use the page controls at the bottom of the list to move between event records.',
+        },
+      ],
+    },
+  ];
+
   search = '';
 
   ngOnInit(): void {
@@ -70,6 +150,8 @@ export class AdminEventsComponent implements OnInit {
   }
 
   onPageChange(page: number): void {
+    if (page === this.currentPage()) return;
+
     this.currentPage.set(page);
     this.loadEvents();
   }
@@ -82,7 +164,25 @@ export class AdminEventsComponent implements OnInit {
     this.router.navigate(['/admin/events', id, 'edit']);
   }
 
+  openBookingConfiguration(id: number): void {
+    this.router.navigate(['/admin/events', id, 'booking-configuration']);
+  }
+
+  openRecurrence(id: number): void {
+    this.router.navigate(['/admin/events', id, 'recurrence']);
+  }
+
+  openSessions(id: number): void {
+    this.router.navigate(['/admin/events', id, 'sessions']);
+  }
+
+  openTicketPackages(id: number): void {
+    this.router.navigate(['/admin/events', id, 'ticket-packages']);
+  }
+
   openArchiveModal(event: AdminEventResponse): void {
+    if (this.isArchiving() || this.isReactivating()) return;
+
     this.eventToArchive.set(event);
   }
 
@@ -108,18 +208,19 @@ export class AdminEventsComponent implements OnInit {
 
         this.loadEvents();
       },
-      error: (error) => {
+      error: (error: HttpErrorResponse) => {
         console.error('Failed to archive event:', error);
 
-        const message = error.error?.detail ?? 'Failed to archive event.';
+        this.toastr.error(this.getErrorMessage(error, 'Failed to archive event.'), 'Archive Error');
 
-        this.toastr.error(message, 'Archive Error');
         this.isArchiving.set(false);
       },
     });
   }
 
   openReactivateModal(event: AdminEventResponse): void {
+    if (this.isArchiving() || this.isReactivating()) return;
+
     this.eventToReactivate.set(event);
   }
 
@@ -145,12 +246,14 @@ export class AdminEventsComponent implements OnInit {
 
         this.loadEvents();
       },
-      error: (error) => {
+      error: (error: HttpErrorResponse) => {
         console.error('Failed to reactivate event:', error);
 
-        const message = error.error?.detail ?? 'Failed to reactivate event.';
+        this.toastr.error(
+          this.getErrorMessage(error, 'Failed to reactivate event.'),
+          'Reactivate Error',
+        );
 
-        this.toastr.error(message, 'Reactivate Error');
         this.isReactivating.set(false);
       },
     });
@@ -174,15 +277,37 @@ export class AdminEventsComponent implements OnInit {
           this.totalCount.set(response.totalCount);
           this.isLoading.set(false);
         },
-        error: (error) => {
+        error: (error: HttpErrorResponse) => {
           console.error('Failed to load admin events:', error);
 
-          const message = error.error?.detail ?? 'Failed to load events.';
+          const message = this.getErrorMessage(error, 'Failed to load events.');
 
           this.errorMessage.set(message);
           this.toastr.error(message, 'Events Error');
           this.isLoading.set(false);
         },
       });
+  }
+
+  private getErrorMessage(error: HttpErrorResponse, fallback: string): string {
+    if (typeof error.error?.detail === 'string') {
+      return error.error.detail;
+    }
+
+    const validationErrors = error.error?.errors;
+
+    if (validationErrors && typeof validationErrors === 'object') {
+      const firstError = Object.values(validationErrors).flat()[0];
+
+      if (typeof firstError === 'string') {
+        return firstError;
+      }
+    }
+
+    if (typeof error.error?.title === 'string') {
+      return error.error.title;
+    }
+
+    return fallback;
   }
 }

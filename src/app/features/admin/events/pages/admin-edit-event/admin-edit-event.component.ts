@@ -1,7 +1,9 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+
 import { LucideArrowLeft, LucideImage } from '@lucide/angular';
 import { ToastrService } from '@openng/ngx-toastr';
 
@@ -17,10 +19,12 @@ import { AdminOrganizersService } from '../../../organizers/services/admin-organ
 import { AdminEventResponse, AdminUpdateEventRequest } from '../../models/admin-event.model';
 import { AdminEventsService } from '../../services/admin-events.service';
 
+import { AdminHelpComponent } from '../../../../../shared/components/admin-help/admin-help.component';
+import { AdminHelpSection } from '../../../../../shared/models/admin-help.model';
 @Component({
   selector: 'app-admin-edit-event',
   standalone: true,
-  imports: [ReactiveFormsModule, LucideArrowLeft, LucideImage],
+  imports: [ReactiveFormsModule, LucideArrowLeft, LucideImage, AdminHelpComponent],
   templateUrl: './admin-edit-event.component.html',
   styleUrl: './admin-edit-event.component.css',
 })
@@ -76,10 +80,113 @@ export class AdminEditEventComponent implements OnInit {
     detailsJson: [''],
   });
 
+  // Admin guide content
+  readonly helpSections: AdminHelpSection[] = [
+    {
+      title: 'Editing event details',
+      items: [
+        {
+          title: 'Basic information',
+          description:
+            'Update the event title, description, category or organizer. These changes affect the main information users see about the event.',
+        },
+        {
+          title: 'Organizer',
+          description:
+            'You can select another organizer or create a new organizer directly from this page when needed.',
+        },
+        {
+          title: 'Location',
+          description:
+            'Update the city, area, venue, hall or address when the event location changes. Changing the city will require selecting an appropriate area again.',
+        },
+      ],
+    },
+    {
+      title: 'Pricing & attendance',
+      items: [
+        {
+          title: 'Price & Currency',
+          description:
+            'Update the event base price and currency. A price of 0 represents a free event.',
+        },
+        {
+          title: 'Capacity',
+          description:
+            'Set the overall event capacity. Session and ticket-package capacities are managed separately in their own pages.',
+        },
+        {
+          title: 'Minimum Age',
+          description:
+            'Set an age restriction when required, or leave it empty when the event has no minimum age.',
+        },
+        {
+          title: 'Big Event',
+          description:
+            'Use this setting to identify events that should be treated as large or major events by the platform.',
+        },
+      ],
+    },
+    {
+      title: 'Media & additional information',
+      items: [
+        {
+          title: 'Image',
+          description: 'Update the main event image displayed to users across the platform.',
+        },
+        {
+          title: 'Details JSON',
+          description:
+            'Use this optional field for additional structured event information that is not covered by the standard fields.',
+        },
+      ],
+    },
+    {
+      title: 'What is managed elsewhere?',
+      items: [
+        {
+          title: 'Booking Configuration',
+          description:
+            'Booking model, pricing rules, people limits and time-slot requirements are managed from Booking Configuration, not from this page.',
+        },
+        {
+          title: 'Recurrence',
+          description:
+            'Repeating schedules and automatic future session generation are controlled from the Recurrence page.',
+        },
+        {
+          title: 'Sessions',
+          description:
+            'Manual sessions and recurrence-generated sessions are managed from the Sessions page.',
+        },
+        {
+          title: 'Ticket Packages',
+          description:
+            'Package-specific pricing, capacity and session links are managed from Ticket Packages.',
+        },
+      ],
+    },
+    {
+      title: 'Before saving',
+      items: [
+        {
+          title: 'Existing bookings',
+          description:
+            'Be careful when changing event information after bookings have started. Session and package availability should remain consistent with the current booking setup.',
+        },
+        {
+          title: 'Save changes',
+          description:
+            'Use Update Event to save the edited information. Changes to this page do not automatically replace separate recurrence, session or ticket-package settings.',
+        },
+      ],
+    },
+  ];
+
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
 
-    if (!id) {
+    if (!id || Number.isNaN(id)) {
       this.errorMessage.set('Invalid event id.');
       this.isLoading.set(false);
       return;
@@ -143,6 +250,12 @@ export class AdminEditEventComponent implements OnInit {
       return;
     }
 
+    if (!this.form.controls.title.value?.trim()) {
+      this.form.controls.title.setErrors({ required: true });
+      this.form.controls.title.markAsTouched();
+      return;
+    }
+
     if (this.addingNewArea()) {
       const cityId = this.form.controls.cityId.value;
       const name = this.form.controls.newAreaName.value?.trim();
@@ -190,10 +303,11 @@ export class AdminEditEventComponent implements OnInit {
 
         this.prepareOrganizerAndSave(eventId);
       },
-      error: (error) => {
+      error: (error: HttpErrorResponse) => {
         console.error('Failed to create area:', error);
-        const message = error.error?.detail ?? 'Failed to create area.';
-        this.toastr.error(message, 'Area Error');
+
+        this.toastr.error(this.getErrorMessage(error, 'Failed to create area.'), 'Area Error');
+
         this.isSaving.set(false);
       },
     });
@@ -222,10 +336,14 @@ export class AdminEditEventComponent implements OnInit {
 
         this.saveEvent(eventId);
       },
-      error: (error) => {
+      error: (error: HttpErrorResponse) => {
         console.error('Failed to create organizer:', error);
-        const message = error.error?.detail ?? 'Failed to create organizer.';
-        this.toastr.error(message, 'Organizer Error');
+
+        this.toastr.error(
+          this.getErrorMessage(error, 'Failed to create organizer.'),
+          'Organizer Error',
+        );
+
         this.isSaving.set(false);
       },
     });
@@ -259,10 +377,11 @@ export class AdminEditEventComponent implements OnInit {
         this.toastr.success('Event updated successfully.', 'Event Updated');
         this.router.navigate(['/admin/events']);
       },
-      error: (error) => {
+      error: (error: HttpErrorResponse) => {
         console.error('Failed to update event:', error);
-        const message = error.error?.detail ?? 'Failed to update event.';
-        this.toastr.error(message, 'Update Error');
+
+        this.toastr.error(this.getErrorMessage(error, 'Failed to update event.'), 'Update Error');
+
         this.isSaving.set(false);
       },
     });
@@ -271,9 +390,13 @@ export class AdminEditEventComponent implements OnInit {
   private loadCategories(): void {
     this.categoriesService.getCategories().subscribe({
       next: (categories) => this.categories.set(categories),
-      error: (error) => {
+      error: (error: HttpErrorResponse) => {
         console.error('Failed to load categories:', error);
-        this.toastr.error('Failed to load categories.', 'Categories Error');
+
+        this.toastr.error(
+          this.getErrorMessage(error, 'Failed to load categories.'),
+          'Categories Error',
+        );
       },
     });
   }
@@ -281,9 +404,10 @@ export class AdminEditEventComponent implements OnInit {
   private loadAreas(cityId: number): void {
     this.adminAreasService.getAreas(cityId).subscribe({
       next: (areas) => this.areas.set(areas),
-      error: (error) => {
+      error: (error: HttpErrorResponse) => {
         console.error('Failed to load areas:', error);
-        this.toastr.error('Failed to load areas.', 'Areas Error');
+
+        this.toastr.error(this.getErrorMessage(error, 'Failed to load areas.'), 'Areas Error');
       },
     });
   }
@@ -291,9 +415,13 @@ export class AdminEditEventComponent implements OnInit {
   private loadOrganizers(): void {
     this.adminOrganizersService.getOrganizers().subscribe({
       next: (organizers) => this.organizers.set(organizers),
-      error: (error) => {
+      error: (error: HttpErrorResponse) => {
         console.error('Failed to load organizers:', error);
-        this.toastr.error('Failed to load organizers.', 'Organizers Error');
+
+        this.toastr.error(
+          this.getErrorMessage(error, 'Failed to load organizers.'),
+          'Organizers Error',
+        );
       },
     });
   }
@@ -333,15 +461,31 @@ export class AdminEditEventComponent implements OnInit {
         this.loadAreas(event.city.id);
         this.isLoading.set(false);
       },
-      error: (error) => {
+      error: (error: HttpErrorResponse) => {
         console.error('Failed to load event:', error);
 
-        const message = error.error?.detail ?? 'Failed to load event.';
+        const message = this.getErrorMessage(error, 'Failed to load event.');
 
         this.errorMessage.set(message);
         this.toastr.error(message, 'Event Error');
         this.isLoading.set(false);
       },
     });
+  }
+
+  private getErrorMessage(error: HttpErrorResponse, fallback: string): string {
+    if (typeof error.error?.detail === 'string') return error.error.detail;
+
+    const validationErrors = error.error?.errors;
+
+    if (validationErrors && typeof validationErrors === 'object') {
+      const firstError = Object.values(validationErrors).flat()[0];
+
+      if (typeof firstError === 'string') return firstError;
+    }
+
+    if (typeof error.error?.title === 'string') return error.error.title;
+
+    return fallback;
   }
 }
