@@ -1,0 +1,484 @@
+<section class="min-h-screen bg-[#F8F4EF] px-4 py-5 lg:px-6">
+  <div class="mx-auto w-full max-w-4xl">
+    <!-- Header -->
+    <div class="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex items-center gap-3">
+        <button
+          type="button"
+          (click)="goBack()"
+          class="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#EADACB] bg-white text-[#6B5B4E] shadow-sm transition hover:-translate-y-0.5 hover:border-[#E6B27D] hover:bg-[#FFF5EA] hover:text-[#C8752D]"
+        >
+          <svg lucideArrowLeft [size]="17"></svg>
+        </button>
+
+        <div>
+          <div
+            class="mb-1 inline-flex items-center gap-2 rounded-full border border-[#F1D2AE] bg-[#FFF0DF] px-2.5 py-1 text-[10px] font-extrabold text-[#BE6E28] shadow-sm"
+          >
+            <span class="h-1.5 w-1.5 rounded-full bg-[#F29A45]"></span>
+            Edit event
+          </div>
+
+          <h1 class="text-2xl font-black tracking-tight text-[#221C16]">Edit event</h1>
+
+          @if (event(); as currentEvent) {
+            <p class="mt-0.5 max-w-md truncate text-xs text-[#88786B]">
+              {{ currentEvent.title }}
+            </p>
+          }
+        </div>
+      </div>
+
+      @if (!isLoading() && !errorMessage()) {
+        <button
+          type="submit"
+          form="editEventForm"
+          [disabled]="isSaving()"
+          class="inline-flex cursor-pointer items-center justify-center rounded-full border border-[#E9A35A] bg-linear-to-r from-[#F29A45] to-[#F6C36B] px-5 py-2.5 text-sm font-extrabold text-[#2C2016] shadow-[0_8px_18px_rgba(231,145,63,0.22)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {{ isSaving() ? 'Saving...' : 'Save changes' }}
+        </button>
+      }
+    </div>
+
+    <!-- Loading -->
+    @if (isLoading()) {
+      <div class="space-y-3">
+        @for (item of [1, 2, 3]; track item) {
+          <div
+            class="h-36 animate-pulse rounded-2xl border border-[#EADFD4] bg-white shadow-[0_6px_18px_rgba(50,39,29,0.04)]"
+          ></div>
+        }
+      </div>
+    } @else if (errorMessage()) {
+      <!-- Error -->
+      <div class="rounded-2xl border border-red-200 bg-red-50 p-5 shadow-sm">
+        <div
+          class="inline-flex rounded-full bg-red-100 px-2.5 py-1 text-[10px] font-extrabold text-red-600"
+        >
+          Event error
+        </div>
+
+        <p class="mt-2 text-sm font-semibold text-red-700">
+          {{ errorMessage() }}
+        </p>
+      </div>
+    } @else {
+      <form id="editEventForm" [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-3">
+        <!-- Basic Information -->
+        <div
+          class="overflow-hidden rounded-2xl border border-[#EADFD4] bg-white shadow-[0_6px_18px_rgba(50,39,29,0.05)]"
+        >
+          <div class="border-b border-[#F0E5DC] bg-linear-to-r from-[#FFF7EE] to-white px-4 py-3">
+            <div
+              class="inline-flex items-center gap-2 rounded-full border border-[#F2D1AC] bg-[#FFF0DE] px-2.5 py-1 text-[10px] font-extrabold text-[#BF702A]"
+            >
+              <span class="h-1.5 w-1.5 rounded-full bg-[#F29A45]"></span>
+              Step 01
+            </div>
+
+            <h2 class="mt-1.5 text-sm font-black text-[#2A211B]">Basic information</h2>
+
+            <p class="mt-0.5 text-[11px] text-[#958578]">Update the main details of this event.</p>
+          </div>
+
+          <div class="grid gap-3 p-4 md:grid-cols-2">
+            <!-- Title -->
+            <div class="md:col-span-2">
+              <div class="mb-1.5 flex items-center justify-between">
+                <label class="text-xs font-extrabold text-[#625348]"> Event title </label>
+
+                <span
+                  class="rounded-full bg-[#FFF0DE] px-2 py-0.5 text-[9px] font-bold text-[#BF702A]"
+                >
+                  Required
+                </span>
+              </div>
+
+              <input
+                type="text"
+                formControlName="title"
+                class="w-full rounded-xl border border-[#E6D9CD] bg-[#FCFAF8] px-3.5 py-2.5 text-sm text-[#221C16] outline-none transition focus:border-[#E9A15D] focus:bg-white focus:ring-4 focus:ring-[#F2B676]/15"
+              />
+            </div>
+
+            <!-- Category -->
+            <div>
+              <label class="mb-1.5 block text-xs font-extrabold text-[#625348]"> Category </label>
+
+              <select
+                formControlName="categoryId"
+                class="w-full rounded-xl border border-[#E6D9CD] bg-[#FCFAF8] px-3.5 py-2.5 text-sm text-[#221C16] outline-none transition focus:border-[#E9A15D] focus:bg-white focus:ring-4 focus:ring-[#F2B676]/15"
+              >
+                @for (category of categories(); track category.id) {
+                  <option [ngValue]="category.id">
+                    {{ category.name }}
+                  </option>
+                }
+              </select>
+            </div>
+
+            <!-- Organizer -->
+            <div>
+              <div class="mb-1.5 flex items-center justify-between">
+                <label class="text-xs font-extrabold text-[#625348]"> Organizer </label>
+
+                <span
+                  class="rounded-full bg-[#F4EFFB] px-2 py-0.5 text-[9px] font-bold text-[#8B69A0]"
+                >
+                  Optional
+                </span>
+              </div>
+
+              @if (!addingNewOrganizer()) {
+                <select
+                  formControlName="organizerId"
+                  class="w-full rounded-xl border border-[#E6D9CD] bg-[#FCFAF8] px-3.5 py-2.5 text-sm text-[#221C16] outline-none transition focus:border-[#E9A15D] focus:bg-white focus:ring-4 focus:ring-[#F2B676]/15"
+                >
+                  <option [ngValue]="null">No organizer</option>
+
+                  @for (organizer of organizers(); track organizer.id) {
+                    <option [ngValue]="organizer.id">
+                      {{ organizer.name }}
+                    </option>
+                  }
+                </select>
+
+                <button
+                  type="button"
+                  (click)="startAddingOrganizer()"
+                  class="mt-1.5 inline-flex cursor-pointer rounded-full border border-[#F0D2B5] bg-[#FFF4E9] px-2.5 py-1 text-[10px] font-extrabold text-[#C8752D] transition hover:bg-[#FFE9D2]"
+                >
+                  + Add new organizer
+                </button>
+              } @else {
+                <input
+                  type="text"
+                  formControlName="newOrganizerName"
+                  placeholder="New organizer name"
+                  class="w-full rounded-xl border border-[#E9A15D] bg-[#FFFDFC] px-3.5 py-2.5 text-sm outline-none ring-4 ring-[#F2B676]/10"
+                />
+
+                <button
+                  type="button"
+                  (click)="cancelAddingOrganizer()"
+                  class="mt-1.5 inline-flex cursor-pointer rounded-full border border-[#E3D8CF] bg-white px-2.5 py-1 text-[10px] font-bold text-[#7B6C60] transition hover:bg-[#F7F2ED]"
+                >
+                  Cancel
+                </button>
+              }
+            </div>
+
+            <!-- Description -->
+            <div class="md:col-span-2">
+              <div class="mb-1.5 flex items-center justify-between">
+                <label class="text-xs font-extrabold text-[#625348]"> Description </label>
+
+                <span
+                  class="rounded-full bg-[#F4EFFB] px-2 py-0.5 text-[9px] font-bold text-[#8B69A0]"
+                >
+                  Optional
+                </span>
+              </div>
+
+              <textarea
+                rows="3"
+                formControlName="description"
+                class="w-full resize-none rounded-xl border border-[#E6D9CD] bg-[#FCFAF8] px-3.5 py-2.5 text-sm text-[#221C16] outline-none transition focus:border-[#E9A15D] focus:bg-white focus:ring-4 focus:ring-[#F2B676]/15"
+              ></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Location -->
+        <div
+          class="overflow-hidden rounded-2xl border border-[#D8E5F0] bg-white shadow-[0_6px_18px_rgba(50,39,29,0.05)]"
+        >
+          <div class="border-b border-[#E3EDF5] bg-linear-to-r from-[#F0F7FD] to-white px-4 py-3">
+            <div
+              class="inline-flex items-center gap-2 rounded-full border border-[#CFE1EF] bg-[#EAF4FC] px-2.5 py-1 text-[10px] font-extrabold text-[#4F7DA2]"
+            >
+              <span class="h-1.5 w-1.5 rounded-full bg-[#6CA4CF]"></span>
+              Step 02
+            </div>
+
+            <h2 class="mt-1.5 text-sm font-black text-[#2A211B]">Location</h2>
+
+            <p class="mt-0.5 text-[11px] text-[#8294A3]">Update where the event will take place.</p>
+          </div>
+
+          <div class="grid gap-3 p-4 md:grid-cols-2 lg:grid-cols-4">
+            <!-- City -->
+            <div>
+              <label class="mb-1.5 block text-xs font-extrabold text-[#596B78]"> City </label>
+
+              <select
+                formControlName="cityId"
+                class="w-full rounded-xl border border-[#D8E5EF] bg-[#F8FBFD] px-3.5 py-2.5 text-sm text-[#243441] outline-none transition focus:border-[#6CA4CF] focus:bg-white focus:ring-4 focus:ring-[#6CA4CF]/15"
+              >
+                @for (city of cities; track city.id) {
+                  <option [ngValue]="city.id">
+                    {{ city.name }}
+                  </option>
+                }
+              </select>
+            </div>
+
+            <!-- Area -->
+            <div>
+              <label class="mb-1.5 block text-xs font-extrabold text-[#596B78]"> Area </label>
+
+              @if (!addingNewArea()) {
+                <select
+                  formControlName="areaId"
+                  class="w-full rounded-xl border border-[#D8E5EF] bg-[#F8FBFD] px-3.5 py-2.5 text-sm text-[#243441] outline-none transition focus:border-[#6CA4CF] focus:bg-white focus:ring-4 focus:ring-[#6CA4CF]/15"
+                >
+                  <option [ngValue]="null">No area</option>
+
+                  @for (area of areas(); track area.id) {
+                    <option [ngValue]="area.id">
+                      {{ area.name }}
+                    </option>
+                  }
+                </select>
+
+                <button
+                  type="button"
+                  (click)="startAddingArea()"
+                  class="mt-1.5 inline-flex cursor-pointer rounded-full border border-[#CFE0ED] bg-[#EDF6FC] px-2.5 py-1 text-[10px] font-extrabold text-[#4F7FA5] transition hover:bg-[#DFEFFA]"
+                >
+                  + Add new area
+                </button>
+              } @else {
+                <input
+                  type="text"
+                  formControlName="newAreaName"
+                  placeholder="New area name"
+                  class="w-full rounded-xl border border-[#6CA4CF] bg-white px-3.5 py-2.5 text-sm outline-none ring-4 ring-[#6CA4CF]/10"
+                />
+
+                <button
+                  type="button"
+                  (click)="cancelAddingArea()"
+                  class="mt-1.5 inline-flex cursor-pointer rounded-full border border-[#D9E1E7] bg-white px-2.5 py-1 text-[10px] font-bold text-[#687984] transition hover:bg-[#F3F7F9]"
+                >
+                  Cancel
+                </button>
+              }
+            </div>
+
+            <!-- Venue -->
+            <div>
+              <label class="mb-1.5 block text-xs font-extrabold text-[#596B78]"> Venue </label>
+
+              <input
+                type="text"
+                formControlName="venue"
+                class="w-full rounded-xl border border-[#D8E5EF] bg-[#F8FBFD] px-3.5 py-2.5 text-sm outline-none transition focus:border-[#6CA4CF] focus:bg-white focus:ring-4 focus:ring-[#6CA4CF]/15"
+              />
+            </div>
+
+            <!-- Hall -->
+            <div>
+              <label class="mb-1.5 block text-xs font-extrabold text-[#596B78]"> Hall </label>
+
+              <input
+                type="text"
+                formControlName="hall"
+                class="w-full rounded-xl border border-[#D8E5EF] bg-[#F8FBFD] px-3.5 py-2.5 text-sm outline-none transition focus:border-[#6CA4CF] focus:bg-white focus:ring-4 focus:ring-[#6CA4CF]/15"
+              />
+            </div>
+
+            <!-- Address -->
+            <div class="md:col-span-2 lg:col-span-4">
+              <label class="mb-1.5 block text-xs font-extrabold text-[#596B78]"> Address </label>
+
+              <input
+                type="text"
+                formControlName="address"
+                class="w-full rounded-xl border border-[#D8E5EF] bg-[#F8FBFD] px-3.5 py-2.5 text-sm outline-none transition focus:border-[#6CA4CF] focus:bg-white focus:ring-4 focus:ring-[#6CA4CF]/15"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Pricing & Capacity -->
+        <div
+          class="overflow-hidden rounded-2xl border border-[#D9E9D9] bg-white shadow-[0_6px_18px_rgba(50,39,29,0.05)]"
+        >
+          <div class="border-b border-[#E5EFE4] bg-linear-to-r from-[#F2FAF1] to-white px-4 py-3">
+            <div
+              class="inline-flex items-center gap-2 rounded-full border border-[#D2E6D0] bg-[#EAF6E8] px-2.5 py-1 text-[10px] font-extrabold text-[#588554]"
+            >
+              <span class="h-1.5 w-1.5 rounded-full bg-[#74A66E]"></span>
+              Step 03
+            </div>
+
+            <h2 class="mt-1.5 text-sm font-black text-[#2A211B]">Pricing & capacity</h2>
+
+            <p class="mt-0.5 text-[11px] text-[#82947F]">Update pricing and attendance limits.</p>
+          </div>
+
+          <div class="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5">
+            <div>
+              <label class="mb-1.5 block text-xs font-extrabold text-[#5D705A]"> Price </label>
+
+              <input
+                type="number"
+                min="0"
+                formControlName="price"
+                class="w-full rounded-xl border border-[#D8E7D6] bg-[#F9FCF8] px-3.5 py-2.5 text-sm outline-none transition focus:border-[#74A66E] focus:bg-white focus:ring-4 focus:ring-[#74A66E]/15"
+              />
+            </div>
+
+            <div>
+              <label class="mb-1.5 block text-xs font-extrabold text-[#5D705A]"> Currency </label>
+
+              <input
+                type="text"
+                maxlength="3"
+                formControlName="currency"
+                class="w-full rounded-xl border border-[#D8E7D6] bg-[#F9FCF8] px-3.5 py-2.5 text-sm uppercase outline-none transition focus:border-[#74A66E] focus:bg-white focus:ring-4 focus:ring-[#74A66E]/15"
+              />
+            </div>
+
+            <div>
+              <label class="mb-1.5 block text-xs font-extrabold text-[#5D705A]"> Capacity </label>
+
+              <input
+                type="number"
+                min="1"
+                formControlName="capacity"
+                class="w-full rounded-xl border border-[#D8E7D6] bg-[#F9FCF8] px-3.5 py-2.5 text-sm outline-none transition focus:border-[#74A66E] focus:bg-white focus:ring-4 focus:ring-[#74A66E]/15"
+              />
+            </div>
+
+            <div>
+              <label class="mb-1.5 block text-xs font-extrabold text-[#5D705A]"> Min age </label>
+
+              <input
+                type="number"
+                min="0"
+                formControlName="minimumAge"
+                class="w-full rounded-xl border border-[#D8E7D6] bg-[#F9FCF8] px-3.5 py-2.5 text-sm outline-none transition focus:border-[#74A66E] focus:bg-white focus:ring-4 focus:ring-[#74A66E]/15"
+              />
+            </div>
+
+            <label
+              class="flex cursor-pointer items-center gap-2 rounded-xl border border-[#D9E9D7] bg-[#F5FBF4] px-3 py-2.5"
+            >
+              <input
+                type="checkbox"
+                formControlName="isBigEvent"
+                class="h-4 w-4 accent-[#74A66E]"
+              />
+
+              <span class="text-xs font-extrabold text-[#425640]"> Big event </span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Media -->
+        <div
+          class="overflow-hidden rounded-2xl border border-[#E7DDED] bg-white shadow-[0_6px_18px_rgba(50,39,29,0.05)]"
+        >
+          <div class="border-b border-[#EFE5F2] bg-linear-to-r from-[#FAF4FC] to-white px-4 py-3">
+            <div class="flex items-center gap-3">
+              <div
+                class="flex h-8 w-8 items-center justify-center rounded-xl border border-[#E7D5EB] bg-[#F7ECF9] text-[#95649D]"
+              >
+                <svg lucideImage [size]="15"></svg>
+              </div>
+
+              <div>
+                <div
+                  class="inline-flex rounded-full bg-[#F1E6F4] px-2 py-0.5 text-[9px] font-extrabold text-[#8E6296]"
+                >
+                  Step 04
+                </div>
+
+                <h2 class="mt-1 text-sm font-black text-[#2A211B]">Media & details</h2>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid gap-3 p-4 md:grid-cols-[150px_1fr]">
+            <!-- Preview -->
+            <div>
+              <label class="mb-1.5 block text-xs font-extrabold text-[#6F5B74]"> Preview </label>
+
+              <div
+                class="flex h-29.5 items-center justify-center overflow-hidden rounded-xl border border-[#E4D8E8] bg-[#FDF9FE]"
+              >
+                @if (form.controls.imageUrl.value) {
+                  <img
+                    [src]="'https://localhost:7166' + form.controls.imageUrl.value"
+                    [alt]="form.controls.title.value || 'Event image'"
+                    class="h-full w-full object-cover"
+                  />
+                } @else {
+                  <div class="text-center text-[#AA98AF]">
+                    <svg lucideImage [size]="21" class="mx-auto"></svg>
+                    <p class="mt-1 text-[10px] font-bold">No image</p>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <!-- Fields -->
+            <div class="space-y-3">
+              <div>
+                <label class="mb-1.5 block text-xs font-extrabold text-[#6F5B74]">
+                  Image URL
+                </label>
+
+                <input
+                  type="text"
+                  formControlName="imageUrl"
+                  class="w-full rounded-xl border border-[#E4D8E8] bg-[#FDF9FE] px-3.5 py-2.5 text-sm outline-none transition focus:border-[#A675AE] focus:bg-white focus:ring-4 focus:ring-[#A675AE]/12"
+                />
+              </div>
+
+              <div>
+                <div class="mb-1.5 flex items-center justify-between">
+                  <label class="text-xs font-extrabold text-[#6F5B74]"> Additional details </label>
+
+                  <span
+                    class="rounded-full bg-[#F4EFFB] px-2 py-0.5 text-[9px] font-bold text-[#8B69A0]"
+                  >
+                    JSON
+                  </span>
+                </div>
+
+                <textarea
+                  rows="2"
+                  formControlName="detailsJson"
+                  class="w-full resize-none rounded-xl border border-[#E4D8E8] bg-[#FDF9FE] px-3.5 py-2.5 font-mono text-xs outline-none transition focus:border-[#A675AE] focus:bg-white focus:ring-4 focus:ring-[#A675AE]/12"
+                ></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex justify-end gap-2 pb-3 pt-1">
+          <button
+            type="button"
+            (click)="goBack()"
+            class="cursor-pointer rounded-full border border-[#E3D8CF] bg-white px-4 py-2.5 text-sm font-bold text-[#66574B] shadow-sm transition hover:bg-[#F9F5F1]"
+          >
+            Cancel
+          </button>
+
+          <button
+            type="submit"
+            [disabled]="isSaving()"
+            class="cursor-pointer rounded-full border border-[#E9A35A] bg-linear-to-r from-[#F29A45] to-[#F6C36B] px-5 py-2.5 text-sm font-extrabold text-[#2C2016] shadow-[0_8px_18px_rgba(231,145,63,0.22)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {{ isSaving() ? 'Saving...' : 'Save changes' }}
+          </button>
+        </div>
+      </form>
+    }
+  </div>
+</section>

@@ -1,0 +1,177 @@
+<section class="min-h-screen bg-[#F8F4EF] px-3 py-4 sm:px-6 sm:py-6 lg:px-10 lg:py-8">
+  <div class="mx-auto w-full max-w-7xl">
+    <!-- Header -->
+    <div class="mb-5 sm:mb-6">
+      <div
+        class="mb-1.5 inline-flex items-center gap-2 rounded-full border border-[#F2D3AE] bg-[#FFF1DF] px-2.5 py-1 text-[10px] font-bold text-[#BD6B24] shadow-sm sm:text-xs"
+      >
+        <span class="h-1.5 w-1.5 rounded-full bg-[#F29A45] sm:h-2 sm:w-2"></span>
+        Admin overview
+      </div>
+
+      <h1 class="text-2xl font-black tracking-tight text-[#221C16] sm:text-3xl">Dashboard</h1>
+
+      <p class="mt-1 text-xs text-[#857568] sm:text-sm">
+        Overview of platform activity and performance.
+      </p>
+    </div>
+
+    <!-- Loading -->
+    @if (isLoading()) {
+      <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+        @for (item of [1, 2, 3, 4, 5, 6, 7]; track item) {
+          <div
+            class="h-28 animate-pulse rounded-2xl border border-[#EADFD4] bg-white shadow-[0_6px_18px_rgba(50,39,29,0.05)] sm:h-32"
+          ></div>
+        }
+      </div>
+    } @else if (errorMessage()) {
+      <!-- Error -->
+      <div class="rounded-2xl border border-red-200 bg-red-50 p-4 shadow-sm sm:p-5">
+        <div
+          class="inline-flex rounded-full bg-red-100 px-2.5 py-1 text-[10px] font-extrabold text-red-600"
+        >
+          Dashboard error
+        </div>
+
+        <p class="mt-2 text-sm font-semibold text-red-700">
+          {{ errorMessage() }}
+        </p>
+      </div>
+    } @else if (statistics(); as stats) {
+      <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+        <!-- Total Events -->
+        <article
+          class="group rounded-2xl border border-[#F0DCC9] bg-white p-3.5 shadow-[0_6px_18px_rgba(50,39,29,0.05)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(50,39,29,0.08)] sm:p-4"
+        >
+          <div
+            class="flex h-9 w-9 items-center justify-center rounded-xl border border-[#F4D7BC] bg-[#FFF0E2] text-[#C96F2C]"
+          >
+            <svg lucideCalendarDays [size]="17"></svg>
+          </div>
+
+          <p class="mt-3 text-xl font-black text-[#221C16] sm:text-2xl">
+            {{ stats.totalEvents }}
+          </p>
+
+          <p class="mt-0.5 text-[11px] font-semibold text-[#8B7B6D] sm:text-sm">Total events</p>
+        </article>
+
+        <!-- Active Events -->
+        <article
+          class="group rounded-2xl border border-[#D8E9DD] bg-white p-3.5 shadow-[0_6px_18px_rgba(50,39,29,0.05)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(50,39,29,0.08)] sm:p-4"
+        >
+          <div
+            class="flex h-9 w-9 items-center justify-center rounded-xl border border-[#CFE7D6] bg-[#EAF7EE] text-[#4F8F61]"
+          >
+            <svg lucideCircleCheckBig [size]="17"></svg>
+          </div>
+
+          <p class="mt-3 text-xl font-black text-[#221C16] sm:text-2xl">
+            {{ stats.activeEvents }}
+          </p>
+
+          <p class="mt-0.5 text-[11px] font-semibold text-[#8B7B6D] sm:text-sm">Active events</p>
+        </article>
+
+        <!-- Total Users -->
+        <article
+          class="group rounded-2xl border border-[#E3D8EE] bg-white p-3.5 shadow-[0_6px_18px_rgba(50,39,29,0.05)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(50,39,29,0.08)] sm:p-4"
+        >
+          <div
+            class="flex h-9 w-9 items-center justify-center rounded-xl border border-[#DDD0EC] bg-[#F3EDFA] text-[#7656A7]"
+          >
+            <svg lucideUsers [size]="17"></svg>
+          </div>
+
+          <p class="mt-3 text-xl font-black text-[#221C16] sm:text-2xl">
+            {{ stats.totalUsers }}
+          </p>
+
+          <p class="mt-0.5 text-[11px] font-semibold text-[#8B7B6D] sm:text-sm">Total users</p>
+        </article>
+
+        <!-- Total Bookings -->
+        <article
+          class="group rounded-2xl border border-[#F0E0B8] bg-white p-3.5 shadow-[0_6px_18px_rgba(50,39,29,0.05)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(50,39,29,0.08)] sm:p-4"
+        >
+          <div
+            class="flex h-9 w-9 items-center justify-center rounded-xl border border-[#F2DEAD] bg-[#FFF5DC] text-[#C98A22]"
+          >
+            <svg lucideTicket [size]="17"></svg>
+          </div>
+
+          <p class="mt-3 text-xl font-black text-[#221C16] sm:text-2xl">
+            {{ stats.totalBookings }}
+          </p>
+
+          <p class="mt-0.5 text-[11px] font-semibold text-[#8B7B6D] sm:text-sm">Total bookings</p>
+        </article>
+
+        <!-- Paid Bookings -->
+        <article
+          class="group rounded-2xl border border-[#D6E9E6] bg-white p-3.5 shadow-[0_6px_18px_rgba(50,39,29,0.05)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(50,39,29,0.08)] sm:p-4"
+        >
+          <div
+            class="flex h-9 w-9 items-center justify-center rounded-xl border border-[#CAE4E0] bg-[#EAF7F5] text-[#3B8F88]"
+          >
+            <svg lucideCreditCard [size]="17"></svg>
+          </div>
+
+          <p class="mt-3 text-xl font-black text-[#221C16] sm:text-2xl">
+            {{ stats.paidBookings }}
+          </p>
+
+          <p class="mt-0.5 text-[11px] font-semibold text-[#8B7B6D] sm:text-sm">Paid bookings</p>
+        </article>
+
+        <!-- Revenue -->
+        <article
+          class="group rounded-2xl border border-[#F0DCC9] bg-linear-to-br from-[#FFF8F0] to-white p-3.5 shadow-[0_6px_18px_rgba(50,39,29,0.05)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(50,39,29,0.08)] sm:p-4"
+        >
+          <div
+            class="flex h-9 w-9 items-center justify-center rounded-xl border border-[#F4D7BC] bg-[#FFF0E2] text-[#C96F2C]"
+          >
+            <svg lucideBadgeDollarSign [size]="17"></svg>
+          </div>
+
+          <p class="mt-3 text-lg font-black text-[#221C16] sm:text-2xl">
+            <span class="text-xs font-extrabold text-[#C97839] sm:text-sm">EGP</span>
+            {{ stats.totalRevenue }}
+          </p>
+
+          <p class="mt-0.5 text-[11px] font-semibold text-[#8B7B6D] sm:text-sm">Total revenue</p>
+        </article>
+
+        <!-- Upcoming Sessions -->
+        <article
+          class="group col-span-2 rounded-2xl border border-[#D8E3EE] bg-white p-3.5 shadow-[0_6px_18px_rgba(50,39,29,0.05)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(50,39,29,0.08)] sm:col-span-1 sm:p-4"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div
+                class="flex h-9 w-9 items-center justify-center rounded-xl border border-[#D3E0EC] bg-[#EDF4FA] text-[#5C7D9B]"
+              >
+                <svg lucideClock3 [size]="17"></svg>
+              </div>
+
+              <p class="mt-3 text-xl font-black text-[#221C16] sm:text-2xl">
+                {{ stats.upcomingSessionsNext30Days }}
+              </p>
+
+              <p class="mt-0.5 text-[11px] font-semibold text-[#8B7B6D] sm:text-sm">
+                Upcoming sessions
+              </p>
+            </div>
+
+            <span
+              class="rounded-full border border-[#D5E4F4] bg-[#EFF6FC] px-2.5 py-1 text-[9px] font-extrabold text-[#557FA8]"
+            >
+              Next 30 days
+            </span>
+          </div>
+        </article>
+      </div>
+    }
+  </div>
+</section>

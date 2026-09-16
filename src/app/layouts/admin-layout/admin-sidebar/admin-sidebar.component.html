@@ -1,0 +1,148 @@
+<!-- Mobile top bar -->
+<header
+  class="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-[#E7DDD3] bg-[#F8F4EF]/95 px-4 backdrop-blur lg:hidden"
+>
+  <div class="flex items-center gap-2.5">
+    <div
+      class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F0A15F] text-sm font-extrabold text-[#221C16] shadow-sm"
+    >
+      P
+    </div>
+
+    <div>
+      <p class="text-sm font-extrabold leading-tight text-[#221C16]">PickEvent</p>
+
+      <p class="text-[11px] font-bold leading-tight text-[#8B7B6D]">Admin</p>
+    </div>
+  </div>
+
+  <button
+    type="button"
+    (click)="toggleMenu()"
+    aria-label="Toggle admin navigation"
+    class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-[#E5D8CC] bg-white text-[#5F5146] shadow-sm transition hover:bg-[#FFF1E3] hover:text-[#C8752D]"
+  >
+    @if (isMenuOpen()) {
+      <svg lucideX [size]="20"></svg>
+    } @else {
+      <svg lucideMenu [size]="20"></svg>
+    }
+  </button>
+</header>
+
+<!-- Mobile overlay -->
+@if (isMenuOpen()) {
+  <button
+    type="button"
+    aria-label="Close admin menu"
+    (click)="closeMenu()"
+    class="fixed inset-0 z-40 bg-[#221C16]/45 backdrop-blur-[2px] lg:hidden"
+  ></button>
+}
+
+<!-- Sidebar / Mobile drawer -->
+<aside
+  class="fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-[#221C16] text-[#E8DED3] shadow-[10px_0_30px_rgba(34,28,22,0.18)] transition-transform duration-300 lg:z-30 lg:translate-x-0 lg:shadow-none"
+  [class.translate-x-0]="isMenuOpen()"
+  [class.-translate-x-full]="!isMenuOpen()"
+>
+  <!-- Brand -->
+  <div class="flex items-center justify-between px-5 py-5 lg:px-6 lg:py-7">
+    <div class="flex items-center gap-3">
+      <div
+        class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F0A15F] text-lg font-extrabold text-[#221C16]"
+      >
+        P
+      </div>
+
+      <div>
+        <h1 class="text-lg font-extrabold leading-tight text-white">PickEvent</h1>
+
+        <p class="text-lg font-extrabold leading-tight text-white">Admin</p>
+      </div>
+    </div>
+
+    <!-- Mobile close -->
+    <button
+      type="button"
+      (click)="closeMenu()"
+      aria-label="Close admin navigation"
+      class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-white/10 text-[#D8CDC2] transition hover:bg-white/10 hover:text-white lg:hidden"
+    >
+      <svg lucideX [size]="18"></svg>
+    </button>
+  </div>
+
+  <div class="mx-4 border-t border-white/10"></div>
+
+  <!-- Navigation -->
+  <nav class="flex-1 space-y-2 overflow-y-auto px-4 py-4">
+    <!-- Dashboard -->
+    <a
+      routerLink="/admin"
+      routerLinkActive="bg-[#4A3323] text-[#F0A15F]"
+      [routerLinkActiveOptions]="{ exact: true }"
+      (click)="closeMenu()"
+      class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#D8CDC2] transition hover:bg-white/5 hover:text-white"
+    >
+      <svg lucideGrid2X2 [size]="18"></svg>
+      <span>Dashboard</span>
+    </a>
+
+    <!-- Events -->
+    <a
+      routerLink="/admin/events"
+      routerLinkActive="bg-[#4A3323] text-[#F0A15F]"
+      (click)="closeMenu()"
+      class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#D8CDC2] transition hover:bg-white/5 hover:text-white"
+    >
+      <svg lucideCalendarDays [size]="18"></svg>
+      <span>Events</span>
+    </a>
+
+    <!-- Bookings -->
+    <a
+      routerLink="/admin/bookings"
+      routerLinkActive="bg-[#4A3323] text-[#F0A15F]"
+      (click)="closeMenu()"
+      class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#D8CDC2] transition hover:bg-white/5 hover:text-white"
+    >
+      <svg lucideTicket [size]="18"></svg>
+      <span>Bookings</span>
+    </a>
+
+    <!-- Categories -->
+    <a
+      routerLink="/admin/categories"
+      routerLinkActive="bg-[#4A3323] text-[#F0A15F]"
+      (click)="closeMenu()"
+      class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#D8CDC2] transition hover:bg-white/5 hover:text-white"
+    >
+      <svg lucideTags [size]="18"></svg>
+      <span>Categories</span>
+    </a>
+
+    <!-- Users -->
+    <a
+      routerLink="/admin/users"
+      routerLinkActive="bg-[#4A3323] text-[#F0A15F]"
+      (click)="closeMenu()"
+      class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#D8CDC2] transition hover:bg-white/5 hover:text-white"
+    >
+      <svg lucideUsers [size]="18"></svg>
+      <span>Users</span>
+    </a>
+  </nav>
+
+  <!-- Logout -->
+  <div class="border-t border-white/10 p-4">
+    <button
+      type="button"
+      (click)="logout()"
+      class="flex w-full cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#D8CDC2] transition hover:bg-white/5 hover:text-white"
+    >
+      <svg lucideLogOut [size]="18"></svg>
+      <span>Logout</span>
+    </button>
+  </div>
+</aside>

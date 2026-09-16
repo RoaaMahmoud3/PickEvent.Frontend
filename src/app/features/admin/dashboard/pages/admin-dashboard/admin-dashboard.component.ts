@@ -1,0 +1,63 @@
+import { Component, inject, OnInit, signal } from '@angular/core';
+import {
+  LucideBadgeDollarSign,
+  LucideCalendarDays,
+  LucideCircleCheckBig,
+  LucideClock3,
+  LucideCreditCard,
+  LucideTicket,
+  LucideUsers,
+} from '@lucide/angular';
+import { ToastrService } from '@openng/ngx-toastr';
+
+import { DashboardStatisticsResponse } from '../../models/dashboard.model';
+import { AdminDashboardService } from '../../services/admin-dashboard.service';
+
+@Component({
+  selector: 'app-admin-dashboard',
+  standalone: true,
+  imports: [
+    LucideCalendarDays,
+    LucideCircleCheckBig,
+    LucideUsers,
+    LucideTicket,
+    LucideCreditCard,
+    LucideBadgeDollarSign,
+    LucideClock3,
+  ],
+  templateUrl: './admin-dashboard.component.html',
+  styleUrl: './admin-dashboard.component.css',
+})
+export class AdminDashboardComponent implements OnInit {
+  private readonly dashboardService = inject(AdminDashboardService);
+  private readonly toastr = inject(ToastrService);
+
+  readonly statistics = signal<DashboardStatisticsResponse | null>(null);
+  readonly isLoading = signal(true);
+  readonly errorMessage = signal<string | null>(null);
+
+  ngOnInit(): void {
+    this.loadStatistics();
+  }
+
+  private loadStatistics(): void {
+    this.isLoading.set(true);
+    this.errorMessage.set(null);
+
+    this.dashboardService.getStatistics().subscribe({
+      next: (statistics) => {
+        this.statistics.set(statistics);
+        this.isLoading.set(false);
+      },
+      error: (error) => {
+        console.error('Failed to load dashboard statistics:', error);
+
+        const message = error.error?.detail ?? 'Failed to load dashboard statistics.';
+
+        this.errorMessage.set(message);
+        this.toastr.error(message, 'Dashboard Error');
+        this.isLoading.set(false);
+      },
+    });
+  }
+}
