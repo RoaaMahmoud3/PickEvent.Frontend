@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 
 import { environment } from '../../../../../environments/environment';
 import { PaginatedResult } from '../../../../shared/models/paginated-result.model';
-import { EventQueryParams } from '../../../user/events/models/event-query-params.model';
+import { EventQueryParams } from '../../../../shared/models/event-query-params.model';
 
 import {
   AdminCreateEventRequest,

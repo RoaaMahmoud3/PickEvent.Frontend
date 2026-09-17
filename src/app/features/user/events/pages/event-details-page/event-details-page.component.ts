@@ -15,6 +15,8 @@ import { BasketService } from '../../../basket/services/basket.service';
 import { FavoritesService } from '../../../favorites/services/favorites.service';
 import { ReviewsSectionComponent } from '../../../reviews/pages/reviews-section/reviews-section.component';
 
+import { getImageUrl } from '../../../../../shared/helpers/image-url.helper';
+
 interface AvailableDate {
   date: Date;
   dateKey: string;
@@ -46,6 +48,7 @@ export class EventDetailsPageComponent implements OnInit {
   private readonly favoritesService = inject(FavoritesService);
   private readonly toastrService = inject(ToastrService);
 
+  readonly getImageUrl = getImageUrl;
 
   event = signal<EventResponse | null>(null);
 

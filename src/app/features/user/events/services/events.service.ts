@@ -9,7 +9,7 @@ import {
   EventSessionResponse,
   EventTicketPackageResponse,
 } from '../models/event.model';
-import { EventQueryParams } from '../models/event-query-params.model';
+import { EventQueryParams } from '../../../../shared/models/event-query-params.model';
 
 @Injectable({
   providedIn: 'root',

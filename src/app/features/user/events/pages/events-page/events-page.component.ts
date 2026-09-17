@@ -4,7 +4,7 @@ import { ActivatedRoute } from '@angular/router';
 import { PaginationComponent } from '../../../../../shared/components/pagination/pagination.component';
 import { EventCardComponent } from '../../components/event-card/event-card.component';
 import { EventResponse } from '../../models/event.model';
-import { EventSort } from '../../models/event-query-params.model';
+import { EventQueryParams, EventSort } from '../../../../../shared/models/event-query-params.model';
 import { EventsService } from '../../services/events.service';
 import { CategoryResponse } from '../../../categories/models/category.model';
 import { CategoriesService } from '../../../categories/services/categories.service';
@@ -247,43 +247,37 @@ export class EventsPageComponent implements OnInit {
   }
 
   toggleFavorite(event: EventResponse): void {
-  const wasFavorite = event.isFavorite;
+    const wasFavorite = event.isFavorite;
 
-  const request = wasFavorite
-    ? this.favoritesService.removeFavorite(event.id)
-    : this.favoritesService.addFavorite(event.id);
+    const request = wasFavorite
+      ? this.favoritesService.removeFavorite(event.id)
+      : this.favoritesService.addFavorite(event.id);
 
-  request.subscribe({
-    next: () => {
-      this.events.update((items) =>
-        items.map((item) =>
-          item.id === event.id ? { ...item, isFavorite: !item.isFavorite } : item,
-        ),
-      );
+    request.subscribe({
+      next: () => {
+        this.events.update((items) =>
+          items.map((item) =>
+            item.id === event.id ? { ...item, isFavorite: !item.isFavorite } : item,
+          ),
+        );
 
-      if (wasFavorite) {
-        this.toastrService.success(
-          'Event removed from your favorites',
+        if (wasFavorite) {
+          this.toastrService.success('Event removed from your favorites', 'Favorites');
+        } else {
+          this.toastrService.success('Event added to your favorites', 'Favorites');
+        }
+      },
+
+      error: (error) => {
+        console.error('Failed to update favorite', error);
+
+        this.toastrService.error(
+          wasFavorite
+            ? 'Could not remove this event from your favorites.'
+            : 'Could not add this event to your favorites.',
           'Favorites',
         );
-      } else {
-        this.toastrService.success(
-          'Event added to your favorites',
-          'Favorites',
-        );
-      }
-    },
-
-    error: (error) => {
-      console.error('Failed to update favorite', error);
-
-      this.toastrService.error(
-        wasFavorite
-          ? 'Could not remove this event from your favorites.'
-          : 'Could not add this event to your favorites.',
-        'Favorites',
-      );
-    },
-  });
-}
+      },
+    });
+  }
 }

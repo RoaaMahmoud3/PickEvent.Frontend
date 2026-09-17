@@ -2,7 +2,7 @@
   <!-- Image -->
   <div class="relative h-64 overflow-hidden">
     <img
-      [src]="event().imageUrl ? 'https://localhost:7166' + event().imageUrl : '/images/BgImgBig.png'"
+      [src]="getImageUrl(event().imageUrl)"
       [alt]="event().title"
       class="h-full w-full object-cover object-center"
     />

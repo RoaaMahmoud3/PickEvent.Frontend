@@ -2,11 +2,13 @@ import { Routes } from '@angular/router';
 
 import { interestsGuard } from '../../core/guards/interests.guard';
 import { UserLayoutComponent } from '../../layouts/user-layout/user-layout.component';
+import { interestsSetupGuard } from '../../core/guards/interests-setup.guard';
 
 export const USER_ROUTES: Routes = [
   {
     path: 'interests',
     title: 'Choose Interests',
+    canActivate: [interestsSetupGuard],
     loadComponent: () =>
       import('./interests/pages/interests-page/interests-page.component').then(
         (m) => m.InterestsPageComponent,

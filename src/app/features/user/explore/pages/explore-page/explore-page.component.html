@@ -14,11 +14,7 @@
               class="flex min-h-80 items-center justify-center p-5 sm:p-7"
             >
               <img
-                [src]="
-                  event.imageUrl
-                    ? 'https://localhost:7166' + event.imageUrl
-                    : '/images/BgImgBig.png'
-                "
+                [src]="getImageUrl(event.imageUrl)"
                 [alt]="event.title"
                 class="max-h-105 max-w-full rounded-[26px] object-contain shadow-lg"
               />
@@ -212,7 +208,7 @@
             >
               @if (category.imageUrl) {
                 <img
-                  [src]="'https://localhost:7166' + category.imageUrl"
+                  [src]="getImageUrl(category.imageUrl)"
                   [alt]="category.name"
                   class="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
                 />

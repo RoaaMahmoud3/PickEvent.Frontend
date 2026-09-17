@@ -2,7 +2,7 @@
   <!-- Image -->
   <div class="relative h-56 overflow-hidden">
     <img
-      [src]="favorite().imageUrl ? 'https://localhost:7166' + favorite().imageUrl : '/images/BgImgBig.png'"
+      [src]="getImageUrl(favorite().imageUrl)"
       [alt]="favorite().title"
       class="h-full w-full object-cover object-center"
     />

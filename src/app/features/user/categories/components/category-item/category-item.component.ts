@@ -2,6 +2,7 @@ import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { CategoryResponse } from '../../models/category.model';
+import { getImageUrl } from '../../../../../shared/helpers/image-url.helper';
 @Component({
   selector: 'app-category-item',
   standalone: true,
@@ -11,4 +12,6 @@ import { CategoryResponse } from '../../models/category.model';
 })
 export class CategoryItemComponent {
   readonly category = input.required<CategoryResponse>();
+  
+  readonly getImageUrl = getImageUrl;
 }

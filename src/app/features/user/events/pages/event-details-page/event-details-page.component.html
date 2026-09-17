@@ -17,11 +17,7 @@
         <!-- Image -->
         <div class="relative flex items-start justify-start w-fit max-w-full">
           <img
-            [src]="
-              event()!.imageUrl
-                ? 'https://localhost:7166' + event()!.imageUrl
-                : '/images/BgImgBig.png'
-            "
+            [src]="getImageUrl(event()!.imageUrl)"
             [alt]="event()!.title"
             class="block max-h-[44vh] w-auto max-w-full rounded-3xl object-contain shadow-lg"
           />

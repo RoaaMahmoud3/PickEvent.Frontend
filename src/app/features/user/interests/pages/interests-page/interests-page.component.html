@@ -32,11 +32,7 @@
             [class.shadow-lg]="isSelected(category.id)"
           >
             <img
-              [src]="
-                category.imageUrl
-                  ? 'https://localhost:7166' + category.imageUrl
-                  : '/images/BgImgBig.png'
-              "
+              [src]="getImageUrl(category.imageUrl)"
               [alt]="category.name"
               class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
             />

@@ -4,6 +4,8 @@ import { LucideHeart } from '@lucide/angular';
 
 import { FavoriteEventResponse } from '../../models/favorite.model';
 
+import { getImageUrl } from '../../../../../shared/helpers/image-url.helper';
+
 @Component({
   selector: 'app-favorite-item',
   standalone: true,
@@ -14,6 +16,8 @@ import { FavoriteEventResponse } from '../../models/favorite.model';
 export class FavoriteItemComponent {
   readonly favorite = input.required<FavoriteEventResponse>();
   readonly remove = output<number>();
+
+  readonly getImageUrl = getImageUrl;
 
   removeFavorite(): void {
     this.remove.emit(this.favorite().eventId);

@@ -1,7 +1,7 @@
 <section class="auth-page auth-page--login">
   <img src="/images/ProjectName.png" alt="PickEvent" class="auth-logo" />
 
-  <form class="auth-card" [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+  <form class="auth-card" [formGroup]="loginForm" (ngSubmit)="onSubmit()"  autocomplete="on">
     <h1 class="auth-title">Welcome back</h1>
     <p class="auth-subtitle">Sign in to continue.</p>
 
@@ -14,7 +14,7 @@
             id="login-email"
             formControlName="email"
             type="email"
-            autocomplete="email"
+            autocomplete="username"
             placeholder="Email address"
             class="field-input focus:text-orange-600 caret-orange-500"
           />

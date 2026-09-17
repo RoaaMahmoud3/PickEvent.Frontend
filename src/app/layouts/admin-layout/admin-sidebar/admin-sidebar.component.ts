@@ -37,6 +37,7 @@ export class AdminSidebarComponent {
   private readonly router = inject(Router);
 
   readonly isMenuOpen = signal(false);
+  readonly adminName = this.authService.getUserFullName() ?? 'Admin';
 
   toggleMenu(): void {
     this.isMenuOpen.update((value) => !value);

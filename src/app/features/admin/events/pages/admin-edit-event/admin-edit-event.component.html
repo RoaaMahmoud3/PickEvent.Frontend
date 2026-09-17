@@ -476,7 +476,7 @@
               >
                 @if (form.controls.imageUrl.value) {
                   <img
-                    [src]="'https://localhost:7166' + form.controls.imageUrl.value"
+                    [src]="getImageUrl(form.controls.imageUrl.value)"
                     [alt]="form.controls.title.value || 'Event image'"
                     class="h-full w-full object-cover"
                   />

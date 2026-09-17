@@ -96,7 +96,16 @@ export class AuthService {
       return null;
     }
   }
-  
+
+  saveUserFullName(fullName: string, rememberMe: boolean): void {
+    const expires = rememberMe ? 7 : undefined;
+    this.cookieService.set('userFullName', fullName, expires);
+  }
+
+  getUserFullName(): string | null {
+    const fullName = this.cookieService.get('userFullName');
+    return fullName || null;
+  }
   isRemembered(): boolean {
     return this.cookieService.get('rememberMe') === 'true';
   }
@@ -127,6 +136,7 @@ export class AuthService {
     this.cookieService.delete('refreshToken');
     this.cookieService.delete('accessTokenExpiresAt');
     this.cookieService.delete('rememberMe');
+    this.cookieService.delete('userFullName');
   }
 
   register(payload: {

@@ -4,6 +4,8 @@ import { RouterLink } from '@angular/router';
 
 import { ChatResponse, SuggestedAction } from '../../models/chatbot.model';
 
+import { getImageUrl } from '../../../../../shared/helpers/image-url.helper';
+
 @Component({
   selector: 'app-chatbot-message',
   standalone: true,
@@ -27,4 +29,6 @@ export class ChatbotMessageComponent {
       .replace(/\*(.+?)\*/g, '<em>$1</em>')
       .replace(/\n/g, '<br>'),
   );
+
+  readonly getImageUrl = getImageUrl;
 }

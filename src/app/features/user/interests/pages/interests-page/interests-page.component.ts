@@ -5,6 +5,8 @@ import { CategoriesService } from '../../../categories/services/categories.servi
 import { CategoryResponse } from '../../../categories/models/category.model';
 import { InterestsService } from '../../services/interests.service';
 
+import { getImageUrl } from '../../../../../shared/helpers/image-url.helper';
+
 @Component({
   selector: 'app-interests-page',
   standalone: true,
@@ -20,6 +22,8 @@ export class InterestsPageComponent implements OnInit {
   categories = signal<CategoryResponse[]>([]);
   selectedCategoryIds = signal<number[]>([]);
   isSaving = signal(false);
+
+  readonly getImageUrl = getImageUrl;
 
   ngOnInit(): void {
     this.categoriesService.getCategories().subscribe({

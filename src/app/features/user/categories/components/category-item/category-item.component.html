@@ -1,6 +1,6 @@
 <article class="group relative h-80 overflow-hidden rounded-3xl shadow-xl transition duration-300 hover:-translate-y-2">
   <img
-    [src]="category().imageUrl ? 'https://localhost:7166' + category().imageUrl : '/images/BgImgBig.png'"
+    [src]="getImageUrl(category().imageUrl)"
     [alt]="category().name"
     class="h-full w-full object-cover transition duration-500 group-hover:scale-110"
   />

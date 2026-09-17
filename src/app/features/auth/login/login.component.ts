@@ -59,6 +59,8 @@ export class LoginComponent {
           rememberMe,
         );
 
+        this.authService.saveUserFullName(response.fullName, rememberMe);
+
         const role = this.authService.getRole();
 
         if (role === 'Admin') {

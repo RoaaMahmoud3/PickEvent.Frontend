@@ -23,7 +23,7 @@
           @for (event of events; track event.id) {
             <article class="w-56 shrink-0 overflow-hidden rounded-2xl border border-[#F0D7C1] bg-white shadow-sm sm:w-64">
               <img
-                [src]="event.imageUrl ? 'https://localhost:7166' + event.imageUrl : '/images/BgImgBig.png'"
+                [src]="getImageUrl(event.imageUrl)"
                 [alt]="event.title"
                 class="h-28 w-full object-cover sm:h-32"
               />

@@ -73,6 +73,39 @@ export const ADMIN_ROUTES: Routes = [
             (m) => m.AdminEventTicketPackagesComponent,
           ),
       },
+
+      {
+        path: 'bookings',
+        title: 'Admin Bookings | PickEvent',
+        loadComponent: () =>
+          import('./bookings/pages/admin-bookings/admin-bookings.component').then(
+            (m) => m.AdminBookingsComponent,
+          ),
+      },
+      {
+        path: 'bookings/:id',
+        title: 'Booking Details | PickEvent',
+        loadComponent: () =>
+          import('./bookings/pages/admin-booking-details/admin-booking-details.component').then(
+            (m) => m.AdminBookingDetailsComponent,
+          ),
+      },
+      {
+        path: 'categories',
+        title: 'Admin Categories | PickEvent',
+        loadComponent: () =>
+          import('./categories/pages/admin-categories/admin-categories.component').then(
+            (m) => m.AdminCategoriesComponent,
+          ),
+      },
+      {
+        path: 'users',
+        title: 'Admin Users | PickEvent',
+        loadComponent: () =>
+          import('./users/pages/admin-users/admin-users.component').then(
+            (m) => m.AdminUsersComponent,
+          ),
+      },
     ],
   },
 ];

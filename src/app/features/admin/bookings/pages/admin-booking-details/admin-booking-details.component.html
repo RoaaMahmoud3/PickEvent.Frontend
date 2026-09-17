@@ -1,0 +1,362 @@
+<section class="min-h-screen bg-[#F8F4EF] px-4 py-5 lg:px-6">
+  <div class="mx-auto w-full max-w-6xl">
+    <!-- HEADER -->
+    <div
+      class="relative mb-5 overflow-hidden rounded-2xl bg-[#241C16] px-5 py-5 shadow-[0_14px_35px_rgba(47,35,25,0.14)] sm:px-6"
+    >
+      <div class="absolute -right-14 -top-14 h-36 w-36 rounded-full bg-[#F29A45]/18"></div>
+      <div class="absolute right-20 top-8 h-16 w-16 rounded-full bg-[#F6C36B]/10"></div>
+
+      <div class="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex items-start gap-3">
+          <button
+            type="button"
+            (click)="goBack()"
+            title="Back to bookings"
+            class="mt-0.5 inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#F1B875]/25 bg-white/8 text-[#F6C36B] transition hover:bg-white/12"
+          >
+            <svg lucideArrowLeft [size]="16"></svg>
+          </button>
+
+          <div>
+            <div
+              class="mb-2 inline-flex items-center gap-2 rounded-full border border-[#F1B875]/30 bg-[#F29A45]/12 px-3 py-1 text-xs font-bold text-[#FFC883]"
+            >
+              <span class="h-2 w-2 rounded-full bg-[#F6C36B]"></span>
+              Booking details
+            </div>
+
+            <h1 class="text-2xl font-black tracking-tight text-white">Booking Details</h1>
+
+            <p class="mt-1.5 text-sm leading-6 text-[#D9CEC5]">
+              Review the customer, payment and booking item information.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    @if (isLoading()) {
+      <div class="space-y-4">
+        <div class="animate-pulse rounded-2xl border border-[#E7DBD0] bg-white p-5">
+          <div class="h-4 w-40 rounded-full bg-[#F1EAE4]"></div>
+          <div class="mt-4 h-3 w-64 rounded-full bg-[#F1EAE4]"></div>
+        </div>
+
+        <div class="grid gap-4 md:grid-cols-2">
+          @for (item of [1, 2, 3, 4]; track item) {
+            <div class="animate-pulse rounded-2xl border border-[#E7DBD0] bg-white p-5">
+              <div class="h-4 w-24 rounded-full bg-[#F1EAE4]"></div>
+              <div class="mt-4 h-3 w-40 rounded-full bg-[#F1EAE4]"></div>
+            </div>
+          }
+        </div>
+      </div>
+    } @else if (errorMessage()) {
+      <div class="rounded-2xl border border-red-200 bg-red-50 p-5 shadow-sm">
+        <div class="inline-flex rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-600">
+          Something went wrong
+        </div>
+
+        <p class="mt-3 text-sm font-semibold text-red-700">
+          {{ errorMessage() }}
+        </p>
+
+        <button
+          type="button"
+          (click)="goBack()"
+          class="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-full border border-red-200 bg-white px-4 py-2 text-sm font-bold text-red-700 transition hover:bg-red-50"
+        >
+          <svg lucideArrowLeft [size]="15"></svg>
+          Back to bookings
+        </button>
+      </div>
+    } @else if (booking(); as booking) {
+      <!-- SUMMARY -->
+      <div
+        class="mb-5 overflow-hidden rounded-2xl border border-[#E5D8CC] bg-white shadow-[0_8px_22px_rgba(50,39,29,0.06)]"
+      >
+        <div class="h-1 bg-linear-to-r from-[#E98639] via-[#F3A85D] to-[#F6C36B]"></div>
+
+        <div class="p-5">
+          <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <p class="text-xs font-extrabold uppercase tracking-[0.08em] text-[#B7783F]">
+                Booking reference
+              </p>
+
+              <h2 class="mt-1 text-lg font-black text-[#2A211B]">
+                {{ booking.bookingReference }}
+              </h2>
+
+              <p class="mt-1 text-sm text-[#998A7E]">Booking #{{ booking.bookingId }}</p>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              @if (booking.status === 'Confirmed') {
+                <span
+                  class="inline-flex rounded-full border border-[#CFE7D6] bg-[#EAF7EE] px-3 py-1 text-xs font-extrabold text-[#4F8F61]"
+                >
+                  Confirmed
+                </span>
+              } @else if (booking.status === 'Pending') {
+                <span
+                  class="inline-flex rounded-full border border-[#F2D9AC] bg-[#FFF8E8] px-3 py-1 text-xs font-extrabold text-[#A97932]"
+                >
+                  Pending
+                </span>
+              } @else {
+                <span
+                  class="inline-flex rounded-full border border-[#DDD5CE] bg-[#F3F0ED] px-3 py-1 text-xs font-extrabold text-[#83766B]"
+                >
+                  Expired
+                </span>
+              }
+
+              <span
+                class="inline-flex rounded-full border border-[#D9D2F2] bg-[#F5F1FD] px-3 py-1 text-xs font-extrabold text-[#7259A8]"
+              >
+                {{ booking.paymentStatus ?? 'No payment' }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MAIN INFO -->
+      <div class="mb-5 grid gap-4 md:grid-cols-2">
+        <!-- CUSTOMER -->
+        <div
+          class="rounded-2xl border border-[#E5D8CC] bg-white p-5 shadow-[0_6px_18px_rgba(50,39,29,0.05)]"
+        >
+          <div class="mb-4 flex items-center gap-3">
+            <div
+              class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFF1DF] text-[#C97839]"
+            >
+              <svg lucideUserRound [size]="17"></svg>
+            </div>
+
+            <div>
+              <p class="text-sm font-black text-[#2D241D]">Customer</p>
+
+              <p class="text-xs text-[#9A8A7C]">Booking owner information</p>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <p class="text-xs font-extrabold uppercase tracking-wide text-[#A09286]">Name</p>
+
+              <p class="mt-1 text-sm font-bold text-[#3D332B]">
+                {{ booking.userFullName }}
+              </p>
+            </div>
+
+            <div>
+              <p class="text-xs font-extrabold uppercase tracking-wide text-[#A09286]">Email</p>
+
+              <p class="mt-1 break-all text-sm font-semibold text-[#6D6055]">
+                {{ booking.userEmail }}
+              </p>
+            </div>
+
+            <div>
+              <p class="text-xs font-extrabold uppercase tracking-wide text-[#A09286]">User ID</p>
+
+              <p class="mt-1 text-sm font-bold text-[#3D332B]">#{{ booking.userId }}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- BOOKING INFO -->
+        <div
+          class="rounded-2xl border border-[#E5D8CC] bg-white p-5 shadow-[0_6px_18px_rgba(50,39,29,0.05)]"
+        >
+          <div class="mb-4 flex items-center gap-3">
+            <div
+              class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFF1DF] text-[#C97839]"
+            >
+              <svg lucideReceiptText [size]="17"></svg>
+            </div>
+
+            <div>
+              <p class="text-sm font-black text-[#2D241D]">Booking information</p>
+
+              <p class="text-xs text-[#9A8A7C]">Date and order summary</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="rounded-xl border border-[#F0E4D9] bg-[#FFF9F3] p-3">
+              <p class="text-xs font-extrabold uppercase tracking-wide text-[#A97948]">Total</p>
+
+              <p class="mt-1 text-base font-black text-[#2A211B]">
+                {{ booking.totalPrice }}
+                <span class="text-xs font-bold text-[#A26B3E]">
+                  {{ booking.currency }}
+                </span>
+              </p>
+            </div>
+
+            <div class="rounded-xl border border-[#F0E4D9] bg-[#FFF9F3] p-3">
+              <p class="text-xs font-extrabold uppercase tracking-wide text-[#A97948]">Items</p>
+
+              <p class="mt-1 text-base font-black text-[#2A211B]">
+                {{ booking.items.length }}
+              </p>
+            </div>
+          </div>
+
+          <div class="mt-4">
+            <p class="text-xs font-extrabold uppercase tracking-wide text-[#A09286]">Created</p>
+
+            <div class="mt-1 flex items-center gap-2 text-sm font-semibold text-[#5F5248]">
+              <svg lucideCalendarDays [size]="15"></svg>
+
+              <span>
+                {{ booking.createdAt | date: 'dd MMM yyyy, h:mm a' }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ITEMS -->
+      <div
+        class="overflow-hidden rounded-2xl border border-[#E5D8CC] bg-white shadow-[0_8px_22px_rgba(50,39,29,0.06)]"
+      >
+        <div class="h-1 bg-linear-to-r from-[#E98639] via-[#F3A85D] to-[#F6C36B]"></div>
+
+        <div class="border-b border-[#EFE5DC] px-5 py-4">
+          <div class="flex items-center gap-3">
+            <div
+              class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFF1DF] text-[#C97839]"
+            >
+              <svg lucideTicket [size]="17"></svg>
+            </div>
+
+            <div>
+              <h2 class="text-base font-black text-[#2D241D]">Booking Items</h2>
+
+              <p class="text-xs text-[#9A8A7C]">
+                Events and ticket packages included in this booking.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-3 p-4 sm:p-5">
+          @for (item of booking.items; track item.bookingItemId) {
+            <article
+              class="rounded-xl border border-[#EADFD5] bg-[#FFFCF9] p-3.5 transition hover:border-[#E8C39F] hover:bg-[#FFF9F3]"
+            >
+              <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                <div class="min-w-0">
+                  <div class="flex items-start gap-3">
+                    <div
+                      class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FFF1DF] text-[#C97839]"
+                    >
+                      <svg lucidePackage [size]="16"></svg>
+                    </div>
+
+                    <div class="min-w-0">
+                      <p class="text-xs font-extrabold uppercase tracking-wide text-[#B7783F]">
+                        Event
+                      </p>
+
+                      <h3 class="mt-1 text-sm font-black text-[#2A211B]">
+                        {{ item.eventTitle }}
+                      </h3>
+
+                      <p class="mt-0.5 text-[11px] font-medium text-[#B0A399]">
+                        Event #{{ item.eventId }}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="mt-3 grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <p class="text-xs font-extrabold uppercase tracking-wide text-[#A09286]">
+                        Session
+                      </p>
+
+                      @if (item.sessionStartDateTime) {
+                        <p class="mt-1 text-sm font-semibold text-[#5F5248]">
+                          {{ item.sessionStartDateTime | date: 'dd MMM yyyy, h:mm a' }}
+                        </p>
+                      } @else {
+                        <p class="mt-1 text-sm text-[#A09286]">No session</p>
+                      }
+                    </div>
+
+                    <div>
+                      <p class="text-xs font-extrabold uppercase tracking-wide text-[#A09286]">
+                        Ticket package
+                      </p>
+
+                      @if (item.ticketPackageName) {
+                        <span
+                          class="mt-1 inline-flex rounded-full border border-[#E8D9CC] bg-white px-2.5 py-1 text-xs font-bold text-[#5F5248]"
+                        >
+                          {{ item.ticketPackageName }}
+                        </span>
+                      } @else {
+                        <span
+                          class="mt-1 inline-flex rounded-full border border-[#E8DED5] bg-[#F6F2EE] px-2.5 py-1 text-xs font-bold text-[#8D8075]"
+                        >
+                          No package
+                        </span>
+                      }
+                    </div>
+                  </div>
+                </div>
+
+                <div class="grid shrink-0 grid-cols-3 gap-2 lg:min-w-80">
+                  <div class="rounded-xl border border-[#EFE2D7] bg-white p-3 text-center">
+                    <p class="text-[11px] font-extrabold uppercase tracking-wide text-[#A09286]">
+                      Qty
+                    </p>
+
+                    <p class="mt-1 text-sm font-black text-[#2A211B]">
+                      {{ item.quantity }}
+                    </p>
+                  </div>
+
+                  <div class="rounded-xl border border-[#EFE2D7] bg-white p-3 text-center">
+                    <p class="text-[11px] font-extrabold uppercase tracking-wide text-[#A09286]">
+                      Unit
+                    </p>
+
+                    <p class="mt-1 text-sm font-black text-[#2A211B]">
+                      {{ item.unitPrice }}
+                    </p>
+                  </div>
+
+                  <div class="rounded-xl border border-[#F0D2B5] bg-[#FFF3E5] p-3 text-center">
+                    <p class="text-[11px] font-extrabold uppercase tracking-wide text-[#B7783F]">
+                      Total
+                    </p>
+
+                    <p class="mt-1 text-sm font-black text-[#B9692D]">
+                      {{ item.itemTotal }}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </article>
+          } @empty {
+            <div class="py-10 text-center">
+              <div
+                class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#FFF1DF] text-[#C97839]"
+              >
+                <svg lucideTicket [size]="20"></svg>
+              </div>
+
+              <p class="mt-3 text-sm font-bold text-[#4E4137]">No booking items found</p>
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</section>

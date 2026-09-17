@@ -1,0 +1,341 @@
+<section class="min-h-screen bg-[#F8F4EF] px-4 py-5 lg:px-6">
+  <div class="mx-auto w-full max-w-7xl">
+    <!-- HEADER -->
+    <div
+      class="relative mb-5 overflow-hidden rounded-2xl bg-[#241C16] px-5 py-5 shadow-[0_14px_35px_rgba(47,35,25,0.14)] sm:px-6"
+    >
+      <div class="absolute -right-16 -top-16 h-40 w-40 rounded-full bg-[#F29A45]/18"></div>
+      <div class="absolute right-20 top-8 h-20 w-20 rounded-full bg-[#F6C36B]/10"></div>
+
+      <div class="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div
+            class="mb-2.5 inline-flex items-center gap-2 rounded-full border border-[#F1B875]/30 bg-[#F29A45]/12 px-3 py-1 text-xs font-bold text-[#FFC883]"
+          >
+            <span class="h-2 w-2 rounded-full bg-[#F6C36B]"></span>
+            Category management
+          </div>
+
+          <h1 class="text-2xl font-black tracking-tight text-white">Categories</h1>
+
+          <p class="mt-1.5 max-w-2xl text-sm leading-6 text-[#D9CEC5]">
+            Create and manage the categories used across events.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          (click)="openCreateForm()"
+          class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-linear-to-r from-[#E98639] to-[#F6B85F] px-4 py-2.5 text-sm font-extrabold text-white shadow-[0_8px_20px_rgba(224,126,48,0.22)] transition hover:-translate-y-0.5"
+        >
+          <svg lucidePlus [size]="16"></svg>
+          New category
+        </button>
+      </div>
+    </div>
+
+    @if (isLoading()) {
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        @for (item of [1, 2, 3, 4, 5, 6]; track item) {
+          <div class="animate-pulse rounded-2xl border border-[#E6DAD0] bg-white p-4 shadow-sm">
+            <div class="h-36 rounded-xl bg-[#F2ECE6]"></div>
+            <div class="mt-4 h-4 w-32 rounded-full bg-[#F2ECE6]"></div>
+            <div class="mt-3 h-3 w-full rounded-full bg-[#F2ECE6]"></div>
+            <div class="mt-2 h-3 w-3/4 rounded-full bg-[#F2ECE6]"></div>
+          </div>
+        }
+      </div>
+    } @else if (errorMessage()) {
+      <div class="rounded-2xl border border-red-200 bg-red-50 p-5 shadow-sm">
+        <div class="inline-flex rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-600">
+          Something went wrong
+        </div>
+
+        <p class="mt-3 text-sm font-semibold text-red-700">
+          {{ errorMessage() }}
+        </p>
+      </div>
+    } @else {
+      @if (categories().length > 0) {
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          @for (category of categories(); track category.id) {
+            <article
+              class="overflow-hidden rounded-2xl border border-[#E5D8CC] bg-white shadow-[0_8px_22px_rgba(50,39,29,0.06)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(50,39,29,0.09)]"
+            >
+              <div class="h-1 bg-linear-to-r from-[#E98639] to-[#F6C36B]"></div>
+
+              @if (category.imageUrl) {
+                <div class="h-40 overflow-hidden bg-[#F6F0EA]">
+                  <img
+                    [src]="getImageUrl(category.imageUrl)"
+                    [alt]="category.name"
+                    class="h-full w-full object-cover"
+                  />
+                </div>
+              } @else {
+                <div class="flex h-40 items-center justify-center bg-[#FFF8F0]">
+                  <div
+                    class="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FFF0DF] text-[#C97839]"
+                  >
+                    <svg lucideImage [size]="21"></svg>
+                  </div>
+                </div>
+              }
+
+              <div class="p-4">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <p class="text-[11px] font-extrabold uppercase tracking-wide text-[#B7783F]">
+                      Category #{{ category.id }}
+                    </p>
+
+                    <h2 class="mt-1 truncate text-base font-black text-[#2A211B]">
+                      {{ category.name }}
+                    </h2>
+                  </div>
+
+                  <div class="flex shrink-0 items-center gap-2">
+                    <button
+                      type="button"
+                      (click)="openEditForm(category)"
+                      title="Edit category"
+                      class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#E5A366] bg-[#FFF1DF] text-[#C66F2D] transition hover:bg-[#F8D4AD]"
+                    >
+                      <svg lucidePencil [size]="15"></svg>
+                    </button>
+
+                    <button
+                      type="button"
+                      (click)="askToDelete(category)"
+                      title="Delete category"
+                      class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-red-200 bg-red-50 text-red-500 transition hover:bg-red-100"
+                    >
+                      <svg lucideTrash2 [size]="15"></svg>
+                    </button>
+                  </div>
+                </div>
+
+                @if (category.description) {
+                  <p class="mt-3 line-clamp-3 text-sm leading-6 text-[#7F7064]">
+                    {{ category.description }}
+                  </p>
+                } @else {
+                  <p class="mt-3 text-sm italic text-[#B0A399]">No description added.</p>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      } @else {
+        <div class="rounded-2xl border border-[#E6DAD0] bg-white px-5 py-14 text-center shadow-sm">
+          <div
+            class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-linear-to-br from-[#E98639] to-[#F6C36B] text-white"
+          >
+            <svg lucideTags [size]="22"></svg>
+          </div>
+
+          <p class="mt-4 text-lg font-black text-[#3B3028]">No categories yet</p>
+
+          <p class="mx-auto mt-2 max-w-md text-sm leading-6 text-[#9A8A7C]">
+            Create your first category to organise events.
+          </p>
+
+          <button
+            type="button"
+            (click)="openCreateForm()"
+            class="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-full bg-linear-to-r from-[#E98639] to-[#F6B85F] px-4 py-2.5 text-sm font-extrabold text-white"
+          >
+            <svg lucidePlus [size]="16"></svg>
+            New category
+          </button>
+        </div>
+      }
+    }
+
+    <!-- CREATE / EDIT MODAL -->
+    @if (isFormOpen()) {
+      <div
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/45 px-4 py-6 backdrop-blur-[2px]"
+        (click)="closeForm()"
+      >
+        <div
+          class="w-full max-w-xl overflow-hidden rounded-2xl border border-[#E4D5C9] bg-[#FFFCF9] shadow-[0_24px_70px_rgba(32,24,18,0.28)]"
+          (click)="$event.stopPropagation()"
+        >
+          <div class="bg-[#241C16] px-5 py-4">
+            <div class="flex items-center justify-between gap-4">
+              <div>
+                <p class="text-xs font-bold uppercase tracking-wide text-[#F0B56F]">
+                  {{ editingCategory() ? 'Edit category' : 'New category' }}
+                </p>
+
+                <h2 class="mt-1 text-xl font-black text-white">
+                  {{ editingCategory() ? editingCategory()!.name : 'Create Category' }}
+                </h2>
+              </div>
+
+              <button
+                type="button"
+                (click)="closeForm()"
+                [disabled]="isSaving()"
+                class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/8 text-white transition hover:bg-white/12 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <svg lucideX [size]="17"></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-4 p-5">
+            <div>
+              <label for="categoryName" class="mb-1.5 block text-sm font-extrabold text-[#4B3D32]">
+                Category name
+              </label>
+
+              <input
+                id="categoryName"
+                type="text"
+                [(ngModel)]="name"
+                maxlength="100"
+                placeholder="e.g. Workshops"
+                class="w-full rounded-xl border border-[#E5D7CA] bg-white px-4 py-2.5 text-sm font-semibold text-[#332A23] outline-none transition placeholder:text-[#B1A59A] focus:border-[#E79A52] focus:ring-4 focus:ring-[#F4B97F]/20"
+              />
+
+              <p class="mt-1 text-right text-xs text-[#A09286]">{{ name.length }}/100</p>
+            </div>
+
+            <div>
+              <label
+                for="categoryDescription"
+                class="mb-1.5 block text-sm font-extrabold text-[#4B3D32]"
+              >
+                Description
+              </label>
+
+              <textarea
+                id="categoryDescription"
+                [(ngModel)]="description"
+                maxlength="500"
+                rows="4"
+                placeholder="Describe this category..."
+                class="w-full resize-none rounded-xl border border-[#E5D7CA] bg-white px-4 py-3 text-sm font-medium leading-6 text-[#332A23] outline-none transition placeholder:text-[#B1A59A] focus:border-[#E79A52] focus:ring-4 focus:ring-[#F4B97F]/20"
+              ></textarea>
+
+              <p class="mt-1 text-right text-xs text-[#A09286]">{{ description.length }}/500</p>
+            </div>
+
+            <div>
+              <label
+                for="categoryImageUrl"
+                class="mb-1.5 block text-sm font-extrabold text-[#4B3D32]"
+              >
+                Image URL
+              </label>
+
+              <input
+                id="categoryImageUrl"
+                type="text"
+                [(ngModel)]="imageUrl"
+                maxlength="500"
+                placeholder="https://..."
+                class="w-full rounded-xl border border-[#E5D7CA] bg-white px-4 py-2.5 text-sm font-medium text-[#332A23] outline-none transition placeholder:text-[#B1A59A] focus:border-[#E79A52] focus:ring-4 focus:ring-[#F4B97F]/20"
+              />
+            </div>
+
+            @if (imageUrl.trim()) {
+              <div class="overflow-hidden rounded-xl border border-[#E8DCCF] bg-white">
+                <div class="border-b border-[#EFE5DB] px-4 py-2">
+                  <p class="text-xs font-extrabold uppercase tracking-wide text-[#9B8777]">
+                    Image preview
+                  </p>
+                </div>
+
+                <div class="h-44 overflow-hidden bg-[#F7F1EB]">
+                  <img [src]="getImageUrl(imageUrl)" alt="Category preview" class="h-full w-full object-cover" />
+                </div>
+              </div>
+            }
+          </div>
+
+          <div
+            class="flex flex-col-reverse gap-2 border-t border-[#EDE1D6] bg-[#FFF8F1] px-5 py-4 sm:flex-row sm:justify-end"
+          >
+            <button
+              type="button"
+              (click)="closeForm()"
+              [disabled]="isSaving()"
+              class="cursor-pointer rounded-full border border-[#DDCFC3] bg-white px-4 py-2.5 text-sm font-extrabold text-[#645449] transition hover:bg-[#FAF5F0] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Cancel
+            </button>
+
+            <button
+              type="button"
+              (click)="saveCategory()"
+              [disabled]="isSaving()"
+              class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-linear-to-r from-[#E98639] to-[#F6B85F] px-5 py-2.5 text-sm font-extrabold text-white shadow-[0_6px_16px_rgba(224,126,48,0.2)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+            >
+              @if (isSaving()) {
+                Saving...
+              } @else {
+                {{ editingCategory() ? 'Save changes' : 'Create category' }}
+              }
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- DELETE CONFIRMATION -->
+    @if (categoryToDelete(); as category) {
+      <div
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/45 px-4 backdrop-blur-[2px]"
+        (click)="cancelDelete()"
+      >
+        <div
+          class="w-full max-w-md overflow-hidden rounded-2xl border border-[#E8D8CC] bg-white shadow-[0_24px_70px_rgba(32,24,18,0.28)]"
+          (click)="$event.stopPropagation()"
+        >
+          <div class="p-5">
+            <div
+              class="flex h-11 w-11 items-center justify-center rounded-xl bg-red-50 text-red-500"
+            >
+              <svg lucideTrash2 [size]="19"></svg>
+            </div>
+
+            <h2 class="mt-4 text-lg font-black text-[#30261F]">Delete category?</h2>
+
+            <p class="mt-2 text-sm leading-6 text-[#7F7064]">
+              Are you sure you want to delete
+              <span class="font-extrabold text-[#3D3128]">
+                {{ category.name }} </span
+              >? This action cannot be undone.
+            </p>
+          </div>
+
+          <div
+            class="flex flex-col-reverse gap-2 border-t border-[#EEE4DC] bg-[#FFF9F4] px-5 py-4 sm:flex-row sm:justify-end"
+          >
+            <button
+              type="button"
+              (click)="cancelDelete()"
+              [disabled]="isDeleting()"
+              class="cursor-pointer rounded-full border border-[#DDCFC3] bg-white px-4 py-2.5 text-sm font-extrabold text-[#645449] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Cancel
+            </button>
+
+            <button
+              type="button"
+              (click)="confirmDelete()"
+              [disabled]="isDeleting()"
+              class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-red-500 px-4 py-2.5 text-sm font-extrabold text-white transition hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <svg lucideTrash2 [size]="15"></svg>
+              {{ isDeleting() ? 'Deleting...' : 'Delete' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</section>
