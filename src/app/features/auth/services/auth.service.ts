@@ -39,14 +39,14 @@ export class AuthService {
   ): void {
     const expires = rememberMe ? 7 : undefined;
 
-    this.cookieService.set('accessToken', accessToken, expires);
-    this.cookieService.set('refreshToken', refreshToken, expires);
-    this.cookieService.set('accessTokenExpiresAt', accessTokenExpiresAt, expires);
+    this.cookieService.set('accessToken', accessToken, expires, '/');
+    this.cookieService.set('refreshToken', refreshToken, expires, '/');
+    this.cookieService.set('accessTokenExpiresAt', accessTokenExpiresAt, expires, '/');
 
     if (rememberMe) {
-      this.cookieService.set('rememberMe', 'true', 7);
+      this.cookieService.set('rememberMe', 'true', 7, '/');
     } else {
-      this.cookieService.delete('rememberMe');
+      this.cookieService.delete('rememberMe', '/');
     }
   }
 
@@ -99,13 +99,14 @@ export class AuthService {
 
   saveUserFullName(fullName: string, rememberMe: boolean): void {
     const expires = rememberMe ? 7 : undefined;
-    this.cookieService.set('userFullName', fullName, expires);
+    this.cookieService.set('userFullName', fullName, expires, '/');
   }
 
   getUserFullName(): string | null {
     const fullName = this.cookieService.get('userFullName');
     return fullName || null;
   }
+
   isRemembered(): boolean {
     return this.cookieService.get('rememberMe') === 'true';
   }
@@ -132,11 +133,11 @@ export class AuthService {
   }
 
   clearTokens(): void {
-    this.cookieService.delete('accessToken');
-    this.cookieService.delete('refreshToken');
-    this.cookieService.delete('accessTokenExpiresAt');
-    this.cookieService.delete('rememberMe');
-    this.cookieService.delete('userFullName');
+    this.cookieService.delete('accessToken', '/');
+    this.cookieService.delete('refreshToken', '/');
+    this.cookieService.delete('accessTokenExpiresAt', '/');
+    this.cookieService.delete('rememberMe', '/');
+    this.cookieService.delete('userFullName', '/');
   }
 
   register(payload: {
