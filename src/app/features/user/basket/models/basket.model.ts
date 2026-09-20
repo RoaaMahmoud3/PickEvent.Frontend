@@ -16,6 +16,7 @@ export interface BasketItemResponse {
   ticketPackage: BasketTicketPackageResponse | null;
 
   quantity: number;
+  minimumQuantity: number;
   availableQuantity: number;
 
   unitPrice: number;

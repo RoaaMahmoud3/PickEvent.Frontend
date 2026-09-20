@@ -128,15 +128,17 @@
               type="text"
               [(ngModel)]="messageText"
               (keydown.enter)="sendMessage()"
+              [disabled]="isSending()"
               placeholder="Type your message..."
-              class="min-w-0 flex-1 bg-transparent py-0.5 text-sm text-[#17233C] outline-none placeholder:text-gray-400"
+              class="min-w-0 flex-1 bg-transparent py-0.5 text-sm text-[#17233C] outline-none placeholder:text-gray-400 disabled:cursor-not-allowed disabled:opacity-60"
             />
 
             <button
               type="button"
               (click)="sendMessage()"
+              [disabled]="isSending()"
               aria-label="Send message"
-              class="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-[#F07A24] text-white transition hover:bg-[#DE6816]"
+              class="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-[#F07A24] text-white transition hover:bg-[#DE6816] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <svg lucideSend [size]="17" [strokeWidth]="2"></svg>
             </button>

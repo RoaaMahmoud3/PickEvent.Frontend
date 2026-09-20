@@ -33,12 +33,12 @@ export class BasketItemComponent {
   }
 
   decreaseQuantity(): void {
-    const item = this.item();
+  const item = this.item();
 
-    if (item.quantity <= 1) {
-      return;
-    }
-
-    this.quantityChange.emit(item.quantity - 1);
+  if (item.quantity <= item.minimumQuantity) {
+    return;
   }
+
+  this.quantityChange.emit(item.quantity - 1);
+}
 }

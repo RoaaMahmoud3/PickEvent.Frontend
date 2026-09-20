@@ -37,7 +37,7 @@ interface PackageExtraDetails {
 @Component({
   selector: 'app-event-details-page',
   standalone: true,
-  imports: [RouterLink, DatePipe, LucideHeart,ReviewsSectionComponent],
+  imports: [RouterLink, DatePipe, LucideHeart, ReviewsSectionComponent],
   templateUrl: './event-details-page.component.html',
   styleUrl: './event-details-page.component.css',
 })
@@ -51,7 +51,6 @@ export class EventDetailsPageComponent implements OnInit {
   readonly getImageUrl = getImageUrl;
 
   event = signal<EventResponse | null>(null);
-
 
   sessions = signal<EventSessionResponse[]>([]);
   ticketPackages = signal<EventTicketPackageResponse[]>([]);
@@ -71,7 +70,9 @@ export class EventDetailsPageComponent implements OnInit {
     () => this.bookingConfiguration()?.pricingType?.replaceAll('_', '').toLowerCase() ?? '',
   );
 
-  isPerPerson = computed(() => this.pricingType() === 'perperson');
+  isPerPerson = computed(() => {
+    return ['perperson', 'perpersonpergame'].includes(this.pricingType());
+  });
 
   isPerSession = computed(() => this.pricingType() === 'persession');
 
@@ -81,14 +82,6 @@ export class EventDetailsPageComponent implements OnInit {
     }
 
     return this.bookingConfiguration()?.minPeople ?? 1;
-  });
-
-  maximumQuantity = computed<number | null>(() => {
-    if (!this.isPerPerson()) {
-      return null;
-    }
-
-    return this.bookingConfiguration()?.maxPeople ?? null;
   });
 
   availableDates = computed<AvailableDate[]>(() => {
@@ -162,6 +155,45 @@ export class EventDetailsPageComponent implements OnInit {
     return this.ticketPackages().find((packageItem) => packageItem.id === packageId) ?? null;
   });
 
+  availableQuantity = computed(() => {
+    const packageItem = this.selectedPackage();
+    const session = this.selectedSession();
+
+    if (packageItem && session) {
+      return Math.min(packageItem.availableTickets, session.availableTickets);
+    }
+
+    if (packageItem) {
+      return packageItem.availableTickets;
+    }
+
+    if (session) {
+      return session.availableTickets;
+    }
+
+    return this.event()?.availableTickets ?? 0;
+  });
+
+  maximumQuantity = computed<number>(() => {
+    const available = this.availableQuantity();
+
+    if (!this.isPerPerson()) {
+      return available;
+    }
+
+    const maxPeople = this.bookingConfiguration()?.maxPeople;
+
+    if (maxPeople === null || maxPeople === undefined) {
+      return available;
+    }
+
+    return Math.min(maxPeople, available);
+  });
+
+  availabilityBelowMinimum = computed(() => {
+    return this.isPerPerson() && this.availableQuantity() < this.minimumQuantity();
+  });
+
   dateStepComplete = computed(() => {
     return this.selectedDate() !== null;
   });
@@ -183,7 +215,9 @@ export class EventDetailsPageComponent implements OnInit {
       return this.timeStepComplete();
     }
 
-    return this.selectedPackageId() !== null;
+    const selectedPackage = this.selectedPackage();
+
+    return selectedPackage !== null && selectedPackage.availableTickets > 0;
   });
 
   quantityStepVisible = computed(() => {
@@ -191,7 +225,12 @@ export class EventDetailsPageComponent implements OnInit {
   });
 
   summaryVisible = computed(() => {
-    return this.quantityStepVisible() && this.quantity() >= this.minimumQuantity();
+    return (
+      this.quantityStepVisible() &&
+      !this.availabilityBelowMinimum() &&
+      this.quantity() >= this.minimumQuantity() &&
+      this.quantity() <= this.maximumQuantity()
+    );
   });
 
   selectedUnitPrice = computed(() => {
@@ -261,6 +300,14 @@ export class EventDetailsPageComponent implements OnInit {
       return [];
     }
   });
+
+  isDateUnavailable(dateKey: string): boolean {
+    const sessionsForDate = this.sessions().filter(
+      (session) => session.startDateTime.slice(0, 10) === dateKey,
+    );
+
+    return sessionsForDate.every((session) => this.isSessionUnavailable(session));
+  }
 
   bookingExtraDetails = computed(() => {
     const json = this.bookingConfiguration()?.detailsJson;
@@ -360,11 +407,16 @@ export class EventDetailsPageComponent implements OnInit {
     this.selectedPackageId.set(packageId);
     this.quantity.set(this.minimumQuantity());
   }
+  allPackagesSoldOut = computed(() => {
+    const packages = this.ticketPackages();
+
+    return (
+      packages.length > 0 && packages.every((packageItem) => packageItem.availableTickets <= 0)
+    );
+  });
 
   increaseQuantity(): void {
-    const maximum = this.maximumQuantity();
-
-    if (maximum !== null && this.quantity() >= maximum) {
+    if (this.quantity() >= this.maximumQuantity()) {
       return;
     }
 
@@ -500,14 +552,14 @@ export class EventDetailsPageComponent implements OnInit {
     });
   }
   onReviewsChanged(): void {
-  const eventId = this.event()?.id;
+    const eventId = this.event()?.id;
 
-  if (!eventId) {
-    return;
+    if (!eventId) {
+      return;
+    }
+
+    this.loadEvent(eventId);
   }
-
-  this.loadEvent(eventId);
-}
 
   private resetPackageSelection(): void {
     this.selectedPackageId.set(null);
@@ -555,11 +607,12 @@ export class EventDetailsPageComponent implements OnInit {
     this.eventsService.getBookingConfiguration(eventId).subscribe({
       next: (response) => {
         this.bookingConfiguration.set(response);
-        this.quantity.set(
-          response.pricingType?.replaceAll('_', '').toLowerCase() === 'perperson'
-            ? (response.minPeople ?? 1)
-            : 1,
-        );
+
+        const pricingType = response.pricingType?.replaceAll('_', '').toLowerCase() ?? '';
+
+        const usesPeopleQuantity = ['perperson', 'perpersonpergame'].includes(pricingType);
+
+        this.quantity.set(usesPeopleQuantity ? (response.minPeople ?? 1) : 1);
       },
 
       error: (error) => {
@@ -567,5 +620,4 @@ export class EventDetailsPageComponent implements OnInit {
       },
     });
   }
-
 }

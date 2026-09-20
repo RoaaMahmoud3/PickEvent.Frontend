@@ -1,14 +1,16 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { catchError, finalize, Observable, shareReplay, switchMap, throwError } from 'rxjs';
 
-import { AuthService, RefreshTokenResponse } from '../../features/auth/services/auth.service';
 import { environment } from '../../../environments/environment';
+import { AuthService, RefreshTokenResponse } from '../../features/auth/services/auth.service';
 
 let refreshRequest$: Observable<RefreshTokenResponse> | null = null;
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
+  const router = inject(Router);
 
   const accessToken = authService.getAccessToken();
   const isApiRequest = req.url.startsWith(environment.apiBaseUrl);
@@ -50,6 +52,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         refreshRequest$ = authService.refreshToken().pipe(
           catchError((refreshError) => {
             authService.clearTokens();
+            void router.navigate(['/login']);
             return throwError(() => refreshError);
           }),
           finalize(() => {

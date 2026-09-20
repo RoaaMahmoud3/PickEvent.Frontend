@@ -62,6 +62,8 @@ export class ChatbotPageComponent {
     },
   ]);
 
+  readonly isSending = signal(false);
+
   closeAssistant(): void {
     this.location.back();
   }
@@ -69,9 +71,11 @@ export class ChatbotPageComponent {
   sendMessage(): void {
     const message = this.messageText.trim();
 
-    if (!message) {
-      return;
-    }
+  if (!message || this.isSending()) {
+    return;
+  }
+
+  this.isSending.set(true);
 
     const previousBasketQuantity = this.basketService.basket()?.totalQuantity ?? 0;
 
@@ -93,6 +97,7 @@ export class ChatbotPageComponent {
       })
       .subscribe({
         next: (response) => {
+          this.isSending.set(false);
           this.conversationId = response.conversationId;
 
           this.messages.update((messages) => [
@@ -118,6 +123,7 @@ export class ChatbotPageComponent {
           this.scrollToBottom();
         },
         error: (error) => {
+          this.isSending.set(false);
           console.error('Failed to send chat message', error);
 
           this.toastrService.error('Something went wrong. Please try again.', 'Assistant');
