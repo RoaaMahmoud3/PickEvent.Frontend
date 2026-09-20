@@ -21,6 +21,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const isAuthRequest =
     req.url.includes('/auth/login') ||
     req.url.includes('/auth/register') ||
+    req.url.includes('/auth/forgot-password') ||
+    req.url.includes('/auth/verify-password-reset-code') ||
+    req.url.includes('/auth/reset-password') ||
     req.url.includes('/auth/refresh') ||
     req.url.includes('/auth/logout');
 
@@ -53,7 +56,6 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
       if (!refreshRequest$) {
         refreshRequest$ = authService.refreshToken().pipe(
-          
           catchError((refreshError) => {
             console.error('Session refresh failed:', refreshError);
 

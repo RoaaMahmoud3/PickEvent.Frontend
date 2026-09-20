@@ -26,6 +26,10 @@ export interface RefreshTokenResponse {
   refreshToken: string;
 }
 
+export interface VerifyPasswordResetCodeResponse {
+  token: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
@@ -151,6 +155,24 @@ export class AuthService {
 
   login(payload: { email: string; password: string }): Observable<LoginResponse> {
     return this.http.post<LoginResponse>(`${environment.apiBaseUrl}/auth/login`, payload);
+  }
+
+  forgotPassword(email: string): Observable<void> {
+    return this.http.post<void>(`${environment.apiBaseUrl}/auth/forgot-password`, { email });
+  }
+
+  verifyPasswordResetCode(payload: {
+    email: string;
+    code: string;
+  }): Observable<VerifyPasswordResetCodeResponse> {
+    return this.http.post<VerifyPasswordResetCodeResponse>(
+      `${environment.apiBaseUrl}/auth/verify-password-reset-code`,
+      payload,
+    );
+  }
+
+  resetPassword(payload: { email: string; token: string; newPassword: string }): Observable<void> {
+    return this.http.post<void>(`${environment.apiBaseUrl}/auth/reset-password`, payload);
   }
 
   logout(): Observable<void> {
