@@ -1,16 +1,19 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, finalize, Observable, shareReplay, switchMap, throwError } from 'rxjs';
+import { catchError, EMPTY, finalize, Observable, shareReplay, switchMap, throwError } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import { AuthService, RefreshTokenResponse } from '../../features/auth/services/auth.service';
+
+import { ToastrService } from '@openng/ngx-toastr';
 
 let refreshRequest$: Observable<RefreshTokenResponse> | null = null;
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
   const router = inject(Router);
+  const toastrService = inject(ToastrService);
 
   const accessToken = authService.getAccessToken();
   const isApiRequest = req.url.startsWith(environment.apiBaseUrl);
@@ -50,10 +53,19 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
       if (!refreshRequest$) {
         refreshRequest$ = authService.refreshToken().pipe(
+          
           catchError((refreshError) => {
+            console.error('Session refresh failed:', refreshError);
+
             authService.clearTokens();
+
+            toastrService.warning(
+              'Your session is no longer valid. Please sign in again.',
+              'Sign in required',
+            );
             void router.navigate(['/login']);
-            return throwError(() => refreshError);
+
+            return EMPTY;
           }),
           finalize(() => {
             refreshRequest$ = null;

@@ -52,6 +52,11 @@ export class AdminDashboardComponent implements OnInit {
       error: (error) => {
         console.error('Failed to load dashboard statistics:', error);
 
+        if (error.status === 401) {
+          this.isLoading.set(false);
+          return;
+        }
+
         const message = error.error?.detail ?? 'Failed to load dashboard statistics.';
 
         this.errorMessage.set(message);

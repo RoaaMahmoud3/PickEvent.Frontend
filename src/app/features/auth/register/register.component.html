@@ -18,7 +18,7 @@
             formControlName="fullName"
             type="text"
             placeholder="Full name"
-            class="field-input  focus:text-orange-600 caret-orange-500"
+            class="field-input focus:text-orange-600 caret-orange-500"
           />
         </div>
 
@@ -151,8 +151,13 @@
         }
       </div>
 
-      <button type="submit" class="btn-primary disabled:cursor-not-allowed disabled:opacity-50"
-      [disabled]="registerForm.invalid">Create account</button>
+      <button
+        type="submit"
+        class="btn-primary disabled:cursor-not-allowed disabled:opacity-50"
+        [disabled]="isSubmitting()"
+      >
+        {{ isSubmitting() ? 'Creating account...' : 'Create account' }}
+      </button>
     </div>
 
     <p class="auth-switch">

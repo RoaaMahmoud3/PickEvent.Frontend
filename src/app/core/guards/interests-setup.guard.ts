@@ -10,5 +10,5 @@ export const interestsSetupGuard: CanActivateFn = () => {
 
   return interestsService
     .getMyInterests()
-    .pipe(map((interests) => (interests.length === 0 ? true : router.parseUrl('/explore'))));
+    .pipe(map((interests) => (interests.length < 3 ? true : router.parseUrl('/explore'))));
 };

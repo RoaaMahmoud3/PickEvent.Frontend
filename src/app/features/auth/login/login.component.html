@@ -1,7 +1,7 @@
 <section class="auth-page auth-page--login">
   <img src="/images/ProjectName.png" alt="PickEvent" class="auth-logo" />
 
-  <form class="auth-card" [formGroup]="loginForm" (ngSubmit)="onSubmit()"  autocomplete="on">
+  <form class="auth-card" [formGroup]="loginForm" (ngSubmit)="onSubmit()" autocomplete="on">
     <h1 class="auth-title">Welcome back</h1>
     <p class="auth-subtitle">Sign in to continue.</p>
 
@@ -58,8 +58,12 @@
         <span class="auth-link">Forgot password?</span>
       </div>
 
-      <button type="submit" class="btn-primary disabled:cursor-not-allowed disabled:opacity-50" [disabled]="loginForm.invalid">
-        Sign in
+      <button
+        type="submit"
+        class="btn-primary disabled:cursor-not-allowed disabled:opacity-50"
+        [disabled]="isSubmitting()"
+      >
+        {{ isSubmitting() ? 'Signing in...' : 'Sign in' }}
       </button>
     </div>
 

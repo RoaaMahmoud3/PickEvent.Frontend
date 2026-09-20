@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormGroup, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { LucideMail, LucideLock, LucideEye, LucideEyeOff } from '@lucide/angular';
@@ -6,6 +6,8 @@ import { LucideMail, LucideLock, LucideEye, LucideEyeOff } from '@lucide/angular
 import { ErrorMessageComponent } from '../../../shared/components/error-message/error-message.component';
 import { InterestsService } from '../../user/interests/services/interests.service';
 import { AuthService } from '../services/auth.service';
+
+import { ToastrService } from '@openng/ngx-toastr';
 
 @Component({
   selector: 'app-login',
@@ -26,8 +28,11 @@ export class LoginComponent {
   private readonly authService = inject(AuthService);
   private readonly interestsService = inject(InterestsService);
   private readonly router = inject(Router);
+  private readonly toastrService = inject(ToastrService);
 
   showPassword = false;
+
+  readonly isSubmitting = signal(false);
 
   loginForm = new FormGroup({
     email: new FormControl('', {
@@ -42,10 +47,12 @@ export class LoginComponent {
   });
 
   onSubmit(): void {
-    if (this.loginForm.invalid) {
+    if (this.loginForm.invalid || this.isSubmitting()) {
       this.loginForm.markAllAsTouched();
       return;
     }
+
+    this.isSubmitting.set(true);
 
     const { email, password, rememberMe } = this.loginForm.getRawValue();
     const payload = { email, password };
@@ -61,25 +68,39 @@ export class LoginComponent {
 
         this.authService.saveUserFullName(response.fullName, rememberMe);
 
+        this.toastrService.success('Welcome back!', 'Login successful');
+
         const role = this.authService.getRole();
 
         if (role === 'Admin') {
+          this.isSubmitting.set(false);
           this.router.navigate(['/admin']);
           return;
         }
 
         this.interestsService.getMyInterests().subscribe({
           next: (interests) => {
-            this.router.navigate([interests.length > 0 ? '/explore' : '/interests']);
+            this.isSubmitting.set(false);
+            this.router.navigate([interests.length >= 3 ? '/explore' : '/interests']);
           },
+
           error: (error) => {
+            this.isSubmitting.set(false);
             console.error('Failed to check interests:', error);
+            this.toastrService.error(
+              'We could not load your interests. Please try again.',
+              'Something went wrong',
+            );
           },
         });
       },
 
       error: (error) => {
+        this.isSubmitting.set(false);
         console.error('Login failed:', error);
+        const errorDetail = error?.error?.detail;
+
+        this.toastrService.error(errorDetail ?? 'Invalid email or password.', 'Login failed');
       },
     });
   }
