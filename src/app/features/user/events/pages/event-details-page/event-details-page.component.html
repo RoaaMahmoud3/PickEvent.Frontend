@@ -438,7 +438,7 @@
               }
 
               <div class="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                @for (packageItem of ticketPackages(); track packageItem.id) {
+                @for (packageItem of availableTicketPackages(); track packageItem.id) {
                   @let details = getPackageDetails(packageItem);
 
                   <button

@@ -73,6 +73,8 @@ export interface EventTicketPackageResponse {
 
   detailsJson: string | null;
   imageUrl: string | null;
+
+  linkedSessionIds: number[];
 }
 
 export interface EventBookingConfigurationResponse {

@@ -207,11 +207,11 @@ export class EventDetailsPageComponent implements OnInit {
   });
 
   packageStepVisible = computed(() => {
-    return this.timeStepComplete() && this.ticketPackages().length > 0;
+    return this.timeStepComplete() && this.availableTicketPackages().length > 0;
   });
 
   packageStepComplete = computed(() => {
-    if (this.ticketPackages().length === 0) {
+    if (this.availableTicketPackages().length === 0) {
       return this.timeStepComplete();
     }
 
@@ -408,11 +408,27 @@ export class EventDetailsPageComponent implements OnInit {
     this.quantity.set(this.minimumQuantity());
   }
   allPackagesSoldOut = computed(() => {
-    const packages = this.ticketPackages();
+    const packages = this.availableTicketPackages();
 
     return (
       packages.length > 0 && packages.every((packageItem) => packageItem.availableTickets <= 0)
     );
+  });
+
+  availableTicketPackages = computed(() => {
+    const sessionId = this.selectedSessionId();
+
+    return this.ticketPackages().filter((packageItem) => {
+      if (packageItem.linkedSessionIds.length === 0) {
+        return true;
+      }
+
+      if (!sessionId) {
+        return false;
+      }
+
+      return packageItem.linkedSessionIds.includes(sessionId);
+    });
   });
 
   increaseQuantity(): void {
@@ -440,7 +456,7 @@ export class EventDetailsPageComponent implements OnInit {
 
     const sessionId = this.selectedSessionId();
 
-    const ticketPackageId = this.ticketPackages().length > 0 ? this.selectedPackageId() : null;
+    const ticketPackageId =this.availableTicketPackages().length > 0 ? this.selectedPackageId() : null;
 
     this.isAddingToBasket.set(true);
 
