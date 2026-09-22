@@ -66,6 +66,8 @@ export class EventDetailsPageComponent implements OnInit {
   isAddingToBasket = signal(false);
   isUpdatingFavorite = signal(false);
 
+  ticketPackagesLoaded = signal(false);
+
   pricingType = computed(
     () => this.bookingConfiguration()?.pricingType?.replaceAll('_', '').toLowerCase() ?? '',
   );
@@ -216,6 +218,10 @@ export class EventDetailsPageComponent implements OnInit {
   });
 
   packageStepComplete = computed(() => {
+    if (!this.ticketPackagesLoaded()) {
+      return false;
+    }
+
     if (this.availableTicketPackages().length === 0) {
       return this.timeStepComplete();
     }
@@ -626,9 +632,12 @@ export class EventDetailsPageComponent implements OnInit {
   }
 
   private loadTicketPackages(eventId: number): void {
+    this.ticketPackagesLoaded.set(false);
+
     this.eventsService.getEventTicketPackages(eventId).subscribe({
       next: (response) => {
         this.ticketPackages.set(response);
+        this.ticketPackagesLoaded.set(true);
       },
 
       error: (error) => {

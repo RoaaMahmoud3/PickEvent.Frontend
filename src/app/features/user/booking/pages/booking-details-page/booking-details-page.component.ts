@@ -122,10 +122,12 @@ export class BookingDetailsPageComponent implements OnInit {
 
   get canRetryPayment(): boolean {
   const booking = this.booking();
+  const paymentStatus = booking?.paymentStatus?.toLowerCase();
 
   return (
     booking?.status.toLowerCase() === 'pending' &&
-    booking.paymentStatus?.toLowerCase() !== 'paid'
+    booking.totalPrice > 0 &&
+    (!paymentStatus || paymentStatus === 'pending' || paymentStatus === 'failed')
   );
 }
 

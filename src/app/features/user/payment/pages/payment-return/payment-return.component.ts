@@ -2,6 +2,8 @@ import { Component, inject, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { ToastrService } from '@openng/ngx-toastr';
 
+import { timer, switchMap, takeWhile } from 'rxjs';
+
 import { PaymentService } from '../../services/payment.service';
 
 @Component({
@@ -25,41 +27,84 @@ export class PaymentReturnComponent implements OnInit {
     }
 
     const bookingId = Number(storedBookingId);
+    let attempts = 0;
+    const maxAttempts = 8;
 
-    this.paymentService.getPaymentStatus(bookingId).subscribe({
-      next: (payment) => {
-        sessionStorage.removeItem('paymentBookingId');
+    timer(0, 1000)
+      .pipe(
+        switchMap(() => this.paymentService.getPaymentStatus(bookingId)),
+        takeWhile((payment) => {
+          attempts++;
 
-        const paymentStatus = payment.paymentStatus?.toLowerCase();
-        const bookingStatus = payment.bookingStatus.toLowerCase();
+          const paymentStatus = payment.paymentStatus?.toLowerCase();
+          const bookingStatus = payment.bookingStatus.toLowerCase();
 
-        if (paymentStatus === 'paid' && bookingStatus === 'confirmed') {
-          this.toastrService.success('Payment completed successfully.', 'Payment');
+          const isSuccessful = paymentStatus === 'paid' && bookingStatus === 'confirmed';
 
-          setTimeout(() => {
-            this.router.navigate(['/basket'], {
-              state: {
-                paymentSuccess: true,
-                bookingReference: payment.bookingReference,
-              },
-            });
-          }, 5000);
+          const isFinalFailure =
+            paymentStatus === 'failed' ||
+            paymentStatus === 'expired' ||
+            bookingStatus === 'expired';
 
-          return;
-        }
+          return !isSuccessful && !isFinalFailure && attempts < maxAttempts;
+        }, true),
+      )
+      .subscribe({
+        next: (payment) => {
+          const paymentStatus = payment.paymentStatus?.toLowerCase();
+          const bookingStatus = payment.bookingStatus.toLowerCase();
 
-        this.toastrService.warning('Your payment was not completed successfully.', 'Payment');
+          if (paymentStatus === 'paid' && bookingStatus === 'confirmed') {
+            sessionStorage.removeItem('paymentBookingId');
 
-        this.router.navigate(['/bookings', bookingId]);
-      },
+            this.toastrService.success('Payment completed successfully.', 'Payment');
 
-      error: (error) => {
-        console.error('Failed to check payment status', error);
+            setTimeout(() => {
+              this.router.navigate(['/basket'], {
+                state: {
+                  paymentSuccess: true,
+                  bookingReference: payment.bookingReference,
+                },
+              });
+            }, 5000);
 
-        this.toastrService.error('Could not verify your payment status.', 'Payment');
+            return;
+          }
 
-        this.router.navigate(['/bookings', bookingId]);
-      },
-    });
+          if (
+            paymentStatus === 'failed' ||
+            paymentStatus === 'expired' ||
+            bookingStatus === 'expired'
+          ) {
+            sessionStorage.removeItem('paymentBookingId');
+
+            this.toastrService.warning('Your payment was not completed successfully.', 'Payment');
+
+            this.router.navigate(['/bookings', bookingId]);
+            return;
+          }
+
+          if (attempts >= maxAttempts) {
+            sessionStorage.removeItem('paymentBookingId');
+
+            this.toastrService.warning(
+              'Payment is still being confirmed. Please check your booking shortly.',
+              'Payment',
+            );
+
+            this.router.navigate(['/bookings', bookingId]);
+          }
+        },
+
+        error: (error) => {
+          console.error('Failed to check payment status', error);
+
+          sessionStorage.removeItem('paymentBookingId');
+
+          this.toastrService.error('Could not verify your payment status.', 'Payment');
+
+          this.router.navigate(['/bookings', bookingId]);
+        },
+      });
   }
 }
