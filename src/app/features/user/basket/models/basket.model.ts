@@ -17,7 +17,9 @@ export interface BasketItemResponse {
 
   quantity: number;
   minimumQuantity: number;
+  maximumQuantity: number;
   availableQuantity: number;
+  requiresTimeSlot: boolean;
 
   unitPrice: number;
   totalPrice: number;

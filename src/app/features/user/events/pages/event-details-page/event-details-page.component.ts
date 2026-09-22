@@ -85,16 +85,21 @@ export class EventDetailsPageComponent implements OnInit {
   });
 
   availableDates = computed<AvailableDate[]>(() => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const cairoDateParts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Africa/Cairo',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(new Date());
 
-    const endDate = new Date(today);
+    const year = cairoDateParts.find((part) => part.type === 'year')!.value;
+    const month = cairoDateParts.find((part) => part.type === 'month')!.value;
+    const day = cairoDateParts.find((part) => part.type === 'day')!.value;
+
+    const startKey = `${year}-${month}-${day}`;
+
+    const endDate = new Date(Number(year), Number(month) - 1, Number(day));
     endDate.setMonth(endDate.getMonth() + 1);
-
-    const startKey =
-      `${today.getFullYear()}-` +
-      `${String(today.getMonth() + 1).padStart(2, '0')}-` +
-      `${String(today.getDate()).padStart(2, '0')}`;
 
     const endKey =
       `${endDate.getFullYear()}-` +
@@ -288,6 +293,10 @@ export class EventDetailsPageComponent implements OnInit {
     try {
       const parsed = JSON.parse(json);
 
+      if (typeof parsed === 'string') {
+        return [{ label: 'Hours', value: parsed }];
+      }
+
       if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
         return [];
       }
@@ -297,7 +306,7 @@ export class EventDetailsPageComponent implements OnInit {
         value: String(value),
       }));
     } catch {
-      return [];
+      return [{ label: 'Hours', value: json }];
     }
   });
 
@@ -349,6 +358,9 @@ export class EventDetailsPageComponent implements OnInit {
   }
 
   selectDate(dateKey: string): void {
+    if (!this.bookingConfiguration()) {
+      return;
+    }
     if (this.selectedDate() === dateKey) {
       this.selectedDate.set(null);
       this.selectedSessionId.set(null);
@@ -362,7 +374,8 @@ export class EventDetailsPageComponent implements OnInit {
       this.selectedSessionId.set(null);
     } else {
       const dateSession = this.sessions().find(
-        (session) => session.startDateTime.slice(0, 10) === dateKey,
+        (session) =>
+          session.startDateTime.slice(0, 10) === dateKey && !this.isSessionUnavailable(session),
       );
 
       this.selectedSessionId.set(dateSession?.id ?? null);
@@ -372,8 +385,12 @@ export class EventDetailsPageComponent implements OnInit {
   }
 
   isSessionUnavailable(session: EventSessionResponse): boolean {
-    if (session.availableTickets <= 0) {
+    if (session.status.toLowerCase() !== 'active' || session.availableTickets <= 0) {
       return true;
+    }
+
+    if (!this.bookingConfiguration()?.requiresTimeSlot) {
+      return false;
     }
 
     const cairoNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Cairo' }));
@@ -456,7 +473,8 @@ export class EventDetailsPageComponent implements OnInit {
 
     const sessionId = this.selectedSessionId();
 
-    const ticketPackageId =this.availableTicketPackages().length > 0 ? this.selectedPackageId() : null;
+    const ticketPackageId =
+      this.availableTicketPackages().length > 0 ? this.selectedPackageId() : null;
 
     this.isAddingToBasket.set(true);
 

@@ -25,7 +25,7 @@ export class BasketItemComponent {
   increaseQuantity(): void {
     const item = this.item();
 
-    if (item.quantity >= item.availableQuantity) {
+    if (item.quantity >= item.maximumQuantity) {
       return;
     }
 
@@ -33,12 +33,12 @@ export class BasketItemComponent {
   }
 
   decreaseQuantity(): void {
-  const item = this.item();
+    const item = this.item();
 
-  if (item.quantity <= item.minimumQuantity) {
-    return;
+    if (item.quantity <= item.minimumQuantity) {
+      return;
+    }
+
+    this.quantityChange.emit(item.quantity - 1);
   }
-
-  this.quantityChange.emit(item.quantity - 1);
-}
 }
