@@ -26,6 +26,8 @@ import { AdminEventTicketPackageService } from '../../services/admin-event-ticke
 import { AdminHelpComponent } from '../../../../../shared/components/admin-help/admin-help.component';
 import { AdminHelpSection } from '../../../../../shared/models/admin-help.model';
 
+import { getImageUrl, handleImageError } from '../../../../../shared/helpers/image-url.helper';
+
 @Component({
   selector: 'app-admin-event-ticket-packages',
   standalone: true,
@@ -68,6 +70,9 @@ export class AdminEventTicketPackagesComponent implements OnInit {
   readonly isFormOpen = signal(false);
   readonly editingPackageId = signal<number | null>(null);
   readonly packageToArchive = signal<AdminEventTicketPackageResponse | null>(null);
+
+  readonly getImageUrl = getImageUrl;
+  readonly handleImageError = handleImageError;
 
   readonly form = this.fb.group({
     name: this.fb.control('', {

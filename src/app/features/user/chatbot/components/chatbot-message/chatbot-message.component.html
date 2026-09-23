@@ -27,6 +27,7 @@
               <img
                 [src]="getImageUrl(event.imageUrl)"
                 [alt]="event.title"
+                (error)="handleImageError($event)"
                 class="h-28 w-full object-cover sm:h-32"
               />
 

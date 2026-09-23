@@ -3,7 +3,7 @@ import { Component, input, output } from '@angular/core';
 
 import { BasketItemResponse } from '../../models/basket.model';
 
-import { getImageUrl } from '../../../../../shared/helpers/image-url.helper';
+import { getImageUrl, handleImageError  } from '../../../../../shared/helpers/image-url.helper';
 
 @Component({
   selector: 'app-basket-item',
@@ -17,6 +17,7 @@ export class BasketItemComponent {
   readonly remove = output<string>();
   readonly quantityChange = output<number>();
   readonly getImageUrl = getImageUrl;
+  readonly handleImageError = handleImageError;
 
   onRemove(): void {
     this.remove.emit(this.item().itemId);

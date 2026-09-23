@@ -20,7 +20,7 @@ import { EventsService } from '../../../events/services/events.service';
 
 import { FavoritesService } from '../../../favorites/services/favorites.service';
 
-import { getImageUrl } from '../../../../../shared/helpers/image-url.helper';
+import { getImageUrl, handleImageError } from '../../../../../shared/helpers/image-url.helper';
 
 @Component({
   selector: 'app-explore-page',
@@ -53,6 +53,7 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
   readonly activeExplorePage = signal(0);
 
   readonly getImageUrl = getImageUrl;
+  readonly handleImageError = handleImageError;
 
   readonly recommendedPages = computed(() =>
     this.chunkEvents(this.recommendedEvents(), 3),

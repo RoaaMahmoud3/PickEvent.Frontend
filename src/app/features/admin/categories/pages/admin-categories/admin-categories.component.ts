@@ -17,7 +17,7 @@ import {
   UpdateCategoryRequest,
 } from '../../models/category.model';
 import { AdminCategoriesService } from '../../services/admin-categories.service';
-import { getImageUrl } from '../../../../../shared/helpers/image-url.helper';
+import { getImageUrl, handleImageError } from '../../../../../shared/helpers/image-url.helper';
 
 @Component({
   selector: 'app-admin-categories',
@@ -42,6 +42,7 @@ export class AdminCategoriesComponent implements OnInit {
   readonly isDeleting = signal(false);
 
   readonly getImageUrl = getImageUrl;
+  readonly handleImageError = handleImageError;
 
   name = '';
   description = '';

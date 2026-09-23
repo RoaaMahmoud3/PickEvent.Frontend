@@ -19,6 +19,7 @@
           <img
             [src]="getImageUrl(event()!.imageUrl)"
             [alt]="event()!.title"
+            (error)="handleImageError($event)"
             class="block max-h-[44vh] w-auto max-w-full rounded-3xl object-contain shadow-lg"
           />
 

@@ -22,7 +22,7 @@ import { AdminEventsService } from '../../services/admin-events.service';
 import { AdminHelpComponent } from '../../../../../shared/components/admin-help/admin-help.component';
 import { AdminHelpSection } from '../../../../../shared/models/admin-help.model';
 
-import { getImageUrl } from '../../../../../shared/helpers/image-url.helper';
+import { getImageUrl, handleImageError } from '../../../../../shared/helpers/image-url.helper';
 @Component({
   selector: 'app-admin-edit-event',
   standalone: true,
@@ -57,6 +57,7 @@ export class AdminEditEventComponent implements OnInit {
   readonly addingNewOrganizer = signal(false);
 
   readonly getImageUrl = getImageUrl;
+  readonly handleImageError = handleImageError;
   
   readonly cities = [
     { id: 2, name: 'Cairo' },

@@ -317,8 +317,9 @@
               @if (ticketPackage.imageUrl) {
                 <div class="h-40 overflow-hidden bg-[#F7F2ED]">
                   <img
-                    [src]="ticketPackage.imageUrl"
+                    [src]="getImageUrl(ticketPackage.imageUrl)"
                     [alt]="ticketPackage.name"
+                    (error)="handleImageError($event)"
                     class="h-full w-full object-cover"
                   />
                 </div>

@@ -9,6 +9,7 @@
       <img
         [src]="getImageUrl(item().event.imageUrl)"
         [alt]="item().event.title"
+        (error)="handleImageError($event)"
         class="h-36.25 w-full rounded-2xl object-cover"
       />
     </div>

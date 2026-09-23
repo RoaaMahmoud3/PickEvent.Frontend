@@ -24,7 +24,7 @@ import { AdminEventsService } from '../../services/admin-events.service';
 import { AdminHelpComponent } from '../../../../../shared/components/admin-help/admin-help.component';
 import { AdminHelpSection } from '../../../../../shared/models/admin-help.model';
 
-import { getImageUrl } from '../../../../../shared/helpers/image-url.helper';
+import { getImageUrl, handleImageError } from '../../../../../shared/helpers/image-url.helper';
 @Component({
   selector: 'app-admin-events',
   standalone: true,
@@ -66,7 +66,8 @@ export class AdminEventsComponent implements OnInit {
   readonly isReactivating = signal(false);
 
   readonly getImageUrl = getImageUrl;
-  
+  readonly handleImageError = handleImageError;
+
   // Admin guide content
   readonly helpSections: AdminHelpSection[] = [
     {

@@ -139,6 +139,7 @@
                   <img
                     [src]="getImageUrl(event.imageUrl)"
                     [alt]="event.title"
+                    (error)="handleImageError($event)"
                     class="h-16 w-16 rounded-[14px] bg-white object-cover"
                   />
                 </div>
@@ -337,6 +338,7 @@
                         <img
                           [src]="getImageUrl(event.imageUrl)"
                           [alt]="event.title"
+                          (error)="handleImageError($event)"
                           class="h-12 w-12 shrink-0 rounded-[14px] bg-white object-cover"
                         />
                       </div>

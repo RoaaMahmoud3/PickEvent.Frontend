@@ -69,6 +69,7 @@
                   <img
                     [src]="getImageUrl(category.imageUrl)"
                     [alt]="category.name"
+                    (error)="handleImageError($event)"
                     class="h-full w-full object-cover"
                   />
                 </div>
@@ -250,7 +251,7 @@
                 </div>
 
                 <div class="h-44 overflow-hidden bg-[#F7F1EB]">
-                  <img [src]="getImageUrl(imageUrl)" alt="Category preview" class="h-full w-full object-cover" />
+                  <img [src]="getImageUrl(imageUrl)" alt="Category preview" (error)="handleImageError($event)" class="h-full w-full object-cover" />
                 </div>
               </div>
             }

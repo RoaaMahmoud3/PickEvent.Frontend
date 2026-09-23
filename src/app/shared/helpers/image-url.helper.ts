@@ -20,3 +20,11 @@ export function getImageUrl(imageUrl: string | null | undefined): string {
 
   return `${environment.serverBaseUrl}/${url.replace(/^\/+/, '')}`;
 }
+
+export function handleImageError(event: Event): void {
+  const image = event.target as HTMLImageElement;
+
+  if (image.src.endsWith(fallbackImage)) return;
+
+  image.src = fallbackImage;
+}

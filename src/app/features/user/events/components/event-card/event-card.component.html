@@ -4,6 +4,7 @@
     <img
       [src]="getImageUrl(event().imageUrl)"
       [alt]="event().title"
+      (error)="handleImageError($event)"
       class="h-full w-full object-cover object-center"
     />
 

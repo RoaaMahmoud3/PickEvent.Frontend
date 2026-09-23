@@ -16,6 +16,7 @@
               <img
                 [src]="getImageUrl(event.imageUrl)"
                 [alt]="event.title"
+                (error)="handleImageError($event)"
                 class="max-h-105 max-w-full rounded-[26px] object-contain shadow-lg"
               />
             </div>
@@ -210,6 +211,7 @@
                 <img
                   [src]="getImageUrl(category.imageUrl)"
                   [alt]="category.name"
+                  (error)="handleImageError($event)"
                   class="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
                 />
 

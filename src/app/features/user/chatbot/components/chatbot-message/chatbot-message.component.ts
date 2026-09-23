@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 
 import { ChatResponse, SuggestedAction } from '../../models/chatbot.model';
 
-import { getImageUrl } from '../../../../../shared/helpers/image-url.helper';
+import { getImageUrl, handleImageError } from '../../../../../shared/helpers/image-url.helper';
 
 @Component({
   selector: 'app-chatbot-message',
@@ -31,4 +31,5 @@ export class ChatbotMessageComponent {
   );
 
   readonly getImageUrl = getImageUrl;
+  readonly handleImageError = handleImageError;
 }
