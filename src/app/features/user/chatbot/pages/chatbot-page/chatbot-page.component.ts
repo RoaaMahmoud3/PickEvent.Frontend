@@ -2,8 +2,8 @@ import { DatePipe, Location } from '@angular/common';
 import { Component, ElementRef, inject, signal, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LucideHistory, LucidePlus, LucideSend, LucideX } from '@lucide/angular';
-import { ToastrService } from '@openng/ngx-toastr';
 
+import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
 import { BasketService } from '../../../basket/services/basket.service';
 import { ChatbotMessageComponent } from '../../components/chatbot-message/chatbot-message.component';
 import {
@@ -38,7 +38,7 @@ export class ChatbotPageComponent {
   private readonly location = inject(Location);
   private readonly chatbotService = inject(ChatbotService);
   private readonly basketService = inject(BasketService);
-  private readonly toastrService = inject(ToastrService);
+  private readonly feedback = inject(UiFeedbackService);
 
   private readonly welcomeMessage = 'Hi! I’m your PickEvent Assistant. How can I help you today?';
 
@@ -112,7 +112,7 @@ export class ChatbotPageComponent {
           this.basketService.getBasket().subscribe({
             next: (basket) => {
               if (basket.totalQuantity > previousBasketQuantity) {
-                this.toastrService.success('Event added to your basket', 'Basket');
+                this.feedback.success('Event added to your basket', 'Basket');
               }
             },
             error: (error) => {
@@ -126,7 +126,7 @@ export class ChatbotPageComponent {
           this.isSending.set(false);
           console.error('Failed to send chat message', error);
 
-          this.toastrService.error('Something went wrong. Please try again.', 'Assistant');
+          this.feedback.error('Something went wrong. Please try again.', 'Assistant');
         },
       });
   }

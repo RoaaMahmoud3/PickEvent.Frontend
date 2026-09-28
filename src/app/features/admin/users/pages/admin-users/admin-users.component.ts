@@ -2,8 +2,8 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { LucideMail, LucidePhone, LucideUserRound, LucideUsers } from '@lucide/angular';
-import { ToastrService } from '@openng/ngx-toastr';
 
+import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
 import { PaginationComponent } from '../../../../../shared/components/pagination/pagination.component';
 import { AdminUser } from '../../models/admin-user.model';
 import { AdminUsersService } from '../../services/admin-users.service';
@@ -17,7 +17,7 @@ import { AdminUsersService } from '../../services/admin-users.service';
 })
 export class AdminUsersComponent implements OnInit {
   private readonly usersService = inject(AdminUsersService);
-  private readonly toastr = inject(ToastrService);
+  private readonly feedback = inject(UiFeedbackService);
 
   readonly users = signal<AdminUser[]>([]);
   readonly isLoading = signal(true);
@@ -58,7 +58,7 @@ export class AdminUsersComponent implements OnInit {
           const message = this.getErrorMessage(error, 'Failed to load users.');
 
           this.errorMessage.set(message);
-          this.toastr.error(message);
+          this.feedback.error(message);
           this.isLoading.set(false);
         },
       });

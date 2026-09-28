@@ -1,7 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { ToastrService } from '@openng/ngx-toastr';
 
 import { LucideCalendarDays, LucideMapPin, LucideTicket, LucideUsers } from '@lucide/angular';
 
@@ -17,6 +16,8 @@ import { BookingDetailsResponse, BookingItemDetailsResponse } from '../../models
 import { BookingService } from '../../services/booking.service';
 import { PaymentService } from '../../../payment/services/payment.service';
 
+import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
+
 @Component({
   selector: 'app-booking-details-page',
   standalone: true,
@@ -28,7 +29,7 @@ export class BookingDetailsPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly bookingService = inject(BookingService);
   private readonly paymentService = inject(PaymentService);
-  private readonly toastrService = inject(ToastrService);
+  private readonly feedback = inject(UiFeedbackService);
 
   booking = signal<BookingDetailsResponse | null>(null);
   qrCodes = signal<Record<number, string>>({});
@@ -39,7 +40,7 @@ export class BookingDetailsPageComponent implements OnInit {
     const bookingId = Number(this.route.snapshot.paramMap.get('bookingId'));
 
     if (!bookingId) {
-      this.toastrService.error('Invalid booking.', 'Booking');
+      this.feedback.error('Invalid booking.', 'Booking');
       return;
     }
 
@@ -61,7 +62,7 @@ export class BookingDetailsPageComponent implements OnInit {
       error: (error) => {
         console.error('Failed to load booking details', error);
 
-        this.toastrService.error('Could not load your booking details.', 'Booking');
+        this.feedback.error('Could not load your booking details.', 'Booking');
       },
     });
   }
@@ -87,7 +88,7 @@ export class BookingDetailsPageComponent implements OnInit {
 
         this.isRetryingPayment.set(false);
 
-        this.toastrService.error(
+        this.feedback.error(
           'Could not restart the payment process. Please try again.',
           'Payment',
         );
@@ -112,7 +113,7 @@ export class BookingDetailsPageComponent implements OnInit {
     } catch (error) {
       console.error('Failed to generate QR codes', error);
 
-      this.toastrService.error('Could not generate the booking QR code.', 'Booking');
+      this.feedback.error('Could not generate the booking QR code.', 'Booking');
     }
   }
 

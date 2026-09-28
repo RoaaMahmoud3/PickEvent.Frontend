@@ -1,7 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { ToastrService } from '@openng/ngx-toastr';
 
+import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
 import { BasketItemComponent } from '../../components/basket-item/basket-item.component';
 import { BasketService } from '../../services/basket.service';
 import { BookingService } from '../../../booking/services/booking.service';
@@ -19,7 +19,7 @@ export class BasketPageComponent implements OnInit {
   private readonly bookingService = inject(BookingService);
   private readonly paymentService = inject(PaymentService);
   private readonly router = inject(Router);
-  private readonly toastrService = inject(ToastrService);
+  private readonly feedback = inject(UiFeedbackService);
 
   isCheckingOut = signal(false);
 
@@ -32,7 +32,7 @@ export class BasketPageComponent implements OnInit {
       error: (error) => {
         console.error('Failed to load basket', error);
 
-        this.toastrService.error('Could not load your basket.', 'Basket');
+        this.feedback.error('Could not load your basket.', 'Basket');
       },
     });
   }
@@ -42,7 +42,7 @@ export class BasketPageComponent implements OnInit {
       error: (error) => {
         console.error('Failed to update basket item', error);
 
-        this.toastrService.error('Could not update the quantity.', 'Basket');
+        this.feedback.error('Could not update the quantity.', 'Basket');
       },
     });
   }
@@ -50,13 +50,13 @@ export class BasketPageComponent implements OnInit {
   removeItem(itemId: string): void {
     this.basketService.removeItem(itemId).subscribe({
       next: () => {
-        this.toastrService.success('Item removed from your basket', 'Basket');
+        this.feedback.remove('Item removed from your basket', 'Basket');
       },
 
       error: (error) => {
         console.error('Failed to remove basket item', error);
 
-        this.toastrService.error('Could not remove this item from your basket.', 'Basket');
+         this.feedback.error('Could not remove this item from your basket.', 'Basket');
       },
     });
   }
@@ -64,13 +64,13 @@ export class BasketPageComponent implements OnInit {
   clearBasket(): void {
     this.basketService.clearBasket().subscribe({
       next: () => {
-        this.toastrService.success('Your basket has been cleared', 'Basket');
+        this.feedback.success('Your basket has been cleared', 'Basket');
       },
 
       error: (error) => {
         console.error('Failed to clear basket', error);
 
-        this.toastrService.error('Could not clear your basket.', 'Basket');
+        this.feedback.error('Could not clear your basket.', 'Basket');
       },
     });
   }
@@ -104,7 +104,7 @@ export class BasketPageComponent implements OnInit {
 
             this.isCheckingOut.set(false);
 
-            this.toastrService.error(
+            this.feedback.error(
               'Could not start the payment process. Please try again.',
               'Payment',
             );
@@ -117,7 +117,7 @@ export class BasketPageComponent implements OnInit {
 
         this.isCheckingOut.set(false);
 
-        this.toastrService.error('Could not create your booking. Please try again.', 'Booking');
+        this.feedback.error('Could not create your booking. Please try again.', 'Booking');
       },
     });
   }

@@ -4,8 +4,8 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { LucideArrowLeft, LucideCalendarClock, LucideSave } from '@lucide/angular';
-import { ToastrService } from '@openng/ngx-toastr';
 
+import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
 import {
   AdminBookingConfigurationRequest,
   BookingModel,
@@ -34,7 +34,7 @@ export class AdminBookingConfigurationComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly bookingConfigurationService = inject(AdminBookingConfigurationService);
-  private readonly toastr = inject(ToastrService);
+  private readonly feedback = inject(UiFeedbackService);
 
   readonly isLoading = signal(true);
   readonly isSaving = signal(false);
@@ -184,7 +184,7 @@ export class AdminBookingConfigurationComponent implements OnInit {
     const eventId = Number(this.route.snapshot.paramMap.get('id'));
 
     if (!eventId || Number.isNaN(eventId)) {
-      this.toastr.error('Invalid event id.', 'Booking Configuration');
+      this.feedback.error('Invalid event id.', 'Booking Configuration');
       this.goBack();
       return;
     }
@@ -236,7 +236,7 @@ export class AdminBookingConfigurationComponent implements OnInit {
         this.isEditMode.set(true);
         this.isSaving.set(false);
 
-        this.toastr.success(
+        this.feedback.success(
           wasEditMode
             ? 'Booking configuration updated successfully.'
             : 'Booking configuration created successfully.',
@@ -246,7 +246,7 @@ export class AdminBookingConfigurationComponent implements OnInit {
       error: (error: HttpErrorResponse) => {
         console.error('Failed to save booking configuration:', error);
 
-        this.toastr.error(
+        this.feedback.error(
           this.getErrorMessage(error, 'Failed to save booking configuration.'),
           'Booking Configuration',
         );
@@ -288,7 +288,7 @@ export class AdminBookingConfigurationComponent implements OnInit {
 
         console.error('Failed to load booking configuration:', error);
 
-        this.toastr.error(
+        this.feedback.error(
           this.getErrorMessage(error, 'Failed to load booking configuration.'),
           'Booking Configuration',
         );

@@ -13,7 +13,8 @@ import {
   LucideTicket,
   LucideX,
 } from '@lucide/angular';
-import { ToastrService } from '@openng/ngx-toastr';
+
+import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
 
 import { AdminEventSessionResponse } from '../../models/admin-event-session.model';
 import {
@@ -52,7 +53,7 @@ export class AdminEventTicketPackagesComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly ticketPackageService = inject(AdminEventTicketPackageService);
   private readonly sessionService = inject(AdminEventSessionService);
-  private readonly toastr = inject(ToastrService);
+  private readonly feedback = inject(UiFeedbackService);
 
   readonly eventId = signal<number | null>(null);
   readonly packages = signal<AdminEventTicketPackageResponse[]>([]);
@@ -187,7 +188,7 @@ export class AdminEventTicketPackagesComponent implements OnInit {
     const eventId = Number(this.route.snapshot.paramMap.get('id'));
 
     if (!eventId || Number.isNaN(eventId)) {
-      this.toastr.error('Invalid event id.', 'Ticket Packages');
+      this.feedback.error('Invalid event id.', 'Ticket Packages');
       this.goBack();
       return;
     }
@@ -293,7 +294,7 @@ export class AdminEventTicketPackagesComponent implements OnInit {
 
     request$.subscribe({
       next: () => {
-        this.toastr.success(
+        this.feedback.success(
           packageId
             ? 'Ticket package updated successfully.'
             : 'Ticket package created successfully.',
@@ -307,7 +308,7 @@ export class AdminEventTicketPackagesComponent implements OnInit {
       error: (error: HttpErrorResponse) => {
         console.error('Failed to save ticket package:', error);
 
-        this.toastr.error(
+        this.feedback.error(
           this.getErrorMessage(error, 'Failed to save ticket package.'),
           'Ticket Packages',
         );
@@ -342,7 +343,7 @@ export class AdminEventTicketPackagesComponent implements OnInit {
           error: (error: HttpErrorResponse) => {
             console.error('Failed to load linked sessions:', error);
 
-            this.toastr.error(
+            this.feedback.error(
               this.getErrorMessage(error, 'Failed to load linked sessions.'),
               'Ticket Packages',
             );
@@ -354,7 +355,7 @@ export class AdminEventTicketPackagesComponent implements OnInit {
       error: (error: HttpErrorResponse) => {
         console.error('Failed to load event sessions:', error);
 
-        this.toastr.error(
+        this.feedback.error(
           this.getErrorMessage(error, 'Failed to load event sessions.'),
           'Ticket Packages',
         );
@@ -399,17 +400,18 @@ export class AdminEventTicketPackagesComponent implements OnInit {
           linked ? current.filter((id) => id !== sessionId) : [...current, sessionId],
         );
 
-        this.toastr.success(
-          linked ? 'Session unlinked successfully.' : 'Session linked successfully.',
-          'Success',
-        );
+        if (linked) {
+  this.feedback.remove('Session unlinked successfully.', 'Success');
+} else {
+  this.feedback.success('Session linked successfully.', 'Success');
+}
 
         this.isChangingSessionLink.set(null);
       },
       error: (error: HttpErrorResponse) => {
         console.error('Failed to change session link:', error);
 
-        this.toastr.error(
+        this.feedback.error(
           this.getErrorMessage(
             error,
             linked ? 'Failed to unlink session.' : 'Failed to link session.',
@@ -449,7 +451,7 @@ export class AdminEventTicketPackagesComponent implements OnInit {
 
     this.ticketPackageService.archivePackage(ticketPackage.id).subscribe({
       next: () => {
-        this.toastr.success('Ticket package archived successfully.', 'Success');
+        this.feedback.remove('Ticket package archived successfully.', 'Success');
 
         this.isArchiving.set(null);
         this.packageToArchive.set(null);
@@ -458,7 +460,7 @@ export class AdminEventTicketPackagesComponent implements OnInit {
       error: (error: HttpErrorResponse) => {
         console.error('Failed to archive ticket package:', error);
 
-        this.toastr.error(
+        this.feedback.error(
           this.getErrorMessage(error, 'Failed to archive ticket package.'),
           'Ticket Packages',
         );
@@ -489,7 +491,7 @@ export class AdminEventTicketPackagesComponent implements OnInit {
       error: (error: HttpErrorResponse) => {
         console.error('Failed to load ticket packages:', error);
 
-        this.toastr.error(
+        this.feedback.error(
           this.getErrorMessage(error, 'Failed to load ticket packages.'),
           'Ticket Packages',
         );

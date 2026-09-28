@@ -1,6 +1,6 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { ToastrService } from '@openng/ngx-toastr';
 
+import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
 import { FavoriteEventResponse } from '../../models/favorite.model';
 import { FavoritesService } from '../../services/favorites.service';
 import { FavoriteItemComponent } from '../../components/favorite-item/favorite-item.component';
@@ -14,7 +14,7 @@ import { FavoriteItemComponent } from '../../components/favorite-item/favorite-i
 })
 export class FavoritesPageComponent implements OnInit {
   private readonly favoritesService = inject(FavoritesService);
-  private readonly toastrService = inject(ToastrService);
+  private readonly feedback = inject(UiFeedbackService);
 
   favorites = signal<FavoriteEventResponse[]>([]);
 
@@ -27,13 +27,13 @@ export class FavoritesPageComponent implements OnInit {
       next: () => {
         this.favorites.update((items) => items.filter((item) => item.eventId !== eventId));
 
-        this.toastrService.success('Event removed from your favorites', 'Favorites');
+        this.feedback.remove('Event removed from your favorites', 'Favorites');
       },
 
       error: (error) => {
         console.error('Failed to remove favorite', error);
 
-        this.toastrService.error('Could not remove this event. Please try again.', 'Favorites');
+        this.feedback.error('Could not remove this event. Please try again.', 'Favorites');
       },
     });
   }

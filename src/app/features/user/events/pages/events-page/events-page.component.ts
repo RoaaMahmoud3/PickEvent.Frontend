@@ -9,7 +9,7 @@ import { EventsService } from '../../services/events.service';
 import { CategoryResponse } from '../../../categories/models/category.model';
 import { CategoriesService } from '../../../categories/services/categories.service';
 import { FavoritesService } from '../../../favorites/services/favorites.service';
-import { ToastrService } from '@openng/ngx-toastr';
+import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
 
 @Component({
   selector: 'app-events-page',
@@ -23,7 +23,7 @@ export class EventsPageComponent implements OnInit {
   private readonly eventsService = inject(EventsService);
   private readonly categoriesService = inject(CategoriesService);
   private readonly favoritesService = inject(FavoritesService);
-  private readonly toastrService = inject(ToastrService);
+  private readonly feedback = inject(UiFeedbackService);
 
   events = signal<EventResponse[]>([]);
 
@@ -262,16 +262,16 @@ export class EventsPageComponent implements OnInit {
         );
 
         if (wasFavorite) {
-          this.toastrService.success('Event removed from your favorites', 'Favorites');
+          this.feedback.remove('Event removed from your favorites', 'Favorites');
         } else {
-          this.toastrService.success('Event added to your favorites', 'Favorites');
+          this.feedback.success('Event added to your favorites', 'Favorites');
         }
       },
 
       error: (error) => {
         console.error('Failed to update favorite', error);
 
-        this.toastrService.error(
+        this.feedback.error(
           wasFavorite
             ? 'Could not remove this event from your favorites.'
             : 'Could not add this event to your favorites.',

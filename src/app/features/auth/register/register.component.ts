@@ -14,7 +14,7 @@ import { ErrorMessageComponent } from '../../../shared/components/error-message/
 import { AuthService } from '../services/auth.service';
 import { Router, RouterLink } from '@angular/router';
 
-import { ToastrService } from '@openng/ngx-toastr';
+import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
 
 @Component({
   selector: 'app-register',
@@ -38,7 +38,7 @@ export class RegisterComponent {
   showConfirmPassword = false;
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
-  private readonly toastrService = inject(ToastrService);
+  private readonly feedback = inject(UiFeedbackService);
 
   readonly isSubmitting = signal(false);
 
@@ -82,7 +82,7 @@ export class RegisterComponent {
     this.authService.register(payload).subscribe({
       next: () => {
         this.isSubmitting.set(false);
-        this.toastrService.success(
+        this.feedback.success(
           'Your account was created successfully.',
           'Registration successful',
         );
@@ -95,7 +95,7 @@ export class RegisterComponent {
         console.error('Register failed:', error);
         const errorDetail = error?.error?.detail;
 
-        this.toastrService.error(
+        this.feedback.error(
           errorDetail ?? 'Could not create your account.',
           'Registration failed',
         );

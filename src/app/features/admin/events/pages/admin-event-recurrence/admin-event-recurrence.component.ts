@@ -11,7 +11,8 @@ import {
   LucideRotateCcw,
   LucideSave,
 } from '@lucide/angular';
-import { ToastrService } from '@openng/ngx-toastr';
+
+import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
 
 import {
   AdminEventRecurrenceRequest,
@@ -36,7 +37,7 @@ import { AdminHelpSection } from '../../../../../shared/models/admin-help.model'
     LucideRefreshCw,
     LucideRotateCcw,
     LucideSave,
-    AdminHelpComponent
+    AdminHelpComponent,
   ],
   templateUrl: './admin-event-recurrence.component.html',
   styleUrl: './admin-event-recurrence.component.css',
@@ -47,7 +48,7 @@ export class AdminEventRecurrenceComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly recurrenceService = inject(AdminEventRecurrenceService);
   private readonly bookingConfigurationService = inject(AdminBookingConfigurationService);
-  private readonly toastr = inject(ToastrService);
+  private readonly feedback = inject(UiFeedbackService);
 
   readonly isLoading = signal(true);
   readonly isSaving = signal(false);
@@ -199,7 +200,7 @@ export class AdminEventRecurrenceComponent implements OnInit {
     const eventId = Number(this.route.snapshot.paramMap.get('id'));
 
     if (!eventId || Number.isNaN(eventId)) {
-      this.toastr.error('Invalid event id.', 'Recurrence');
+      this.feedback.error('Invalid event id.', 'Recurrence');
       this.goBack();
       return;
     }
@@ -289,7 +290,7 @@ export class AdminEventRecurrenceComponent implements OnInit {
         this.isActive.set(recurrence.isActive);
         this.isSaving.set(false);
 
-        this.toastr.success(
+        this.feedback.success(
           wasEditMode ? 'Recurrence updated successfully.' : 'Recurrence created successfully.',
           'Success',
         );
@@ -297,7 +298,10 @@ export class AdminEventRecurrenceComponent implements OnInit {
       error: (error: HttpErrorResponse) => {
         console.error('Failed to save recurrence:', error);
 
-        this.toastr.error(this.getErrorMessage(error, 'Failed to save recurrence.'), 'Recurrence');
+        this.feedback.error(
+          this.getErrorMessage(error, 'Failed to save recurrence.'),
+          'Recurrence',
+        );
 
         this.isSaving.set(false);
       },
@@ -324,17 +328,16 @@ export class AdminEventRecurrenceComponent implements OnInit {
         this.isActive.set(!currentlyActive);
         this.isChangingStatus.set(false);
 
-        this.toastr.success(
-          currentlyActive
-            ? 'Recurrence deactivated successfully.'
-            : 'Recurrence reactivated successfully.',
-          'Success',
-        );
+        if (currentlyActive) {
+          this.feedback.remove('Recurrence deactivated successfully.', 'Success');
+        } else {
+          this.feedback.success('Recurrence reactivated successfully.', 'Success');
+        }
       },
       error: (error: HttpErrorResponse) => {
         console.error('Failed to change recurrence status:', error);
 
-        this.toastr.error(
+        this.feedback.error(
           this.getErrorMessage(error, 'Failed to change recurrence status.'),
           'Recurrence',
         );
@@ -363,12 +366,15 @@ export class AdminEventRecurrenceComponent implements OnInit {
       next: () => {
         this.isExtending.set(false);
 
-        this.toastr.success('Sessions extended successfully.', 'Success');
+        this.feedback.success('Sessions extended successfully.', 'Success');
       },
       error: (error: HttpErrorResponse) => {
         console.error('Failed to extend sessions:', error);
 
-        this.toastr.error(this.getErrorMessage(error, 'Failed to extend sessions.'), 'Recurrence');
+        this.feedback.error(
+          this.getErrorMessage(error, 'Failed to extend sessions.'),
+          'Recurrence',
+        );
 
         this.isExtending.set(false);
       },
@@ -397,7 +403,7 @@ export class AdminEventRecurrenceComponent implements OnInit {
 
         console.error('Failed to load booking configuration:', error);
 
-        this.toastr.error(
+        this.feedback.error(
           this.getErrorMessage(error, 'Failed to load booking configuration.'),
           'Recurrence',
         );
@@ -434,7 +440,10 @@ export class AdminEventRecurrenceComponent implements OnInit {
 
         console.error('Failed to load recurrence:', error);
 
-        this.toastr.error(this.getErrorMessage(error, 'Failed to load recurrence.'), 'Recurrence');
+        this.feedback.error(
+          this.getErrorMessage(error, 'Failed to load recurrence.'),
+          'Recurrence',
+        );
 
         this.isLoading.set(false);
       },

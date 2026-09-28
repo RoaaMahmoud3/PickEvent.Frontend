@@ -10,8 +10,8 @@ import {
   LucideTicket,
   LucideUserRound,
 } from '@lucide/angular';
-import { ToastrService } from '@openng/ngx-toastr';
 
+import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
 import { AdminBookingDetails } from '../../models/admin-booking.model';
 import { AdminBookingsService } from '../../services/admin-bookings.service';
 
@@ -34,7 +34,7 @@ export class AdminBookingDetailsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly bookingsService = inject(AdminBookingsService);
-  private readonly toastr = inject(ToastrService);
+  private readonly feedback = inject(UiFeedbackService);
 
   readonly booking = signal<AdminBookingDetails | null>(null);
   readonly isLoading = signal(true);
@@ -71,7 +71,7 @@ export class AdminBookingDetailsComponent implements OnInit {
         const message = this.getErrorMessage(error, 'Failed to load booking details.');
 
         this.errorMessage.set(message);
-        this.toastr.error(message, 'Booking Details Error');
+        this.feedback.error(message, 'Booking Details Error');
         this.isLoading.set(false);
       },
     });

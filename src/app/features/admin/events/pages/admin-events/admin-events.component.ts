@@ -15,7 +15,8 @@ import {
   LucideTicket,
   LucideX,
 } from '@lucide/angular';
-import { ToastrService } from '@openng/ngx-toastr';
+
+import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
 
 import { PaginationComponent } from '../../../../../shared/components/pagination/pagination.component';
 
@@ -48,7 +49,7 @@ import { getImageUrl, handleImageError } from '../../../../../shared/helpers/ima
 })
 export class AdminEventsComponent implements OnInit {
   private readonly adminEventsService = inject(AdminEventsService);
-  private readonly toastr = inject(ToastrService);
+  private readonly feedback = inject(UiFeedbackService);
   private readonly router = inject(Router);
 
   readonly events = signal<AdminEventResponse[]>([]);
@@ -209,14 +210,14 @@ export class AdminEventsComponent implements OnInit {
         this.eventToArchive.set(null);
         this.isArchiving.set(false);
 
-        this.toastr.success('Event archived successfully.', 'Event Archived');
+        this.feedback.remove('Event archived successfully.', 'Event Archived');
 
         this.loadEvents();
       },
       error: (error: HttpErrorResponse) => {
         console.error('Failed to archive event:', error);
 
-        this.toastr.error(this.getErrorMessage(error, 'Failed to archive event.'), 'Archive Error');
+        this.feedback.error(this.getErrorMessage(error, 'Failed to archive event.'), 'Archive Error');
 
         this.isArchiving.set(false);
       },
@@ -247,14 +248,14 @@ export class AdminEventsComponent implements OnInit {
         this.eventToReactivate.set(null);
         this.isReactivating.set(false);
 
-        this.toastr.success('Event reactivated successfully.', 'Event Reactivated');
+        this.feedback.success('Event reactivated successfully.', 'Event Reactivated');
 
         this.loadEvents();
       },
       error: (error: HttpErrorResponse) => {
         console.error('Failed to reactivate event:', error);
 
-        this.toastr.error(
+        this.feedback.error(
           this.getErrorMessage(error, 'Failed to reactivate event.'),
           'Reactivate Error',
         );
@@ -288,7 +289,7 @@ export class AdminEventsComponent implements OnInit {
           const message = this.getErrorMessage(error, 'Failed to load events.');
 
           this.errorMessage.set(message);
-          this.toastr.error(message, 'Events Error');
+          this.feedback.error(message, 'Events Error');
           this.isLoading.set(false);
         },
       });

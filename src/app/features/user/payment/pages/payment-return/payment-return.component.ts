@@ -1,10 +1,10 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { ToastrService } from '@openng/ngx-toastr';
 
 import { timer, switchMap, takeWhile } from 'rxjs';
 
 import { PaymentService } from '../../services/payment.service';
+import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
 
 @Component({
   selector: 'app-payment-return',
@@ -16,7 +16,7 @@ import { PaymentService } from '../../services/payment.service';
 export class PaymentReturnComponent implements OnInit {
   private readonly paymentService = inject(PaymentService);
   private readonly router = inject(Router);
-  private readonly toastrService = inject(ToastrService);
+  private readonly feedback = inject(UiFeedbackService);
 
   ngOnInit(): void {
     const storedBookingId = sessionStorage.getItem('paymentBookingId');
@@ -57,7 +57,7 @@ export class PaymentReturnComponent implements OnInit {
           if (paymentStatus === 'paid' && bookingStatus === 'confirmed') {
             sessionStorage.removeItem('paymentBookingId');
 
-            this.toastrService.success('Payment completed successfully.', 'Payment');
+            this.feedback.success('Payment completed successfully.', 'Payment');
 
             setTimeout(() => {
               this.router.navigate(['/basket'], {
@@ -78,7 +78,7 @@ export class PaymentReturnComponent implements OnInit {
           ) {
             sessionStorage.removeItem('paymentBookingId');
 
-            this.toastrService.warning('Your payment was not completed successfully.', 'Payment');
+            this.feedback.warning('Your payment was not completed successfully.', 'Payment');
 
             this.router.navigate(['/bookings', bookingId]);
             return;
@@ -87,7 +87,7 @@ export class PaymentReturnComponent implements OnInit {
           if (attempts >= maxAttempts) {
             sessionStorage.removeItem('paymentBookingId');
 
-            this.toastrService.warning(
+            this.feedback.warning(
               'Payment is still being confirmed. Please check your booking shortly.',
               'Payment',
             );
@@ -101,7 +101,7 @@ export class PaymentReturnComponent implements OnInit {
 
           sessionStorage.removeItem('paymentBookingId');
 
-          this.toastrService.error('Could not verify your payment status.', 'Payment');
+          this.feedback.error('Could not verify your payment status.', 'Payment');
 
           this.router.navigate(['/bookings', bookingId]);
         },

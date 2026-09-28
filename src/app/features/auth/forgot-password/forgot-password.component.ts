@@ -2,12 +2,13 @@ import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { LucideMail, LucideLock, LucideEye, LucideEyeOff, LucideKeyRound } from '@lucide/angular';
-import { ToastrService } from '@openng/ngx-toastr';
 
 import { ErrorMessageComponent } from '../../../shared/components/error-message/error-message.component';
 import { passwordMatchValidator } from '../../../shared/helpers/password-match.validator';
 import { passwordRequirementsValidator } from '../../../shared/helpers/password-requirements.validator';
 import { AuthService } from '../services/auth.service';
+
+import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
 
 type ResetStep = 'email' | 'code' | 'password';
 
@@ -30,7 +31,7 @@ type ResetStep = 'email' | 'code' | 'password';
 export class ForgotPasswordComponent {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
-  private readonly toastrService = inject(ToastrService);
+  private readonly feedback = inject(UiFeedbackService);
 
   readonly step = signal<ResetStep>('email');
   readonly isSubmitting = signal(false);
@@ -85,7 +86,7 @@ export class ForgotPasswordComponent {
         this.isSubmitting.set(false);
         this.step.set('code');
 
-        this.toastrService.success(
+        this.feedback.success(
           'If an account exists for this email, a verification code has been sent.',
           'Check your email',
         );
@@ -96,14 +97,14 @@ export class ForgotPasswordComponent {
         console.error('Forgot password failed:', error);
 
         if (error.status === 429) {
-          this.toastrService.error(
+          this.feedback.error(
             'Too many requests. Please wait a minute and try again.',
             'Please wait',
           );
           return;
         }
 
-        this.toastrService.error(
+        this.feedback.error(
           'Could not send the verification code. Please try again.',
           'Something went wrong',
         );
@@ -136,14 +137,14 @@ export class ForgotPasswordComponent {
         console.error('Verification failed:', error);
 
         if (error.status === 429) {
-          this.toastrService.error(
+          this.feedback.error(
             'Too many attempts. Please wait a minute and try again.',
             'Please wait',
           );
           return;
         }
 
-        this.toastrService.error(
+        this.feedback.error(
           error?.error?.detail ?? 'The verification code is invalid or has expired.',
           'Verification failed',
         );
@@ -170,7 +171,7 @@ export class ForgotPasswordComponent {
         this.isSubmitting.set(false);
         this.resetToken = '';
 
-        this.toastrService.success(
+        this.feedback.success(
           'Your password has been changed successfully.',
           'Password reset',
         );
@@ -183,14 +184,14 @@ export class ForgotPasswordComponent {
         console.error('Reset password failed:', error);
 
         if (error.status === 429) {
-          this.toastrService.error(
+          this.feedback.error(
             'Too many requests. Please wait a minute and try again.',
             'Please wait',
           );
           return;
         }
 
-        this.toastrService.error(
+        this.feedback.error(
           error?.error?.detail ?? 'Could not reset your password. Please try again.',
           'Reset failed',
         );

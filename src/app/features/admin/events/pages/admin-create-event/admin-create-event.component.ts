@@ -5,7 +5,8 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 
 import { LucideArrowLeft, LucideImage } from '@lucide/angular';
-import { ToastrService } from '@openng/ngx-toastr';
+
+import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
 
 import { CategoryResponse } from '../../../../user/categories/models/category.model';
 import { CategoriesService } from '../../../../user/categories/services/categories.service';
@@ -37,7 +38,7 @@ export class AdminCreateEventComponent implements OnInit {
   private readonly adminAreasService = inject(AdminAreasService);
   private readonly adminOrganizersService = inject(AdminOrganizersService);
   private readonly categoriesService = inject(CategoriesService);
-  private readonly toastr = inject(ToastrService);
+  private readonly feedback = inject(UiFeedbackService);
 
   private previousAreaId: number | null = null;
   private previousOrganizerId: number | null = null;
@@ -246,7 +247,7 @@ export class AdminCreateEventComponent implements OnInit {
       const name = this.form.controls.newAreaName.value?.trim();
 
       if (!cityId || !name) {
-        this.toastr.error('Please enter an area name.', 'Area Required');
+        this.feedback.error('Please enter an area name.', 'Area Required');
         return;
       }
     }
@@ -255,7 +256,7 @@ export class AdminCreateEventComponent implements OnInit {
       const name = this.form.controls.newOrganizerName.value?.trim();
 
       if (!name) {
-        this.toastr.error('Please enter an organizer name.', 'Organizer Required');
+        this.feedback.error('Please enter an organizer name.', 'Organizer Required');
         return;
       }
     }
@@ -291,7 +292,7 @@ export class AdminCreateEventComponent implements OnInit {
       error: (error: HttpErrorResponse) => {
         console.error('Failed to create area:', error);
 
-        this.toastr.error(this.getErrorMessage(error, 'Failed to create area.'), 'Area Error');
+        this.feedback.error(this.getErrorMessage(error, 'Failed to create area.'), 'Area Error');
 
         this.isSaving.set(false);
       },
@@ -324,7 +325,7 @@ export class AdminCreateEventComponent implements OnInit {
       error: (error: HttpErrorResponse) => {
         console.error('Failed to create organizer:', error);
 
-        this.toastr.error(
+        this.feedback.error(
           this.getErrorMessage(error, 'Failed to create organizer.'),
           'Organizer Error',
         );
@@ -359,13 +360,13 @@ export class AdminCreateEventComponent implements OnInit {
     this.adminEventsService.createEvent(payload).subscribe({
       next: () => {
         this.isSaving.set(false);
-        this.toastr.success('Event created successfully.', 'Event Created');
+        this.feedback.success('Event created successfully.', 'Event Created');
         this.router.navigate(['/admin/events']);
       },
       error: (error: HttpErrorResponse) => {
         console.error('Failed to create event:', error);
 
-        this.toastr.error(this.getErrorMessage(error, 'Failed to create event.'), 'Create Error');
+        this.feedback.error(this.getErrorMessage(error, 'Failed to create event.'), 'Create Error');
 
         this.isSaving.set(false);
       },
@@ -378,7 +379,7 @@ export class AdminCreateEventComponent implements OnInit {
       error: (error: HttpErrorResponse) => {
         console.error('Failed to load categories:', error);
 
-        this.toastr.error(
+        this.feedback.error(
           this.getErrorMessage(error, 'Failed to load categories.'),
           'Categories Error',
         );
@@ -392,7 +393,7 @@ export class AdminCreateEventComponent implements OnInit {
       error: (error: HttpErrorResponse) => {
         console.error('Failed to load areas:', error);
 
-        this.toastr.error(this.getErrorMessage(error, 'Failed to load areas.'), 'Areas Error');
+        this.feedback.error(this.getErrorMessage(error, 'Failed to load areas.'), 'Areas Error');
       },
     });
   }
@@ -403,7 +404,7 @@ export class AdminCreateEventComponent implements OnInit {
       error: (error: HttpErrorResponse) => {
         console.error('Failed to load organizers:', error);
 
-        this.toastr.error(
+        this.feedback.error(
           this.getErrorMessage(error, 'Failed to load organizers.'),
           'Organizers Error',
         );

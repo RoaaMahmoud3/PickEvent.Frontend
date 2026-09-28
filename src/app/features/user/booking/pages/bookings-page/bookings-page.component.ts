@@ -1,6 +1,6 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { ToastrService } from '@openng/ngx-toastr';
 
+import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
 import { PaginationComponent } from '../../../../../shared/components/pagination/pagination.component';
 import { BookingItemComponent } from '../../components/booking-item/booking-item.component';
 import { BookingListItemResponse } from '../../models/booking.model';
@@ -15,7 +15,7 @@ import { BookingService } from '../../services/booking.service';
 })
 export class BookingsPageComponent implements OnInit {
   private readonly bookingService = inject(BookingService);
-  private readonly toastrService = inject(ToastrService);
+  private readonly feedback = inject(UiFeedbackService);
 
   bookings = signal<BookingListItemResponse[]>([]);
 
@@ -38,7 +38,7 @@ export class BookingsPageComponent implements OnInit {
       error: (error) => {
         console.error('Bookings error:', error);
 
-        this.toastrService.error('Could not load your bookings.', 'Bookings');
+        this.feedback.error('Could not load your bookings.', 'Bookings');
       },
     });
   }

@@ -7,7 +7,7 @@ import { ErrorMessageComponent } from '../../../shared/components/error-message/
 import { InterestsService } from '../../user/interests/services/interests.service';
 import { AuthService } from '../services/auth.service';
 
-import { ToastrService } from '@openng/ngx-toastr';
+import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
 
 @Component({
   selector: 'app-login',
@@ -28,7 +28,7 @@ export class LoginComponent {
   private readonly authService = inject(AuthService);
   private readonly interestsService = inject(InterestsService);
   private readonly router = inject(Router);
-  private readonly toastrService = inject(ToastrService);
+  private readonly feedback = inject(UiFeedbackService);
 
   showPassword = false;
 
@@ -68,7 +68,7 @@ export class LoginComponent {
 
         this.authService.saveUserFullName(response.fullName, rememberMe);
 
-        this.toastrService.success('Welcome back!', 'Login successful');
+        this.feedback.success('Welcome back!', 'Login successful');
 
         const role = this.authService.getRole();
 
@@ -87,7 +87,7 @@ export class LoginComponent {
           error: (error) => {
             this.isSubmitting.set(false);
             console.error('Failed to check interests:', error);
-            this.toastrService.error(
+            this.feedback.error(
               'We could not load your interests. Please try again.',
               'Something went wrong',
             );
@@ -100,7 +100,7 @@ export class LoginComponent {
         console.error('Login failed:', error);
         const errorDetail = error?.error?.detail;
 
-        this.toastrService.error(errorDetail ?? 'Invalid email or password.', 'Login failed');
+        this.feedback.error(errorDetail ?? 'Invalid email or password.', 'Login failed');
       },
     });
   }

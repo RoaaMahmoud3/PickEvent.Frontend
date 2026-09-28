@@ -2,8 +2,8 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { LucideHeart } from '@lucide/angular';
-import { ToastrService } from '@openng/ngx-toastr';
 
+import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
 import {
   EventBookingConfigurationResponse,
   EventResponse,
@@ -46,7 +46,7 @@ export class EventDetailsPageComponent implements OnInit {
   private readonly eventsService = inject(EventsService);
   private readonly basketService = inject(BasketService);
   private readonly favoritesService = inject(FavoritesService);
-  private readonly toastrService = inject(ToastrService);
+  private readonly feedback = inject(UiFeedbackService);
 
   readonly getImageUrl = getImageUrl;
   readonly handleImageError = handleImageError;
@@ -489,7 +489,7 @@ export class EventDetailsPageComponent implements OnInit {
       next: () => {
         this.isAddingToBasket.set(false);
 
-        this.toastrService.success('Event added to your basket', 'Basket');
+        this.feedback.success('Event added to your basket', 'Basket');
       },
 
       error: (error) => {
@@ -497,7 +497,7 @@ export class EventDetailsPageComponent implements OnInit {
 
         this.isAddingToBasket.set(false);
 
-        this.toastrService.error(
+        this.feedback.error(
           'Could not add this event to your basket. Please try again.',
           'Basket',
         );
@@ -572,7 +572,7 @@ export class EventDetailsPageComponent implements OnInit {
 
         this.isUpdatingFavorite.set(false);
 
-        this.toastrService.success(
+        this.feedback.remove(
           wasFavorite ? 'Event removed from your favorites' : 'Event added to your favorites',
           'Favorites',
         );
@@ -583,7 +583,7 @@ export class EventDetailsPageComponent implements OnInit {
 
         this.isUpdatingFavorite.set(false);
 
-        this.toastrService.error(
+        this.feedback.error(
           wasFavorite
             ? 'Could not remove this event from your favorites.'
             : 'Could not add this event to your favorites.',

@@ -8,7 +8,6 @@ import {
   signal,
   ViewChild,
 } from '@angular/core';
-import { ToastrService } from '@openng/ngx-toastr';
 
 import { AuthService } from '../../../../auth/services/auth.service';
 import { PaginationComponent } from '../../../../../shared/components/pagination/pagination.component';
@@ -20,6 +19,8 @@ import { ReviewRequest, ReviewResponse } from '../../models/review.model';
 
 import { ReviewsService } from '../../services/reviews.service';
 
+import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
+
 @Component({
   selector: 'app-reviews-section',
   standalone: true,
@@ -29,7 +30,7 @@ import { ReviewsService } from '../../services/reviews.service';
 })
 export class ReviewsSectionComponent implements OnInit {
   private readonly reviewsService = inject(ReviewsService);
-  private readonly toastrService = inject(ToastrService);
+  private readonly feedback = inject(UiFeedbackService);
   private readonly authService = inject(AuthService);
 
   readonly eventId = input.required<number>();
@@ -77,7 +78,7 @@ export class ReviewsSectionComponent implements OnInit {
 
         this.isLoading.set(false);
 
-        this.toastrService.error('Could not load reviews.', 'Reviews');
+        this.feedback.error('Could not load reviews.', 'Reviews');
       },
     });
   }
@@ -138,7 +139,7 @@ export class ReviewsSectionComponent implements OnInit {
         this.myReview.set(createdReview);
         this.reviewsChanged.emit();
 
-        this.toastrService.success('Your review was added successfully.', 'Reviews');
+        this.feedback.success('Your review was added successfully.', 'Reviews');
 
         this.loadReviews(1);
       },
@@ -153,7 +154,7 @@ export class ReviewsSectionComponent implements OnInit {
         const errorDetail = error?.error?.detail;
 
         if (errorTitle === 'Review.BookingRequired') {
-          this.toastrService.error(
+          this.feedback.error(
             errorDetail ?? 'A confirmed booking is required to review this event.',
             'Review not allowed',
           );
@@ -162,7 +163,7 @@ export class ReviewsSectionComponent implements OnInit {
         }
 
         if (errorTitle === 'Review.AlreadyExists') {
-          this.toastrService.error(
+          this.feedback.error(
             errorDetail ?? 'You have already reviewed this event.',
             'Review already exists',
           );
@@ -170,7 +171,7 @@ export class ReviewsSectionComponent implements OnInit {
           return;
         }
 
-        this.toastrService.error(errorDetail ?? 'Could not add your review.', 'Reviews');
+        this.feedback.error(errorDetail ?? 'Could not add your review.', 'Reviews');
       },
     });
   }
@@ -187,7 +188,7 @@ export class ReviewsSectionComponent implements OnInit {
 
         this.reviewsChanged.emit();
 
-        this.toastrService.success('Your review was updated successfully.', 'Reviews');
+        this.feedback.success('Your review was updated successfully.', 'Reviews');
 
         this.loadReviews(this.currentPage());
       },
@@ -199,7 +200,7 @@ export class ReviewsSectionComponent implements OnInit {
 
         const errorDetail = error?.error?.detail;
 
-        this.toastrService.error(errorDetail ?? 'Could not update your review.', 'Reviews');
+        this.feedback.error(errorDetail ?? 'Could not update your review.', 'Reviews');
       },
     });
   }
@@ -245,7 +246,7 @@ export class ReviewsSectionComponent implements OnInit {
 
         this.reviewsChanged.emit();
 
-        this.toastrService.success('Your review was deleted successfully.', 'Reviews');
+        this.feedback.remove('Your review was deleted successfully.', 'Reviews');
 
         const remainingReviews = this.totalCount() - 1;
 
@@ -264,7 +265,7 @@ export class ReviewsSectionComponent implements OnInit {
 
         const errorDetail = error?.error?.detail;
 
-        this.toastrService.error(errorDetail ?? 'Could not delete your review.', 'Reviews');
+        this.feedback.error(errorDetail ?? 'Could not delete your review.', 'Reviews');
       },
     });
   }

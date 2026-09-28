@@ -6,14 +6,14 @@ import { catchError, EMPTY, finalize, Observable, shareReplay, switchMap, throwE
 import { environment } from '../../../environments/environment';
 import { AuthService, RefreshTokenResponse } from '../../features/auth/services/auth.service';
 
-import { ToastrService } from '@openng/ngx-toastr';
+import { UiFeedbackService } from '../services/ui-feedback.service';
 
 let refreshRequest$: Observable<RefreshTokenResponse> | null = null;
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
   const router = inject(Router);
-  const toastrService = inject(ToastrService);
+  const feedback = inject(UiFeedbackService);
 
   const accessToken = authService.getAccessToken();
   const isApiRequest = req.url.startsWith(environment.apiBaseUrl);
@@ -61,7 +61,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
             authService.clearTokens();
 
-            toastrService.warning(
+            feedback.warning(
               'Your session is no longer valid. Please sign in again.',
               'Sign in required',
             );

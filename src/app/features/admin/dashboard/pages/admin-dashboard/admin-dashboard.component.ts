@@ -8,8 +8,8 @@ import {
   LucideTicket,
   LucideUsers,
 } from '@lucide/angular';
-import { ToastrService } from '@openng/ngx-toastr';
 
+import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
 import { DashboardStatisticsResponse } from '../../models/dashboard.model';
 import { AdminDashboardService } from '../../services/admin-dashboard.service';
 
@@ -30,8 +30,7 @@ import { AdminDashboardService } from '../../services/admin-dashboard.service';
 })
 export class AdminDashboardComponent implements OnInit {
   private readonly dashboardService = inject(AdminDashboardService);
-  private readonly toastr = inject(ToastrService);
-
+  private readonly feedback = inject(UiFeedbackService);
   readonly statistics = signal<DashboardStatisticsResponse | null>(null);
   readonly isLoading = signal(true);
   readonly errorMessage = signal<string | null>(null);
@@ -60,7 +59,7 @@ export class AdminDashboardComponent implements OnInit {
         const message = error.error?.detail ?? 'Failed to load dashboard statistics.';
 
         this.errorMessage.set(message);
-        this.toastr.error(message, 'Dashboard Error');
+        this.feedback.error(message, 'Dashboard Error');
         this.isLoading.set(false);
       },
     });

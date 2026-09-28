@@ -9,8 +9,8 @@ import {
   LucideTrash2,
   LucideX,
 } from '@lucide/angular';
-import { ToastrService } from '@openng/ngx-toastr';
 
+import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
 import {
   Category,
   CreateCategoryRequest,
@@ -28,7 +28,7 @@ import { getImageUrl, handleImageError } from '../../../../../shared/helpers/ima
 })
 export class AdminCategoriesComponent implements OnInit {
   private readonly categoriesService = inject(AdminCategoriesService);
-  private readonly toastr = inject(ToastrService);
+  private readonly feedback = inject(UiFeedbackService);
 
   readonly categories = signal<Category[]>([]);
   readonly isLoading = signal(true);
@@ -82,22 +82,22 @@ export class AdminCategoriesComponent implements OnInit {
     const imageUrl = this.imageUrl.trim();
 
     if (!name) {
-      this.toastr.warning('Category name is required.');
+      this.feedback.warning('Category name is required.');
       return;
     }
 
     if (name.length > 100) {
-      this.toastr.warning('Category name cannot exceed 100 characters.');
+      this.feedback.warning('Category name cannot exceed 100 characters.');
       return;
     }
 
     if (description.length > 500) {
-      this.toastr.warning('Description cannot exceed 500 characters.');
+      this.feedback.warning('Description cannot exceed 500 characters.');
       return;
     }
 
     if (imageUrl.length > 500) {
-      this.toastr.warning('Image URL cannot exceed 500 characters.');
+      this.feedback.warning('Image URL cannot exceed 500 characters.');
       return;
     }
 
@@ -120,14 +120,14 @@ export class AdminCategoriesComponent implements OnInit {
             ),
           );
 
-          this.toastr.success('Category updated successfully.');
+          this.feedback.success('Category updated successfully.');
           this.isSaving.set(false);
           this.closeForm();
         },
         error: (error: HttpErrorResponse) => {
           const message = this.getErrorMessage(error, 'Failed to update category.');
 
-          this.toastr.error(message);
+          this.feedback.error(message);
           this.isSaving.set(false);
         },
       });
@@ -145,14 +145,14 @@ export class AdminCategoriesComponent implements OnInit {
       next: (createdCategory) => {
         this.categories.update((categories) => [...categories, createdCategory]);
 
-        this.toastr.success('Category created successfully.');
+        this.feedback.success('Category created successfully.');
         this.isSaving.set(false);
         this.closeForm();
       },
       error: (error: HttpErrorResponse) => {
         const message = this.getErrorMessage(error, 'Failed to create category.');
 
-        this.toastr.error(message);
+        this.feedback.error(message);
         this.isSaving.set(false);
       },
     });
@@ -181,14 +181,14 @@ export class AdminCategoriesComponent implements OnInit {
           categories.filter((item) => item.id !== category.id),
         );
 
-        this.toastr.success('Category deleted successfully.');
+        this.feedback.remove('Category deleted successfully.');
         this.categoryToDelete.set(null);
         this.isDeleting.set(false);
       },
       error: (error: HttpErrorResponse) => {
         const message = this.getErrorMessage(error, 'Failed to delete category.');
 
-        this.toastr.error(message);
+        this.feedback.error(message);
         this.isDeleting.set(false);
       },
     });

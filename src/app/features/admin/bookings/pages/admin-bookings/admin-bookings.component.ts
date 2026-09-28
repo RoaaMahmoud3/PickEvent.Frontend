@@ -5,8 +5,8 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 
 import { LucideEye, LucideReceiptText } from '@lucide/angular';
-import { ToastrService } from '@openng/ngx-toastr';
 
+import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
 import { PaginationComponent } from '../../../../../shared/components/pagination/pagination.component';
 
 import { AdminBookingListItem } from '../../models/admin-booking.model';
@@ -21,7 +21,7 @@ import { AdminBookingsService } from '../../services/admin-bookings.service';
 })
 export class AdminBookingsComponent implements OnInit {
   private readonly bookingsService = inject(AdminBookingsService);
-  private readonly toastr = inject(ToastrService);
+  private readonly feedback = inject(UiFeedbackService);
   private readonly router = inject(Router);
 
   readonly bookings = signal<AdminBookingListItem[]>([]);
@@ -77,7 +77,7 @@ export class AdminBookingsComponent implements OnInit {
           const message = this.getErrorMessage(error, 'Failed to load bookings.');
 
           this.errorMessage.set(message);
-          this.toastr.error(message, 'Bookings Error');
+          this.feedback.error(message, 'Bookings Error');
           this.isLoading.set(false);
         },
       });

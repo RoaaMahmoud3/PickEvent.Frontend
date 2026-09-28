@@ -13,7 +13,7 @@ import {
   LucideTrash2,
   LucideX,
 } from '@lucide/angular';
-import { ToastrService } from '@openng/ngx-toastr';
+import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
 
 import {
   AdminEventSessionRequest,
@@ -47,7 +47,7 @@ export class AdminEventSessionsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly sessionService = inject(AdminEventSessionService);
-  private readonly toastr = inject(ToastrService);
+  private readonly feedback = inject(UiFeedbackService);
 
   readonly eventId = signal<number | null>(null);
   readonly sessions = signal<AdminEventSessionResponse[]>([]);
@@ -175,7 +175,7 @@ export class AdminEventSessionsComponent implements OnInit {
     const eventId = Number(this.route.snapshot.paramMap.get('id'));
 
     if (!eventId || Number.isNaN(eventId)) {
-      this.toastr.error('Invalid event id.', 'Sessions');
+      this.feedback.error('Invalid event id.', 'Sessions');
       this.goBack();
       return;
     }
@@ -208,7 +208,7 @@ export class AdminEventSessionsComponent implements OnInit {
     if (this.isSaving()) return;
 
     if (session.eventRecurrenceId !== null) {
-      this.toastr.info(
+      this.feedback.info(
         'Recurrence-generated sessions cannot be edited manually.',
         'Generated Session',
       );
@@ -301,7 +301,7 @@ export class AdminEventSessionsComponent implements OnInit {
       next: () => {
         this.isSaving.set(false);
 
-        this.toastr.success(
+        this.feedback.success(
           sessionId ? 'Session updated successfully.' : 'Session created successfully.',
           'Success',
         );
@@ -312,7 +312,7 @@ export class AdminEventSessionsComponent implements OnInit {
       error: (error: HttpErrorResponse) => {
         console.error('Failed to save session:', error);
 
-        this.toastr.error(this.getErrorMessage(error, 'Failed to save session.'), 'Sessions');
+        this.feedback.error(this.getErrorMessage(error, 'Failed to save session.'), 'Sessions');
 
         this.isSaving.set(false);
       },
@@ -321,7 +321,7 @@ export class AdminEventSessionsComponent implements OnInit {
 
   archiveSession(session: AdminEventSessionResponse): void {
     if (session.eventRecurrenceId !== null) {
-      this.toastr.info(
+      this.feedback.info(
         'Recurrence-generated sessions cannot be archived manually.',
         'Generated Session',
       );
@@ -350,7 +350,7 @@ export class AdminEventSessionsComponent implements OnInit {
 
     this.sessionService.archiveSession(session.id).subscribe({
       next: () => {
-        this.toastr.success('Session archived successfully.', 'Success');
+        this.feedback.remove('Session archived successfully.', 'Success');
 
         this.isArchiving.set(null);
         this.sessionToArchive.set(null);
@@ -359,7 +359,7 @@ export class AdminEventSessionsComponent implements OnInit {
       error: (error: HttpErrorResponse) => {
         console.error('Failed to archive session:', error);
 
-        this.toastr.error(this.getErrorMessage(error, 'Failed to archive session.'), 'Sessions');
+        this.feedback.error(this.getErrorMessage(error, 'Failed to archive session.'), 'Sessions');
 
         this.isArchiving.set(null);
       },
@@ -391,7 +391,7 @@ export class AdminEventSessionsComponent implements OnInit {
       error: (error: HttpErrorResponse) => {
         console.error('Failed to load sessions:', error);
 
-        this.toastr.error(this.getErrorMessage(error, 'Failed to load sessions.'), 'Sessions');
+        this.feedback.error(this.getErrorMessage(error, 'Failed to load sessions.'), 'Sessions');
 
         this.isLoading.set(false);
       },

@@ -1,13 +1,5 @@
-import {
-  Component,
-  computed,
-  inject,
-  OnDestroy,
-  OnInit,
-  signal,
-} from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ToastrService } from '@openng/ngx-toastr';
 
 import { LucideChevronRight } from '@lucide/angular';
 
@@ -21,15 +13,12 @@ import { EventsService } from '../../../events/services/events.service';
 import { FavoritesService } from '../../../favorites/services/favorites.service';
 
 import { getImageUrl, handleImageError } from '../../../../../shared/helpers/image-url.helper';
+import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
 
 @Component({
   selector: 'app-explore-page',
   standalone: true,
-  imports: [
-    RouterLink,
-    EventCardComponent,
-    LucideChevronRight,
-  ],
+  imports: [RouterLink, EventCardComponent, LucideChevronRight],
   templateUrl: './explore-page.component.html',
   styleUrl: './explore-page.component.css',
 })
@@ -37,7 +26,7 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
   private readonly eventsService = inject(EventsService);
   private readonly categoriesService = inject(CategoriesService);
   private readonly favoritesService = inject(FavoritesService);
-  private readonly toastrService = inject(ToastrService);
+  private readonly feedback = inject(UiFeedbackService);
 
   private heroInterval?: ReturnType<typeof setInterval>;
   private recommendedInterval?: ReturnType<typeof setInterval>;
@@ -55,13 +44,9 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
   readonly getImageUrl = getImageUrl;
   readonly handleImageError = handleImageError;
 
-  readonly recommendedPages = computed(() =>
-    this.chunkEvents(this.recommendedEvents(), 3),
-  );
+  readonly recommendedPages = computed(() => this.chunkEvents(this.recommendedEvents(), 3));
 
-  readonly explorePages = computed(() =>
-    this.chunkEvents(this.exploreEvents(), 3),
-  );
+  readonly explorePages = computed(() => this.chunkEvents(this.exploreEvents(), 3));
 
   ngOnInit(): void {
     this.loadHeroEvents();
@@ -102,20 +87,16 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
       next: () => {
         this.updateFavoriteState(event.id, !wasFavorite);
 
-        this.toastrService.success(
-          wasFavorite
-            ? 'Event removed from your favorites'
-            : 'Event added to your favorites',
-          'Favorites',
-        );
+        if (wasFavorite) {
+          this.feedback.remove('Event removed from your favorites', 'Favorites');
+        } else {
+          this.feedback.success('Event added to your favorites', 'Favorites');
+        }
       },
       error: (error) => {
         console.error('Failed to update favorite', error);
 
-        this.toastrService.error(
-          'Could not update your favorites. Please try again.',
-          'Favorites',
-        );
+        this.feedback.error('Could not update your favorites. Please try again.', 'Favorites');
       },
     });
   }
@@ -195,9 +176,7 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
     this.heroInterval = setInterval(() => {
       const total = this.heroEvents().length;
 
-      this.activeHeroIndex.update(
-        (index) => (index + 1) % total,
-      );
+      this.activeHeroIndex.update((index) => (index + 1) % total);
     }, 2300);
   }
 
@@ -218,9 +197,7 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
     this.recommendedInterval = setInterval(() => {
       const total = this.recommendedPages().length;
 
-      this.activeRecommendedPage.update(
-        (index) => (index + 1) % total,
-      );
+      this.activeRecommendedPage.update((index) => (index + 1) % total);
     }, 5000);
   }
 
@@ -241,9 +218,7 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
     this.exploreInterval = setInterval(() => {
       const total = this.explorePages().length;
 
-      this.activeExplorePage.update(
-        (index) => (index + 1) % total,
-      );
+      this.activeExplorePage.update((index) => (index + 1) % total);
     }, 5000);
   }
 
@@ -254,10 +229,7 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
     }
   }
 
-  private chunkEvents(
-    events: EventResponse[],
-    size: number,
-  ): EventResponse[][] {
+  private chunkEvents(events: EventResponse[], size: number): EventResponse[][] {
     const chunks: EventResponse[][] = [];
 
     for (let index = 0; index < events.length; index += size) {
@@ -267,32 +239,17 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
     return chunks;
   }
 
-  private updateFavoriteState(
-    eventId: number,
-    isFavorite: boolean,
-  ): void {
+  private updateFavoriteState(eventId: number, isFavorite: boolean): void {
     this.recommendedEvents.update((events) =>
-      events.map((event) =>
-        event.id === eventId
-          ? { ...event, isFavorite }
-          : event,
-      ),
+      events.map((event) => (event.id === eventId ? { ...event, isFavorite } : event)),
     );
 
     this.exploreEvents.update((events) =>
-      events.map((event) =>
-        event.id === eventId
-          ? { ...event, isFavorite }
-          : event,
-      ),
+      events.map((event) => (event.id === eventId ? { ...event, isFavorite } : event)),
     );
 
     this.heroEvents.update((events) =>
-      events.map((event) =>
-        event.id === eventId
-          ? { ...event, isFavorite }
-          : event,
-      ),
+      events.map((event) => (event.id === eventId ? { ...event, isFavorite } : event)),
     );
   }
 }
