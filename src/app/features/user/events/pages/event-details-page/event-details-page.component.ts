@@ -497,10 +497,7 @@ export class EventDetailsPageComponent implements OnInit {
 
         this.isAddingToBasket.set(false);
 
-        this.feedback.error(
-          'Could not add this event to your basket. Please try again.',
-          'Basket',
-        );
+        this.feedback.error('Could not add this event to your basket. Please try again.', 'Basket');
       },
     });
   }
@@ -572,10 +569,11 @@ export class EventDetailsPageComponent implements OnInit {
 
         this.isUpdatingFavorite.set(false);
 
-        this.feedback.remove(
-          wasFavorite ? 'Event removed from your favorites' : 'Event added to your favorites',
-          'Favorites',
-        );
+        if (wasFavorite) {
+          this.feedback.remove('Event removed from your favorites', 'Favorites');
+        } else {
+          this.feedback.success('Event added to your favorites', 'Favorites');
+        }
       },
 
       error: (error) => {
