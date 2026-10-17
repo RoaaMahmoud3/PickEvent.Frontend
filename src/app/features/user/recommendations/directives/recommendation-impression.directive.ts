@@ -59,12 +59,14 @@ export class RecommendationImpressionDirective
       (entries) => {
         const entry = entries[0];
 
-        if (!entry?.isIntersecting || entry.intersectionRatio < 0.5) {
+        if (
+          !entry?.isIntersecting ||
+          entry.intersectionRatio < 0.5
+        ) {
           return;
         }
 
         this.tracker.trackVisible(batchId, eventId);
-        this.disconnect();
       },
       {
         threshold: 0.5,
