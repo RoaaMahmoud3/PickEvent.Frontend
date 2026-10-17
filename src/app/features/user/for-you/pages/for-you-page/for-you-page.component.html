@@ -1,75 +1,50 @@
 <section class="min-h-screen overflow-hidden px-5 py-7 sm:px-8 lg:px-10">
   <div class="mx-auto max-w-7xl">
-
     <!-- HERO -->
     <section
-      class="relative overflow-hidden rounded-[38px] bg-[#FFF9F2]
-             px-6 py-8 shadow-[0_18px_60px_rgba(23,35,60,0.08)]
-             sm:px-9 sm:py-10 lg:px-12 lg:py-12"
+      class="relative overflow-hidden rounded-[38px] bg-[#FFF9F2] px-6 py-8 shadow-[0_18px_60px_rgba(23,35,60,0.08)] sm:px-9 sm:py-10 lg:px-12 lg:py-12"
     >
       <!-- Decorative circles -->
       <div
-        class="circle-float-one absolute -right-20 -top-24 h-72 w-72
-               rounded-full border-[35px] border-[#F07A24]/12"
+        class="circle-float-one absolute -right-20 -top-24 h-72 w-72 rounded-full border-[35px] border-[#F07A24]/12"
       ></div>
 
       <div
-        class="circle-float-two absolute -bottom-28 right-[24%] h-52 w-52
-               rounded-full bg-[#B93445]/6"
+        class="circle-float-two absolute -bottom-28 right-[24%] h-52 w-52 rounded-full bg-[#B93445]/6"
       ></div>
 
-      <div
-        class="absolute right-[8%] top-[35%] h-10 w-10
-               rounded-full bg-[#F07A24]/20"
-      ></div>
+      <div class="absolute right-[8%] top-[35%] h-10 w-10 rounded-full bg-[#F07A24]/20"></div>
 
-      <div
-        class="relative z-10 grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center"
-      >
+      <div class="relative z-10 grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
         <!-- Left -->
         <div>
           <div class="flex items-center gap-3">
             <span class="h-3 w-3 rounded-full bg-[#F07A24]"></span>
 
-            <p
-              class="text-xs font-extrabold uppercase tracking-[0.22em]
-                     text-[#B93445]"
-            >
+            <p class="text-xs font-extrabold uppercase tracking-[0.22em] text-[#B93445]">
               Your personal feed
             </p>
           </div>
 
           <h1
-            class="mt-5 max-w-2xl text-4xl font-black leading-[1.05]
-                   text-[#17233C] sm:text-5xl lg:text-6xl"
+            class="mt-5 max-w-2xl text-4xl font-black leading-[1.05] text-[#17233C] sm:text-5xl lg:text-6xl"
           >
             Events picked
             <span class="text-[#B93445]">around you.</span>
           </h1>
 
-          <p
-            class="mt-5 max-w-xl text-sm leading-7 text-slate-500 sm:text-base"
-          >
-            Your activity, interests and current mood shape what appears here.
-            Every refresh gives PickEvent another chance to find something new.
+          <p class="mt-5 max-w-xl text-sm leading-7 text-slate-500 sm:text-base">
+            Your activity, interests and current mood shape what appears here. Every refresh gives
+            PickEvent another chance to find something new.
           </p>
 
           <button
             type="button"
             (click)="refreshRecommendations()"
             [disabled]="isLoading()"
-            class="mt-7 inline-flex cursor-pointer items-center gap-2
-                   rounded-2xl bg-[#17233C] px-5 py-3
-                   text-sm font-extrabold text-white shadow-lg
-                   transition duration-200 hover:-translate-y-0.5
-                   hover:bg-[#B93445] hover:shadow-xl
-                   disabled:cursor-not-allowed disabled:opacity-50"
+            class="mt-7 inline-flex cursor-pointer items-center gap-2 rounded-2xl bg-[#17233C] px-5 py-3 text-sm font-extrabold text-white shadow-lg transition duration-200 hover:-translate-y-0.5 hover:bg-[#B93445] hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <svg
-              lucideRefreshCw
-              [size]="18"
-              [class.animate-spin]="isLoading()"
-            ></svg>
+            <svg lucideRefreshCw [size]="18" [class.animate-spin]="isLoading()"></svg>
 
             @if (isLoading()) {
               Finding new picks...
@@ -82,83 +57,45 @@
         <!-- Right visual -->
         <div class="relative hidden min-h-72 lg:block">
           <div
-            class="absolute left-1/2 top-1/2 h-64 w-64
-                   -translate-x-1/2 -translate-y-1/2
-                   rounded-full border border-[#17233C]/8"
+            class="absolute left-1/2 top-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#17233C]/8"
           ></div>
 
           <div
-            class="absolute left-1/2 top-1/2 h-48 w-48
-                   -translate-x-1/2 -translate-y-1/2
-                   rounded-full border border-[#F07A24]/20"
+            class="absolute left-1/2 top-1/2 h-48 w-48 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#F07A24]/20"
           ></div>
 
           <div
-            class="hero-main-circle absolute left-1/2 top-1/2
-                   flex h-34 w-34 -translate-x-1/2 -translate-y-1/2
-                   items-center justify-center rounded-full
-                   bg-linear-to-br from-[#F07A24] to-[#B93445]
-                   text-center text-white shadow-xl"
+            class="hero-main-circle absolute left-1/2 top-1/2 flex h-34 w-34 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-linear-to-br from-[#F07A24] to-[#B93445] text-center text-white shadow-xl"
           >
             <div>
-              <svg
-                lucideSparkles
-                [size]="34"
-                class="mx-auto"
-              ></svg>
+              <svg lucideSparkles [size]="34" class="mx-auto"></svg>
 
-              <p class="mt-2 text-xs font-black uppercase tracking-[0.15em]">
-                For You
-              </p>
+              <p class="mt-2 text-xs font-black uppercase tracking-[0.15em]">For You</p>
             </div>
           </div>
 
           <div
-            class="orbit-one absolute left-[15%] top-[17%]
-                   flex h-18 w-18 items-center justify-center
-                   rounded-full bg-white shadow-lg"
+            class="orbit-one absolute left-[15%] top-[17%] flex h-18 w-18 items-center justify-center rounded-full bg-white shadow-lg"
           >
-            <svg
-              lucidePalette
-              [size]="27"
-              class="text-[#B93445]"
-            ></svg>
+            <svg lucidePalette [size]="27" class="text-[#B93445]"></svg>
           </div>
 
           <div
-            class="orbit-two absolute right-[8%] top-[25%]
-                   flex h-16 w-16 items-center justify-center
-                   rounded-full bg-[#FFE9D7] shadow-lg"
+            class="orbit-two absolute right-[8%] top-[25%] flex h-16 w-16 items-center justify-center rounded-full bg-[#FFE9D7] shadow-lg"
           >
-            <svg
-              lucideZap
-              [size]="26"
-              class="text-[#F07A24]"
-            ></svg>
+            <svg lucideZap [size]="26" class="text-[#F07A24]"></svg>
           </div>
 
           <div
-            class="orbit-three absolute bottom-[10%] left-[23%]
-                   flex h-16 w-16 items-center justify-center
-                   rounded-full bg-[#FBE5E8] shadow-lg"
+            class="orbit-three absolute bottom-[10%] left-[23%] flex h-16 w-16 items-center justify-center rounded-full bg-[#FBE5E8] shadow-lg"
           >
-            <svg
-              lucideHeart
-              [size]="25"
-              class="fill-[#B93445] text-[#B93445]"
-            ></svg>
+            <svg lucideHeart [size]="25" class="fill-[#B93445] text-[#B93445]"></svg>
           </div>
 
           <div
-            class="orbit-four absolute bottom-[4%] right-[16%]
-                   flex h-20 w-20 items-center justify-center
-                   rounded-full bg-white shadow-lg"
+            class="orbit-four absolute bottom-[4%] right-[16%] flex h-20 w-20 items-center justify-center rounded-full bg-white shadow-lg"
           >
-            <svg
-              lucideSparkles
-              [size]="28"
-              class="text-[#F07A24]"
-            ></svg>
+            <svg lucideSparkles [size]="28" class="text-[#F07A24]"></svg>
           </div>
         </div>
       </div>
@@ -166,21 +103,13 @@
 
     <!-- MOOD -->
     <section class="mt-10">
-      <div
-        class="mb-6 flex flex-col gap-2 sm:flex-row
-               sm:items-end sm:justify-between"
-      >
+      <div class="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p
-            class="text-xs font-extrabold uppercase tracking-[0.2em]
-                   text-[#F07A24]"
-          >
+          <p class="text-xs font-extrabold uppercase tracking-[0.2em] text-[#F07A24]">
             Change the vibe
           </p>
 
-          <h2 class="mt-1 text-2xl font-black text-[#17233C]">
-            What are you in the mood for?
-          </h2>
+          <h2 class="mt-1 text-2xl font-black text-[#17233C]">What are you in the mood for?</h2>
         </div>
 
         <p class="max-w-md text-sm leading-6 text-slate-500">
@@ -191,27 +120,21 @@
       <div class="relative">
         <!-- Mobile fade indicating more options -->
         <div
-          class="pointer-events-none absolute right-0 top-0 z-10 h-full w-12
-                 bg-linear-to-l from-[#F7F0E7] to-transparent sm:hidden"
+          class="pointer-events-none absolute right-0 top-0 z-10 h-full w-12 bg-linear-to-l from-[#F7F0E7] to-transparent sm:hidden"
         ></div>
 
         <div
-          class="mood-scroll flex snap-x snap-mandatory gap-5 overflow-x-auto
-                 overscroll-x-contain pb-4 pr-12 sm:pr-0"
+          class="mood-scroll flex snap-x snap-mandatory gap-5 overflow-x-auto overscroll-x-contain pb-4 pr-12 sm:pr-0"
         >
           @for (mood of moodOptions; track mood.label) {
             <button
               type="button"
               (click)="selectMood(mood.value)"
               [disabled]="isLoading()"
-              class="group flex min-w-24 shrink-0 snap-start cursor-pointer
-                     flex-col items-center gap-2
-                     disabled:cursor-not-allowed disabled:opacity-50"
+              class="group flex min-w-24 shrink-0 snap-start cursor-pointer flex-col items-center gap-2 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <span
-                class="flex h-16 w-16 items-center justify-center rounded-full
-                       border-2 shadow-sm transition duration-200
-                       group-hover:-translate-y-1 group-hover:shadow-md"
+                class="flex h-16 w-16 items-center justify-center rounded-full border-2 shadow-sm transition duration-200 group-hover:-translate-y-1 group-hover:shadow-md"
                 [class.border-[#B93445]]="selectedMood() === mood.value"
                 [class.bg-[#B93445]]="selectedMood() === mood.value"
                 [class.text-white]="selectedMood() === mood.value"
@@ -301,10 +224,7 @@
           }
         </div>
 
-        <p
-          class="mt-1 flex items-center gap-1 text-[11px]
-                 font-semibold text-slate-400 sm:hidden"
-        >
+        <p class="mt-1 flex items-center gap-1 text-[11px] font-semibold text-slate-400 sm:hidden">
           Swipe to explore more moods
           <span aria-hidden="true">→</span>
         </p>
@@ -315,39 +235,24 @@
     @if (isLoading()) {
       <section class="mt-12">
         <div class="mb-7">
-          <div
-            class="h-3 w-28 animate-pulse rounded-full bg-[#DED2C5]"
-          ></div>
+          <div class="h-3 w-28 animate-pulse rounded-full bg-[#DED2C5]"></div>
 
-          <div
-            class="mt-3 h-8 w-72 animate-pulse rounded-xl bg-[#E8DDD1]"
-          ></div>
+          <div class="mt-3 h-8 w-72 animate-pulse rounded-xl bg-[#E8DDD1]"></div>
         </div>
 
         <div class="grid items-stretch gap-8 sm:grid-cols-2 lg:grid-cols-3">
           @for (item of [1, 2, 3, 4, 5, 6]; track item) {
-            <div
-              class="flex h-full flex-col overflow-hidden
-                     rounded-[26px] bg-white shadow-sm"
-            >
+            <div class="flex h-full flex-col overflow-hidden rounded-[26px] bg-white shadow-sm">
               <div class="h-60 animate-pulse bg-[#E5DDD4]"></div>
 
               <div class="flex flex-1 flex-col space-y-4 p-5">
-                <div
-                  class="h-3 w-1/3 animate-pulse rounded bg-[#EEE7DF]"
-                ></div>
+                <div class="h-3 w-1/3 animate-pulse rounded bg-[#EEE7DF]"></div>
 
-                <div
-                  class="h-5 w-4/5 animate-pulse rounded bg-[#E5DDD4]"
-                ></div>
+                <div class="h-5 w-4/5 animate-pulse rounded bg-[#E5DDD4]"></div>
 
-                <div
-                  class="h-4 w-1/2 animate-pulse rounded bg-[#EEE7DF]"
-                ></div>
+                <div class="h-4 w-1/2 animate-pulse rounded bg-[#EEE7DF]"></div>
 
-                <div
-                  class="mt-auto h-10 animate-pulse rounded-xl bg-[#EEE7DF]"
-                ></div>
+                <div class="mt-auto h-10 animate-pulse rounded-xl bg-[#EEE7DF]"></div>
               </div>
             </div>
           }
@@ -358,19 +263,15 @@
     <!-- ERROR -->
     @if (!isLoading() && errorMessage()) {
       <section
-        class="mt-12 flex flex-col items-center rounded-[30px]
-               bg-white px-6 py-14 text-center shadow-sm"
+        class="mt-12 flex flex-col items-center rounded-[30px] bg-white px-6 py-14 text-center shadow-sm"
       >
         <div
-          class="flex h-14 w-14 items-center justify-center
-                 rounded-full bg-[#FBE5E8] text-xl font-black text-[#B93445]"
+          class="flex h-14 w-14 items-center justify-center rounded-full bg-[#FBE5E8] text-xl font-black text-[#B93445]"
         >
           !
         </div>
 
-        <h3 class="mt-5 text-xl font-black text-[#17233C]">
-          We couldn't load your picks
-        </h3>
+        <h3 class="mt-5 text-xl font-black text-[#17233C]">We couldn't load your picks</h3>
 
         <p class="mt-2 text-sm text-slate-500">
           {{ errorMessage() }}
@@ -379,9 +280,7 @@
         <button
           type="button"
           (click)="loadRecommendations()"
-          class="mt-5 cursor-pointer rounded-xl bg-[#B93445]
-                 px-5 py-2.5 text-sm font-extrabold text-white
-                 transition hover:bg-[#9F293A]"
+          class="mt-5 cursor-pointer rounded-xl bg-[#B93445] px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-[#9F293A]"
         >
           Try again
         </button>
@@ -391,26 +290,16 @@
     <!-- EMPTY -->
     @if (!isLoading() && !errorMessage() && events().length === 0) {
       <section class="py-20 text-center">
-        <div
-          class="mx-auto flex h-20 w-20 items-center justify-center
-                 rounded-full bg-[#FFEBD9]"
-        >
-          <svg
-            lucideSparkles
-            [size]="30"
-            class="text-[#F07A24]"
-          ></svg>
+        <div class="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#FFEBD9]">
+          <svg lucideSparkles [size]="30" class="text-[#F07A24]"></svg>
         </div>
 
         <h3 class="mt-5 text-2xl font-black text-[#17233C]">
-          We're still learning your taste
+          No recommendations available right now
         </h3>
 
-        <p
-          class="mx-auto mt-3 max-w-xl text-sm leading-7 text-slate-500"
-        >
-          Explore more events and save what you like. PickEvent will keep
-          learning what works for you.
+        <p class="mx-auto mt-3 max-w-xl text-sm leading-7 text-slate-500">
+          Try another mood or refresh your picks to discover more events.
         </p>
       </section>
     }
@@ -418,42 +307,29 @@
     <!-- RESULTS -->
     @if (!isLoading() && !errorMessage() && events().length > 0) {
       <section class="mt-12">
-        <div
-          class="mb-7 flex flex-col gap-3 sm:flex-row
-                 sm:items-end sm:justify-between"
-        >
+        <div class="mb-7 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <div class="flex items-center gap-3">
               <span class="h-3 w-3 rounded-full bg-[#B93445]"></span>
 
-              <p
-                class="text-xs font-extrabold uppercase tracking-[0.2em]
-                       text-[#B93445]"
-              >
+              <p class="text-xs font-extrabold uppercase tracking-[0.2em] text-[#B93445]">
                 Your recommendations
               </p>
             </div>
 
-            <h2 class="mt-2 text-3xl font-black text-[#17233C]">
-              These stood out for you
-            </h2>
+            <h2 class="mt-2 text-3xl font-black text-[#17233C]">These stood out for you</h2>
           </div>
 
-          <span class="text-sm font-bold text-slate-400">
-            {{ events().length }} events
-          </span>
+          <span class="text-sm font-bold text-slate-400"> {{ events().length }} events </span>
         </div>
 
-        <div
-          class="grid items-stretch gap-x-8 gap-y-11
-                 sm:grid-cols-2 lg:grid-cols-3"
-        >
+        <div class="grid items-stretch gap-x-8 gap-y-11 sm:grid-cols-2 lg:grid-cols-3">
           @for (event of events(); track event.id; let index = $index) {
             <article
-              #recommendationCard
-              [attr.data-event-id]="event.id"
-              class="recommendation-enter group/card relative
-                     flex h-full min-w-0 flex-col"
+              appRecommendationImpression
+              [recommendationBatchId]="batchId()"
+              [recommendationEventId]="event.id"
+              class="recommendation-enter group/card relative flex h-full min-w-0 flex-col"
               [style.animation-delay.ms]="index * 55"
             >
               <!-- Why this -->
@@ -463,45 +339,31 @@
                     type="button"
                     (click)="toggleRecommendationReason(event.id)"
                     [attr.aria-expanded]="isRecommendationReasonOpen(event.id)"
-                    class="flex cursor-pointer items-center gap-1.5
-                           rounded-full bg-white/95 px-3 py-1.5
-                           text-[11px] font-extrabold text-[#17233C]
-                           shadow-md backdrop-blur-md transition
-                           hover:bg-[#B93445] hover:text-white"
+                    class="flex cursor-pointer items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-extrabold text-[#17233C] shadow-md backdrop-blur-md transition hover:bg-[#B93445] hover:text-white"
                   >
                     <svg lucideSparkles [size]="13"></svg>
                     Why this?
                   </button>
 
                   <div
-                    class="reason-popover absolute left-0 top-full mt-2
-                           w-64 rounded-2xl border border-[#E8D8C6]
-                           bg-white p-3.5 text-left shadow-xl"
-                    [class.reason-popover-open]="
-                      isRecommendationReasonOpen(event.id)
-                    "
+                    class="reason-popover absolute left-0 top-full mt-2 w-64 rounded-2xl border border-[#E8D8C6] bg-white p-3.5 text-left shadow-xl"
+                    [class.reason-popover-open]="isRecommendationReasonOpen(event.id)"
                   >
                     <div class="flex items-start gap-2">
                       <div
-                        class="mt-0.5 flex h-7 w-7 shrink-0
-                               items-center justify-center rounded-full
-                               bg-[#FFF0E1] text-[#F07A24]"
+                        class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#FFF0E1] text-[#F07A24]"
                       >
                         <svg lucideSparkles [size]="14"></svg>
                       </div>
 
                       <div>
-                        <p
-                          class="text-xs font-extrabold text-[#17233C]"
-                        >
+                        <p class="text-xs font-extrabold text-[#17233C]">
                           Why PickEvent chose this
                         </p>
 
                         <div class="mt-1.5 space-y-1">
                           @for (reason of getReasons(event.id); track reason) {
-                            <p
-                              class="text-xs leading-5 text-slate-500"
-                            >
+                            <p class="text-xs leading-5 text-slate-500">
                               {{ reason }}
                             </p>
                           }
@@ -512,10 +374,7 @@
                 </div>
               }
 
-              <div
-                class="flex h-full transition duration-300
-                       group-hover/card:-translate-y-1"
-              >
+              <div class="flex h-full transition duration-300 group-hover/card:-translate-y-1">
                 <app-event-card
                   class="block h-full w-full"
                   [event]="event"
@@ -527,6 +386,5 @@
         </div>
       </section>
     }
-
   </div>
 </section>

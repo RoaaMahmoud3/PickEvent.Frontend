@@ -25,6 +25,10 @@ export class RecommendationsService {
       params = params.set('mood', request.mood);
     }
 
+    if (request.previousBatchId) {
+      params = params.set('previousBatchId', request.previousBatchId);
+    }
+
     return this.http.post<RecommendedEventsResponse>(
       `${environment.apiBaseUrl}/recommendations`,
       {},
@@ -32,12 +36,7 @@ export class RecommendationsService {
     );
   }
 
-  recordImpressions(
-    request: RecordRecommendationImpressionsRequest,
-  ): Observable<void> {
-    return this.http.post<void>(
-      `${environment.apiBaseUrl}/recommendations/impressions`,
-      request,
-    );
+  recordImpressions(request: RecordRecommendationImpressionsRequest): Observable<void> {
+    return this.http.post<void>(`${environment.apiBaseUrl}/recommendations/impressions`, request);
   }
 }

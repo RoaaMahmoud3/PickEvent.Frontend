@@ -1,13 +1,9 @@
 import {
   Component,
   computed,
-  ElementRef,
   inject,
-  OnDestroy,
   OnInit,
-  QueryList,
   signal,
-  ViewChildren,
 } from '@angular/core';
 
 import {
@@ -30,8 +26,9 @@ import { FavoritesService } from '../../../favorites/services/favorites.service'
 import {
   RecommendationExplanationResponse,
   RecommendationMood,
-} from '../../models/recommendation.model';
-import { RecommendationsService } from '../../services/recommendations.service';
+} from '../../../recommendations/models/recommendation.model';
+import { RecommendationImpressionDirective } from '../../../recommendations/directives/recommendation-impression.directive';
+import { RecommendationsService } from '../../../recommendations/services/recommendations.service';
 
 interface MoodOption {
   label: string;
@@ -43,6 +40,7 @@ interface MoodOption {
   standalone: true,
   imports: [
     EventCardComponent,
+    RecommendationImpressionDirective,
     LucideCoffee,
     LucideHeart,
     LucideLaugh,
@@ -56,19 +54,9 @@ interface MoodOption {
   templateUrl: './for-you-page.component.html',
   styleUrl: './for-you-page.component.css',
 })
-export class ForYouPageComponent implements OnInit, OnDestroy {
+export class ForYouPageComponent implements OnInit {
   private readonly recommendationsService = inject(RecommendationsService);
   private readonly favoritesService = inject(FavoritesService);
-
-  @ViewChildren('recommendationCard', { read: ElementRef })
-  recommendationCards!: QueryList<ElementRef<HTMLElement>>;
-
-  private impressionObserver?: IntersectionObserver;
-  private impressionTimer?: ReturnType<typeof setTimeout>;
-  private impressionRetryTimer?: ReturnType<typeof setTimeout>;
-
-  private readonly recordedImpressionIds = new Set<number>();
-  private readonly pendingImpressionIds = new Set<number>();
 
   events = signal<EventResponse[]>([]);
   explanations = signal<RecommendationExplanationResponse[]>([]);
@@ -107,12 +95,7 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
     this.loadRecommendations();
   }
 
-  ngOnDestroy(): void {
-    this.disconnectImpressionObserver();
-    this.clearImpressionTimers();
-  }
-
-  loadRecommendations(): void {
+  loadRecommendations(previousBatchId: string | null = null): void {
     if (this.isLoading()) {
       return;
     }
@@ -121,13 +104,11 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
     this.errorMessage.set(null);
     this.openedReasonEventId.set(null);
 
-    this.disconnectImpressionObserver();
-    this.resetImpressionTracking();
-
     this.recommendationsService
       .generateRecommendations({
         pageSize: this.pageSize,
         mood: this.selectedMood(),
+        previousBatchId,
       })
       .subscribe({
         next: (response) => {
@@ -136,10 +117,6 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
           this.explanations.set(response.explanations);
 
           this.isLoading.set(false);
-
-          setTimeout(() => {
-            this.setupImpressionObserver();
-          });
         },
 
         error: (error) => {
@@ -172,7 +149,7 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.loadRecommendations();
+    this.loadRecommendations(this.batchId());
   }
 
   getReasons(eventId: number): string[] {
@@ -211,155 +188,5 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
         console.error('Failed to update favorite', error);
       },
     });
-  }
-
-  private setupImpressionObserver(): void {
-    const batchId = this.batchId();
-
-    if (
-      !batchId ||
-      typeof IntersectionObserver === 'undefined' ||
-      !this.recommendationCards ||
-      this.recommendationCards.length === 0
-    ) {
-      return;
-    }
-
-    this.disconnectImpressionObserver();
-
-    this.impressionObserver = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting || entry.intersectionRatio < 0.5) {
-            continue;
-          }
-
-          const element = entry.target as HTMLElement;
-          const eventId = Number(element.dataset['eventId']);
-
-          if (
-            !eventId ||
-            this.recordedImpressionIds.has(eventId) ||
-            this.pendingImpressionIds.has(eventId)
-          ) {
-            continue;
-          }
-
-          this.pendingImpressionIds.add(eventId);
-          this.impressionObserver?.unobserve(element);
-        }
-
-        this.scheduleImpressionFlush();
-      },
-      {
-        threshold: 0.5,
-      },
-    );
-
-    this.recommendationCards.forEach((card) => {
-      const eventId = Number(card.nativeElement.dataset['eventId']);
-
-      if (!eventId || this.recordedImpressionIds.has(eventId)) {
-        return;
-      }
-
-      this.impressionObserver?.observe(card.nativeElement);
-    });
-  }
-
-  private scheduleImpressionFlush(): void {
-    if (this.pendingImpressionIds.size === 0) {
-      return;
-    }
-
-    if (this.impressionTimer) {
-      clearTimeout(this.impressionTimer);
-    }
-
-    this.impressionTimer = setTimeout(() => {
-      this.flushImpressions();
-    }, 250);
-  }
-
-  private flushImpressions(): void {
-    const batchId = this.batchId();
-    const eventIds = Array.from(this.pendingImpressionIds);
-
-    if (!batchId || eventIds.length === 0) {
-      return;
-    }
-
-    this.pendingImpressionIds.clear();
-
-    this.recordImpressions(batchId, eventIds, 0);
-  }
-
-  private recordImpressions(
-    batchId: string,
-    eventIds: number[],
-    attempt: number,
-  ): void {
-    if (this.batchId() !== batchId) {
-      return;
-    }
-
-    this.recommendationsService
-      .recordImpressions({
-        batchId,
-        eventIds,
-      })
-      .subscribe({
-        next: () => {
-          if (this.batchId() !== batchId) {
-            return;
-          }
-
-          for (const eventId of eventIds) {
-            this.recordedImpressionIds.add(eventId);
-          }
-        },
-
-        error: (error) => {
-          console.error('Failed to record recommendation impressions', error);
-
-          if (this.batchId() !== batchId) {
-            return;
-          }
-
-          if (attempt < 1) {
-            this.impressionRetryTimer = setTimeout(() => {
-              this.recordImpressions(batchId, eventIds, attempt + 1);
-            }, 1000);
-
-            return;
-          }
-
-          this.setupImpressionObserver();
-        },
-      });
-  }
-
-  private resetImpressionTracking(): void {
-    this.recordedImpressionIds.clear();
-    this.pendingImpressionIds.clear();
-
-    this.clearImpressionTimers();
-  }
-
-  private clearImpressionTimers(): void {
-    if (this.impressionTimer) {
-      clearTimeout(this.impressionTimer);
-      this.impressionTimer = undefined;
-    }
-
-    if (this.impressionRetryTimer) {
-      clearTimeout(this.impressionRetryTimer);
-      this.impressionRetryTimer = undefined;
-    }
-  }
-
-  private disconnectImpressionObserver(): void {
-    this.impressionObserver?.disconnect();
-    this.impressionObserver = undefined;
   }
 }

@@ -24,6 +24,7 @@ export interface RecommendedEventsResponse {
 export interface GenerateRecommendationsRequest {
   pageSize?: number;
   mood?: RecommendationMood | null;
+  previousBatchId?: string | null;
 }
 
 export interface RecordRecommendationImpressionsRequest {
