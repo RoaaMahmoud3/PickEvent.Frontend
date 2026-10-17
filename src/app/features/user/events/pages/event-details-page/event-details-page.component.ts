@@ -610,6 +610,12 @@ export class EventDetailsPageComponent implements OnInit {
       next: (response) => {
         this.event.set(response);
         this.favoritesService.setFavoriteState(response.id, response.isFavorite);
+
+        this.eventsService.trackView(response.id).subscribe({
+          error: (error) => {
+            console.error('Event view tracking error:', error);
+          },
+        });
       },
 
       error: (error) => {

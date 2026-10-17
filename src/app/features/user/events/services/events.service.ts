@@ -1,15 +1,17 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+
 import { PaginatedResult } from '../../../../shared/models/paginated-result.model';
+import { EventQueryParams } from '../../../../shared/models/event-query-params.model';
 import { environment } from '../../../../../environments/environment';
+
 import {
   EventBookingConfigurationResponse,
   EventResponse,
   EventSessionResponse,
   EventTicketPackageResponse,
 } from '../models/event.model';
-import { EventQueryParams } from '../../../../shared/models/event-query-params.model';
 
 @Injectable({
   providedIn: 'root',
@@ -33,6 +35,10 @@ export class EventsService {
 
   getEventById(id: number): Observable<EventResponse> {
     return this.http.get<EventResponse>(`${environment.apiBaseUrl}/events/${id}`);
+  }
+
+  trackView(eventId: number): Observable<void> {
+    return this.http.post<void>(`${environment.apiBaseUrl}/events/${eventId}/view`, {});
   }
 
   getEventSessions(eventId: number): Observable<EventSessionResponse[]> {
