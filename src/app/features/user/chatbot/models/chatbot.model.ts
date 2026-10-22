@@ -28,6 +28,7 @@ export interface ChatResponse {
   booking: BookingSummaryResponse | null;
   bookings: PaginatedResult<BookingListItemResponse> | null;
   bookingDetails: BookingDetailsResponse | null;
+  recommendationBatchId: string | null;
   searchContext: SearchContext | null;
 }
 

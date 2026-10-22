@@ -46,7 +46,10 @@ export class RegisterComponent {
     {
       fullName: new FormControl('', {
         nonNullable: true,
-        validators: [Validators.required, Validators.maxLength(150)],
+        validators: [
+          Validators.required,
+          Validators.maxLength(150),
+          Validators.pattern(/^\s*\S+(?:\s+\S+)+\s*$/),],
       }),
       email: new FormControl('', {
         nonNullable: true,
@@ -77,15 +80,12 @@ export class RegisterComponent {
     this.isSubmitting.set(true);
 
     const { fullName, email, phoneNumber, password } = this.registerForm.getRawValue();
-    const payload = { fullName, email, phoneNumber, password };
+    const payload = { fullName: fullName.trim(), email, phoneNumber, password };
 
     this.authService.register(payload).subscribe({
       next: () => {
         this.isSubmitting.set(false);
-        this.feedback.success(
-          'Your account was created successfully.',
-          'Registration successful',
-        );
+        this.feedback.success('Your account was created successfully.', 'Registration successful');
 
         this.router.navigate(['/login']);
       },
@@ -95,10 +95,7 @@ export class RegisterComponent {
         console.error('Register failed:', error);
         const errorDetail = error?.error?.detail;
 
-        this.feedback.error(
-          errorDetail ?? 'Could not create your account.',
-          'Registration failed',
-        );
+        this.feedback.error(errorDetail ?? 'Could not create your account.', 'Registration failed');
       },
     });
   }

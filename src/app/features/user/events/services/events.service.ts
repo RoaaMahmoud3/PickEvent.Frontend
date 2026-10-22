@@ -59,11 +59,4 @@ export class EventsService {
     );
   }
 
-  getRecommendedEvents(pageSize: number = 10): Observable<EventResponse[]> {
-    const params = new HttpParams().set('pageSize', pageSize);
-
-    return this.http.get<EventResponse[]>(`${environment.apiBaseUrl}/events/recommended`, {
-      params,
-    });
-  }
 }

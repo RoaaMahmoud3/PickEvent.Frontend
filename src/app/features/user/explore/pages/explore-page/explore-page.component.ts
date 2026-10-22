@@ -15,10 +15,13 @@ import { FavoritesService } from '../../../favorites/services/favorites.service'
 import { getImageUrl, handleImageError } from '../../../../../shared/helpers/image-url.helper';
 import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
 
+import { RecommendationsService } from '../../../recommendations/services/recommendations.service';
+import { RecommendationImpressionDirective } from '../../../recommendations/directives/recommendation-impression.directive';
+
 @Component({
   selector: 'app-explore-page',
   standalone: true,
-  imports: [RouterLink, EventCardComponent, LucideChevronRight],
+  imports: [RouterLink, EventCardComponent, LucideChevronRight, RecommendationImpressionDirective],
   templateUrl: './explore-page.component.html',
   styleUrl: './explore-page.component.css',
 })
@@ -27,6 +30,7 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
   private readonly categoriesService = inject(CategoriesService);
   private readonly favoritesService = inject(FavoritesService);
   private readonly feedback = inject(UiFeedbackService);
+  private readonly recommendationsService = inject(RecommendationsService);
 
   private heroInterval?: ReturnType<typeof setInterval>;
   private recommendedInterval?: ReturnType<typeof setInterval>;
@@ -34,6 +38,7 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
 
   readonly heroEvents = signal<EventResponse[]>([]);
   readonly recommendedEvents = signal<EventResponse[]>([]);
+  readonly recommendationBatchId = signal<string | null>(null);
   readonly exploreEvents = signal<EventResponse[]>([]);
   readonly categories = signal<CategoryResponse[]>([]);
 
@@ -122,17 +127,24 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
   }
 
   private loadRecommendedEvents(): void {
-    this.eventsService.getRecommendedEvents(5).subscribe({
-      next: (response) => {
-        this.recommendedEvents.set(response);
-        this.activeRecommendedPage.set(0);
+    this.recommendationsService
+      .generateRecommendations({ pageSize: 5,})
+      .subscribe({
+        next: (response) => {
+          this.recommendationBatchId.set(response.batchId);
+          this.recommendedEvents.set(response.events);
+          this.activeRecommendedPage.set(0);
 
-        this.startRecommendedAutoSlide();
-      },
-      error: (error) => {
-        console.error('Failed to load recommended events', error);
-      },
-    });
+          this.startRecommendedAutoSlide();
+        },
+
+        error: (error) => {
+          console.error('Failed to load recommended events', error);
+
+          this.recommendationBatchId.set(null);
+          this.recommendedEvents.set([]);
+        },
+      });
   }
 
   private loadExploreEvents(): void {

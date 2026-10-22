@@ -5,11 +5,12 @@ import { RouterLink } from '@angular/router';
 import { ChatResponse, SuggestedAction } from '../../models/chatbot.model';
 
 import { getImageUrl, handleImageError } from '../../../../../shared/helpers/image-url.helper';
+import { RecommendationImpressionDirective } from '../../../recommendations/directives/recommendation-impression.directive';
 
 @Component({
   selector: 'app-chatbot-message',
   standalone: true,
-  imports: [NgClass, DatePipe, RouterLink],
+  imports: [NgClass, DatePipe, RouterLink, RecommendationImpressionDirective],
   templateUrl: './chatbot-message.component.html',
   styleUrl: './chatbot-message.component.css',
 })

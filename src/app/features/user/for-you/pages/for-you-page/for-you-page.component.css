@@ -1,3 +1,332 @@
+:host {
+  display: block;
+}
+
+.for-you-page {
+  background:
+    radial-gradient(circle at 8% 8%, rgba(240, 122, 36, 0.09), transparent 28%),
+    radial-gradient(circle at 92% 32%, rgba(185, 52, 69, 0.07), transparent 26%),
+    #f8f3ed;
+}
+
+/* =========================================================
+   PAGE BACKGROUND
+   ========================================================= */
+
+.page-glow {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 9999px;
+  filter: blur(20px);
+}
+
+.page-glow-one {
+  top: 160px;
+  left: -180px;
+
+  width: 360px;
+  height: 360px;
+
+  background: rgba(240, 122, 36, 0.08);
+}
+
+.page-glow-two {
+  top: 760px;
+  right: -220px;
+
+  width: 420px;
+  height: 420px;
+
+  background: rgba(185, 52, 69, 0.06);
+}
+
+/* =========================================================
+   HERO
+   ========================================================= */
+
+.hero-panel {
+  background:
+    radial-gradient(
+      circle at 88% 15%,
+      rgba(240, 122, 36, 0.32),
+      transparent 33%
+    ),
+    radial-gradient(
+      circle at 78% 85%,
+      rgba(185, 52, 69, 0.35),
+      transparent 32%
+    ),
+    linear-gradient(
+      135deg,
+      #17233c 0%,
+      #1e2d4a 48%,
+      #17233c 100%
+    );
+
+  box-shadow:
+    0 30px 80px rgba(23, 35, 60, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.hero-panel::before {
+  position: absolute;
+  content: '';
+
+  top: -120px;
+  right: -80px;
+
+  width: 360px;
+  height: 360px;
+
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 9999px;
+}
+
+.hero-panel::after {
+  position: absolute;
+  content: '';
+
+  bottom: -170px;
+  right: 18%;
+
+  width: 330px;
+  height: 330px;
+
+  border: 45px solid rgba(240, 122, 36, 0.07);
+  border-radius: 9999px;
+}
+
+.hero-noise {
+  position: absolute;
+  inset: 0;
+
+  pointer-events: none;
+
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.05) 0.7px, transparent 0.7px);
+
+  background-size: 20px 20px;
+  opacity: 0.22;
+}
+
+.hero-highlight {
+  position: relative;
+  display: inline-block;
+
+  color: #ffb275;
+}
+
+.hero-highlight::after {
+  position: absolute;
+  content: '';
+
+  left: 3%;
+  right: 2%;
+  bottom: 4px;
+
+  height: 7px;
+
+  border-radius: 9999px;
+
+  background: rgba(240, 122, 36, 0.25);
+
+  transform: rotate(-1.5deg);
+}
+
+.hero-refresh-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+
+  padding: 13px 19px;
+
+  cursor: pointer;
+
+  border: 0;
+  border-radius: 16px;
+
+  background: linear-gradient(135deg, #f07a24, #d95b27);
+
+  color: white;
+
+  font-size: 14px;
+  font-weight: 900;
+
+  box-shadow: 0 12px 30px rgba(240, 122, 36, 0.26);
+
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    opacity 180ms ease;
+}
+
+.hero-refresh-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+
+  box-shadow: 0 16px 36px rgba(240, 122, 36, 0.34);
+}
+
+.hero-refresh-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+
+/* =========================================================
+   HERO VISUAL
+   ========================================================= */
+
+.hero-orbit {
+  position: absolute;
+
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 9999px;
+}
+
+.hero-orbit-large {
+  top: 50%;
+  left: 50%;
+
+  width: 360px;
+  height: 360px;
+
+  transform: translate(-50%, -50%);
+}
+
+.hero-orbit-small {
+  top: 50%;
+  left: 50%;
+
+  width: 245px;
+  height: 245px;
+
+  transform: translate(-50%, -50%);
+}
+
+.smart-card {
+  position: absolute;
+
+  border: 1px solid rgba(255, 255, 255, 0.55);
+
+  background: rgba(255, 255, 255, 0.94);
+
+  box-shadow:
+    0 22px 55px rgba(3, 11, 26, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+
+  backdrop-filter: blur(18px);
+}
+
+.smart-card-main {
+  top: 50%;
+  left: 50%;
+
+  z-index: 4;
+
+  width: min(330px, 78%);
+  padding: 23px;
+
+  border-radius: 27px;
+
+  transform: translate(-50%, -50%) rotate(-1deg);
+
+  animation: smart-card-float 5.8s ease-in-out infinite;
+}
+
+.smart-card-floating {
+  z-index: 6;
+
+  display: flex;
+  align-items: center;
+  gap: 11px;
+
+  padding: 12px 14px;
+
+  border-radius: 18px;
+}
+
+.smart-card-top {
+  top: 18%;
+  right: 3%;
+
+  animation: floating-chip-one 5s ease-in-out infinite;
+}
+
+.smart-card-bottom {
+  bottom: 14%;
+  left: 2%;
+
+  animation: floating-chip-two 5.7s ease-in-out infinite;
+}
+
+.smart-signal {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  padding: 11px;
+
+  border: 1px solid #f0e9e2;
+  border-radius: 16px;
+
+  background: #fff;
+}
+
+.signal-icon {
+  display: flex;
+  flex: 0 0 auto;
+
+  width: 37px;
+  height: 37px;
+
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 13px;
+}
+
+@keyframes smart-card-float {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) rotate(-1deg);
+  }
+
+  50% {
+    transform: translate(-50%, calc(-50% - 8px)) rotate(1deg);
+  }
+}
+
+@keyframes floating-chip-one {
+  0%,
+  100% {
+    transform: translateY(0) rotate(2deg);
+  }
+
+  50% {
+    transform: translateY(-8px) rotate(-1deg);
+  }
+}
+
+@keyframes floating-chip-two {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+
+  50% {
+    transform: translateY(7px) rotate(1deg);
+  }
+}
+
+/* =========================================================
+   MOODS
+   ========================================================= */
+
+.mood-panel {
+  box-shadow:
+    0 14px 40px rgba(23, 35, 60, 0.055),
+    inset 0 1px 0 white;
+}
+
 .mood-scroll {
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
@@ -7,30 +336,395 @@
   display: none;
 }
 
-.reason-popover {
-  visibility: hidden;
-  opacity: 0;
-  transform: translateY(-4px);
-  pointer-events: none;
+.mood-chip {
+  position: relative;
+
+  display: inline-flex;
+  flex: 0 0 auto;
+
+  align-items: center;
+  gap: 9px;
+
+  min-height: 49px;
+
+  padding: 7px 15px 7px 8px;
+
+  cursor: pointer;
+
+  border: 1px solid #ebdfd5;
+  border-radius: 9999px;
+
+  background: #fff;
+
+  color: #64748b;
+
+  font-size: 12px;
+  font-weight: 800;
+
+  box-shadow: 0 4px 12px rgba(23, 35, 60, 0.035);
 
   transition:
-    opacity 160ms ease,
+    transform 180ms ease,
+    border-color 180ms ease,
+    background 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.mood-chip:hover:not(:disabled) {
+  transform: translateY(-2px);
+
+  border-color: rgba(240, 122, 36, 0.3);
+
+  box-shadow: 0 8px 18px rgba(23, 35, 60, 0.07);
+}
+
+.mood-chip:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.mood-chip-active {
+  border-color: transparent;
+
+  background: linear-gradient(135deg, #17233c, #263958);
+
+  color: white;
+
+  box-shadow: 0 9px 22px rgba(23, 35, 60, 0.17);
+}
+
+.mood-chip-icon {
+  display: flex;
+
+  width: 35px;
+  height: 35px;
+
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 9999px;
+
+  background: #fff4e8;
+
+  color: #f07a24;
+
+  transition:
+    background 180ms ease,
+    color 180ms ease;
+}
+
+.mood-chip-icon-active {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffb275;
+}
+
+.mood-active-dot {
+  position: absolute;
+
+  right: 9px;
+  top: 7px;
+
+  width: 5px;
+  height: 5px;
+
+  border-radius: 9999px;
+
+  background: #f07a24;
+
+  box-shadow: 0 0 0 3px rgba(240, 122, 36, 0.15);
+}
+
+/* =========================================================
+   STATES
+   ========================================================= */
+
+.loading-card {
+  overflow: hidden;
+
+  border: 1px solid rgba(232, 220, 209, 0.7);
+  border-radius: 28px;
+
+  background: rgba(255, 255, 255, 0.82);
+
+  box-shadow: 0 12px 30px rgba(23, 35, 60, 0.05);
+}
+
+.state-card {
+  padding: 58px 24px;
+
+  text-align: center;
+
+  border: 1px solid rgba(232, 220, 209, 0.8);
+  border-radius: 30px;
+
+  background: rgba(255, 255, 255, 0.82);
+
+  box-shadow: 0 16px 40px rgba(23, 35, 60, 0.055);
+
+  backdrop-filter: blur(18px);
+}
+
+.refresh-status {
+  padding: 12px 15px;
+
+  border: 1px solid #efe2d7;
+  border-radius: 18px;
+
+  background: rgba(255, 255, 255, 0.75);
+
+  box-shadow: 0 8px 20px rgba(23, 35, 60, 0.035);
+
+  backdrop-filter: blur(14px);
+}
+
+.results-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  width: fit-content;
+
+  padding: 10px 14px;
+
+  border: 1px solid #eadfd4;
+  border-radius: 9999px;
+
+  background: rgba(255, 255, 255, 0.72);
+
+  color: #64748b;
+
+  font-size: 12px;
+  font-weight: 800;
+
+  box-shadow: 0 5px 16px rgba(23, 35, 60, 0.035);
+}
+
+/* =========================================================
+   RECOMMENDATION CARD
+   ========================================================= */
+
+.recommendation-enter {
+  opacity: 0;
+
+  animation: recommendation-enter 520ms ease forwards;
+}
+
+@keyframes recommendation-enter {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.event-card-wrapper {
+  position: relative;
+
+  z-index: 2;
+
+  border-radius: 24px;
+
+  transition:
+    transform 220ms ease,
+    filter 220ms ease;
+}
+
+.group\/card:hover .event-card-wrapper {
+  transform: translateY(-5px);
+
+  filter: drop-shadow(0 16px 20px rgba(23, 35, 60, 0.09));
+}
+
+.card-accent {
+  position: absolute;
+
+  z-index: 0;
+
+  left: 20px;
+  right: 20px;
+  bottom: -7px;
+
+  height: 30px;
+
+  border-radius: 9999px;
+
+  background: linear-gradient(
+    90deg,
+    rgba(240, 122, 36, 0.16),
+    rgba(185, 52, 69, 0.14)
+  );
+
+  filter: blur(14px);
+
+  opacity: 0;
+
+  transition: opacity 220ms ease;
+}
+
+.group\/card:hover .card-accent {
+  opacity: 1;
+}
+
+/* =========================================================
+   WHY THIS
+   ========================================================= */
+
+.why-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  padding: 7px 10px;
+
+  cursor: pointer;
+
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: 9999px;
+
+  background: rgba(255, 255, 255, 0.94);
+
+  color: #17233c;
+
+  font-size: 10px;
+  font-weight: 900;
+
+  box-shadow: 0 7px 20px rgba(23, 35, 60, 0.12);
+
+  backdrop-filter: blur(13px);
+
+  transition:
     transform 160ms ease,
-    visibility 160ms ease;
+    background 160ms ease,
+    color 160ms ease;
+}
+
+.why-button:hover {
+  transform: translateY(-1px);
+
+  background: #17233c;
+  color: white;
+}
+
+.reason-popover {
+  visibility: hidden;
+
+  padding: 14px;
+
+  opacity: 0;
+
+  transform: translateY(-5px) scale(0.985);
+
+  pointer-events: none;
+
+  border: 1px solid #ede2d8;
+  border-radius: 19px;
+
+  background: rgba(255, 255, 255, 0.98);
+
+  box-shadow: 0 18px 45px rgba(23, 35, 60, 0.15);
+
+  backdrop-filter: blur(18px);
+
+  transition:
+    opacity 150ms ease,
+    transform 150ms ease,
+    visibility 150ms ease;
 }
 
 .reason-popover-open {
   visibility: visible;
+
   opacity: 1;
-  transform: translateY(0);
+
+  transform: translateY(0) scale(1);
+
   pointer-events: auto;
+}
+
+.reason-text {
+  position: relative;
+
+  padding-left: 11px;
+
+  color: #64748b;
+
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.reason-text::before {
+  position: absolute;
+  content: '';
+
+  left: 0;
+  top: 7px;
+
+  width: 4px;
+  height: 4px;
+
+  border-radius: 9999px;
+
+  background: #f07a24;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .group\/reason:hover .reason-popover {
     visibility: visible;
+
     opacity: 1;
-    transform: translateY(0);
+
+    transform: translateY(0) scale(1);
+
     pointer-events: auto;
+  }
+}
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
+@media (max-width: 640px) {
+  .hero-panel {
+    border-radius: 28px;
+  }
+
+  .mood-panel {
+    border-radius: 25px;
+  }
+
+  .state-card {
+    padding-block: 44px;
+  }
+
+  .reason-popover {
+    width: min(270px, calc(100vw - 56px));
+  }
+}
+
+/* =========================================================
+   REDUCED MOTION
+   ========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .smart-card-main,
+  .smart-card-top,
+  .smart-card-bottom,
+  .recommendation-enter {
+    animation: none;
+  }
+
+  .recommendation-enter {
+    opacity: 1;
+  }
+
+  .event-card-wrapper,
+  .mood-chip,
+  .hero-refresh-button {
+    transition: none;
   }
 }

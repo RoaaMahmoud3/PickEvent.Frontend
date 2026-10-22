@@ -71,11 +71,11 @@ export class ChatbotPageComponent {
   sendMessage(): void {
     const message = this.messageText.trim();
 
-  if (!message || this.isSending()) {
-    return;
-  }
+    if (!message || this.isSending()) {
+      return;
+    }
 
-  this.isSending.set(true);
+    this.isSending.set(true);
 
     const previousBasketQuantity = this.basketService.basket()?.totalQuantity ?? 0;
 
@@ -124,9 +124,22 @@ export class ChatbotPageComponent {
         },
         error: (error) => {
           this.isSending.set(false);
+
           console.error('Failed to send chat message', error);
 
-          this.feedback.error('Something went wrong. Please try again.', 'Assistant');
+          const errorMessage =
+            error?.error?.detail ||
+            'I could not complete that request right now. Please try again.';
+
+          this.messages.update((messages) => [
+            ...messages,
+            {
+              role: 'assistant',
+              content: errorMessage,
+            },
+          ]);
+
+          this.scrollToBottom();
         },
       });
   }

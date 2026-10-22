@@ -22,6 +22,9 @@
         <div class="mt-3 flex max-w-full gap-3 overflow-x-auto pb-2">
           @for (event of events; track event.id) {
             <article
+              appRecommendationImpression
+              [recommendationBatchId]="response()?.recommendationBatchId ?? null"
+              [recommendationEventId]="event.id"
               class="w-56 shrink-0 overflow-hidden rounded-2xl border border-[#F0D7C1] bg-white shadow-sm sm:w-64"
             >
               <img
