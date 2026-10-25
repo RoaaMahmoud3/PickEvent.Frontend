@@ -1,3 +1,4 @@
+
 import {
   Component,
   computed,
@@ -6,7 +7,10 @@ import {
   signal,
 } from '@angular/core';
 
+import { RouterLink } from '@angular/router';
+
 import {
+  LucideChevronDown,
   LucideCoffee,
   LucideHeart,
   LucideLaugh,
@@ -15,6 +19,7 @@ import {
   LucideRocket,
   LucideSparkles,
   LucideUsers,
+  LucideX,
   LucideZap,
 } from '@lucide/angular';
 
@@ -22,27 +27,36 @@ import { UiFeedbackService } from '../../../../../core/services/ui-feedback.serv
 
 import { EventCardComponent } from '../../../events/components/event-card/event-card.component';
 import { EventResponse } from '../../../events/models/event.model';
-
 import { FavoritesService } from '../../../favorites/services/favorites.service';
 
 import { RecommendationImpressionDirective } from '../../../recommendations/directives/recommendation-impression.directive';
+
 import {
   RecommendationExplanationResponse,
   RecommendationMood,
 } from '../../../recommendations/models/recommendation.model';
+
 import { RecommendationsService } from '../../../recommendations/services/recommendations.service';
+
+import {
+  getImageUrl,
+  handleImageError,
+} from '../../../../../shared/helpers/image-url.helper';
 
 interface MoodOption {
   label: string;
   value: RecommendationMood | null;
+  tone: string;
 }
 
 @Component({
   selector: 'app-for-you-page',
   standalone: true,
   imports: [
+    RouterLink,
     EventCardComponent,
     RecommendationImpressionDirective,
+    LucideChevronDown,
     LucideCoffee,
     LucideHeart,
     LucideLaugh,
@@ -51,6 +65,7 @@ interface MoodOption {
     LucideRocket,
     LucideSparkles,
     LucideUsers,
+    LucideX,
     LucideZap,
   ],
   templateUrl: './for-you-page.component.html',
@@ -63,38 +78,47 @@ export class ForYouPageComponent implements OnInit {
 
   private readonly updatingFavoriteIds = new Set<number>();
 
-  events = signal<EventResponse[]>([]);
-  explanations = signal<RecommendationExplanationResponse[]>([]);
+  readonly getImageUrl = getImageUrl;
+  readonly handleImageError = handleImageError;
 
-  batchId = signal<string | null>(null);
-  selectedMood = signal<RecommendationMood | null>(null);
-  openedReasonEventId = signal<number | null>(null);
+  readonly events = signal<EventResponse[]>([]);
+  readonly explanations = signal<RecommendationExplanationResponse[]>([]);
+  readonly batchId = signal<string | null>(null);
+  readonly selectedMood = signal<RecommendationMood | null>(null);
+  readonly openedReasonEventId = signal<number | null>(null);
 
-  isLoading = signal(false);
-  errorMessage = signal<string | null>(null);
+  readonly isMoodMenuOpen = signal(false);
+  readonly isLoading = signal(false);
+  readonly errorMessage = signal<string | null>(null);
 
-  pageSize = 12;
+  readonly pageSize = 12;
 
-  moodOptions: MoodOption[] = [
-    { label: 'For You', value: null },
-    { label: 'Laugh & Chill', value: 'LaughAndChill' },
-    { label: 'Live Energy', value: 'LiveEnergy' },
-    { label: 'Creative', value: 'CreativeMood' },
-    { label: 'Adventure', value: 'AdventureMode' },
-    { label: 'Calm & Cozy', value: 'CalmAndCozy' },
-    { label: 'Family Time', value: 'FamilyTime' },
-    { label: 'Date Night', value: 'DateNight' },
-    { label: 'Surprise Me', value: 'SurpriseMe' },
+  readonly moodOptions: MoodOption[] = [
+    { label: 'For You', value: null, tone: 'orange' },
+    { label: 'Laugh & Chill', value: 'LaughAndChill', tone: 'yellow' },
+    { label: 'Live Energy', value: 'LiveEnergy', tone: 'red' },
+    { label: 'Creative', value: 'CreativeMood', tone: 'purple' },
+    { label: 'Adventure', value: 'AdventureMode', tone: 'green' },
+    { label: 'Calm & Cozy', value: 'CalmAndCozy', tone: 'sage' },
+    { label: 'Family Time', value: 'FamilyTime', tone: 'blue' },
+    { label: 'Date Night', value: 'DateNight', tone: 'rose' },
+    { label: 'Surprise Me', value: 'SurpriseMe', tone: 'peach' },
   ];
 
-  explanationsByEventId = computed(() => {
-    return new Map<number, string[]>(
+  readonly selectedMoodOption = computed(() =>
+    this.moodOptions.find(
+      (option) => option.value === this.selectedMood()
+    ) ?? this.moodOptions[0]
+  );
+
+  readonly explanationsByEventId = computed(() =>
+    new Map<number, string[]>(
       this.explanations().map((explanation) => [
         explanation.eventId,
         explanation.reasons,
-      ]),
-    );
-  });
+      ])
+    )
+  );
 
   ngOnInit(): void {
     this.loadRecommendations();
@@ -112,6 +136,28 @@ export class ForYouPageComponent implements OnInit {
     this.requestRecommendations(mood, null);
   }
 
+  toggleMoodMenu(): void {
+    if (this.isLoading()) {
+      return;
+    }
+
+    this.isMoodMenuOpen.update((open) => !open);
+  }
+
+  closeMoodMenu(): void {
+    this.isMoodMenuOpen.set(false);
+  }
+
+  selectMoodFromMenu(mood: RecommendationMood | null): void {
+    this.closeMoodMenu();
+    this.selectMood(mood);
+  }
+
+  clearMood(): void {
+    this.closeMoodMenu();
+    this.selectMood(null);
+  }
+
   refreshRecommendations(): void {
     if (this.isLoading()) {
       return;
@@ -119,7 +165,7 @@ export class ForYouPageComponent implements OnInit {
 
     this.requestRecommendations(
       this.selectedMood(),
-      this.batchId(),
+      this.batchId()
     );
   }
 
@@ -129,7 +175,7 @@ export class ForYouPageComponent implements OnInit {
 
   toggleRecommendationReason(eventId: number): void {
     this.openedReasonEventId.update((currentId) =>
-      currentId === eventId ? null : eventId,
+      currentId === eventId ? null : eventId
     );
   }
 
@@ -156,8 +202,8 @@ export class ForYouPageComponent implements OnInit {
           items.map((item) =>
             item.id === event.id
               ? { ...item, isFavorite: !wasFavorite }
-              : item,
-          ),
+              : item
+          )
         );
 
         this.updatingFavoriteIds.delete(event.id);
@@ -165,12 +211,12 @@ export class ForYouPageComponent implements OnInit {
         if (wasFavorite) {
           this.feedback.remove(
             'Event removed from your favorites',
-            'Favorites',
+            'Favorites'
           );
         } else {
           this.feedback.success(
             'Event added to your favorites',
-            'Favorites',
+            'Favorites'
           );
         }
       },
@@ -182,7 +228,7 @@ export class ForYouPageComponent implements OnInit {
 
         this.feedback.error(
           'Could not update your favorites. Please try again.',
-          'Favorites',
+          'Favorites'
         );
       },
     });
@@ -190,7 +236,7 @@ export class ForYouPageComponent implements OnInit {
 
   private requestRecommendations(
     mood: RecommendationMood | null,
-    previousBatchId: string | null,
+    previousBatchId: string | null
   ): void {
     if (this.isLoading()) {
       return;
@@ -216,17 +262,19 @@ export class ForYouPageComponent implements OnInit {
           this.batchId.set(response.batchId);
           this.events.set(response.events);
           this.explanations.set(response.explanations);
-
           this.isLoading.set(false);
         },
 
         error: (error) => {
-          console.error('Failed to load recommendations', error);
+          console.error(
+            'Failed to load recommendations',
+            error
+          );
 
           if (hasExistingFeed) {
             this.feedback.error(
               'Could not update your recommendations. Please try again.',
-              'For You',
+              'For You'
             );
           } else {
             this.batchId.set(null);
@@ -234,7 +282,7 @@ export class ForYouPageComponent implements OnInit {
             this.explanations.set([]);
 
             this.errorMessage.set(
-              'Could not load your recommendations. Please try again.',
+              'Could not load your recommendations. Please try again.'
             );
           }
 

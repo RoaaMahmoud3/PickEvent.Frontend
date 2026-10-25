@@ -53,6 +53,8 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
 
   readonly explorePages = computed(() => this.chunkEvents(this.exploreEvents(), 3));
 
+  private readonly updatingFavoriteIds = new Set<number>();
+
   ngOnInit(): void {
     this.loadHeroEvents();
     this.loadRecommendedEvents();
@@ -82,15 +84,22 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
   }
 
   toggleFavorite(event: EventResponse): void {
+    if (this.updatingFavoriteIds.has(event.id)) {
+      return;
+    }
+
     const wasFavorite = event.isFavorite;
 
     const request = wasFavorite
       ? this.favoritesService.removeFavorite(event.id)
       : this.favoritesService.addFavorite(event.id);
 
+    this.updatingFavoriteIds.add(event.id);
+
     request.subscribe({
       next: () => {
         this.updateFavoriteState(event.id, !wasFavorite);
+        this.updatingFavoriteIds.delete(event.id);
 
         if (wasFavorite) {
           this.feedback.remove('Event removed from your favorites', 'Favorites');
@@ -98,8 +107,10 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
           this.feedback.success('Event added to your favorites', 'Favorites');
         }
       },
+
       error: (error) => {
         console.error('Failed to update favorite', error);
+        this.updatingFavoriteIds.delete(event.id);
 
         this.feedback.error('Could not update your favorites. Please try again.', 'Favorites');
       },
@@ -127,24 +138,22 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
   }
 
   private loadRecommendedEvents(): void {
-    this.recommendationsService
-      .generateRecommendations({ pageSize: 5,})
-      .subscribe({
-        next: (response) => {
-          this.recommendationBatchId.set(response.batchId);
-          this.recommendedEvents.set(response.events);
-          this.activeRecommendedPage.set(0);
+    this.recommendationsService.generateRecommendations({ pageSize: 5 }).subscribe({
+      next: (response) => {
+        this.recommendationBatchId.set(response.batchId);
+        this.recommendedEvents.set(response.events);
+        this.activeRecommendedPage.set(0);
 
-          this.startRecommendedAutoSlide();
-        },
+        this.startRecommendedAutoSlide();
+      },
 
-        error: (error) => {
-          console.error('Failed to load recommended events', error);
+      error: (error) => {
+        console.error('Failed to load recommended events', error);
 
-          this.recommendationBatchId.set(null);
-          this.recommendedEvents.set([]);
-        },
-      });
+        this.recommendationBatchId.set(null);
+        this.recommendedEvents.set([]);
+      },
+    });
   }
 
   private loadExploreEvents(): void {

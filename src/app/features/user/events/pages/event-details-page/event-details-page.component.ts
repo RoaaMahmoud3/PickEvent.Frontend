@@ -48,6 +48,8 @@ export class EventDetailsPageComponent implements OnInit {
   private readonly favoritesService = inject(FavoritesService);
   private readonly feedback = inject(UiFeedbackService);
 
+  private hasTrackedView = false;
+
   readonly getImageUrl = getImageUrl;
   readonly handleImageError = handleImageError;
 
@@ -611,11 +613,15 @@ export class EventDetailsPageComponent implements OnInit {
         this.event.set(response);
         this.favoritesService.setFavoriteState(response.id, response.isFavorite);
 
-        this.eventsService.trackView(response.id).subscribe({
-          error: (error) => {
-            console.error('Event view tracking error:', error);
-          },
-        });
+        if (!this.hasTrackedView) {
+          this.hasTrackedView = true;
+
+          this.eventsService.trackView(response.id).subscribe({
+            error: (error) => {
+              console.error('Event view tracking error:', error);
+            },
+          });
+        }
       },
 
       error: (error) => {

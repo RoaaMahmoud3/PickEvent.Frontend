@@ -1,496 +1,778 @@
-<section class="for-you-page relative min-h-screen overflow-hidden px-4 py-6 sm:px-7 lg:px-10">
-  <!-- Background decoration -->
+
+<section
+  class="for-you-page relative min-h-screen overflow-hidden px-4 py-6 sm:px-7 lg:px-10"
+>
+  <!-- Background -->
   <div class="page-glow page-glow-one"></div>
   <div class="page-glow page-glow-two"></div>
 
   <div class="relative z-10 mx-auto max-w-7xl">
-    <!-- ===================================================== -->
+
+    <!-- ========================================= -->
     <!-- HERO -->
-    <!-- ===================================================== -->
-    <section class="hero-panel relative overflow-hidden rounded-[36px]">
-      <div class="hero-noise"></div>
+    <!-- ========================================= -->
 
-      <div class="relative z-10 grid min-h-[470px] lg:grid-cols-[1.08fr_0.92fr]">
-        <!-- Hero content -->
-        <div class="flex flex-col justify-center px-6 py-10 sm:px-10 lg:px-14 lg:py-14">
-          <div
-            class="inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 backdrop-blur-xl"
+    <section
+      class="discovery-hero grid gap-7.5 overflow-hidden p-7.5 max-lg:grid-cols-1 max-sm:gap-4.75 max-sm:p-4.5"
+    >
+
+      <div
+        class="hero-copy flex flex-col justify-center px-4 py-4.5 max-lg:px-1.5 max-lg:pt-3 max-lg:pb-1 max-sm:px-1.25 max-sm:pt-3 max-sm:pb-1.5"
+      >
+
+        <div
+          class="hero-label inline-flex w-fit items-center gap-2.25 text-[10px] font-black tracking-[0.17em] uppercase"
+        >
+          <span
+            class="hero-label-icon flex size-8 items-center justify-center rounded-[11px] text-white"
           >
-            <span
-              class="flex h-7 w-7 items-center justify-center rounded-full bg-[#F07A24] text-white"
-            >
-              <svg lucideSparkles [size]="15"></svg>
-            </span>
+            <svg lucideSparkles [size]="15"></svg>
+          </span>
 
-            <span class="text-[11px] font-black uppercase tracking-[0.2em] text-white/80">
-              Personalized for you
-            </span>
-          </div>
-
-          <h1
-            class="mt-7 max-w-2xl text-4xl font-black leading-[1.02] tracking-[-0.04em] text-white sm:text-5xl lg:text-[64px]"
-          >
-            Your next favorite
-            <span class="hero-highlight">plan</span>
-            might be here.
-          </h1>
-
-          <p class="mt-6 max-w-xl text-sm leading-7 text-white/65 sm:text-base">
-            PickEvent learns from the events you explore, save and enjoy to create a feed that feels
-            more like you every time.
-          </p>
-
-          <div class="mt-8 flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              (click)="refreshRecommendations()"
-              [disabled]="isLoading()"
-              class="hero-refresh-button"
-            >
-              <svg lucideRefreshCw [size]="18" [class.animate-spin]="isLoading()"></svg>
-
-              @if (isLoading()) {
-                Updating your picks...
-              } @else {
-                Refresh my picks
-              }
-            </button>
-
-            @if (events().length > 0) {
-              <div
-                class="inline-flex items-center gap-2 rounded-2xl border border-white/10 bg-white/7 px-4 py-3 text-sm font-bold text-white/70 backdrop-blur-lg"
-              >
-                <span class="h-2 w-2 rounded-full bg-[#FFB77A]"></span>
-                {{ events().length }} personal picks
-              </div>
-            }
-          </div>
+          <span>Made for you</span>
         </div>
 
-        <!-- Hero visual -->
-        <div class="relative hidden min-h-[470px] lg:block">
-          <div class="hero-orbit hero-orbit-large"></div>
-          <div class="hero-orbit hero-orbit-small"></div>
+        <h1
+          class="mt-4.5 max-w-155 font-black tracking-[-0.045em]"
+        >
+          Your next plan
+          <span>starts here.</span>
+        </h1>
 
-          <!-- Main intelligence card -->
-          <div class="smart-card smart-card-main">
-            <div class="flex items-center justify-between">
-              <div>
-                <p class="text-[10px] font-black uppercase tracking-[0.18em] text-[#F07A24]">
-                  Your smart feed
-                </p>
+        <p
+          class="mt-4.75 max-w-130 text-[15px] leading-[1.8] max-sm:text-[13px] max-sm:leading-[1.65]"
+        >
+          A fresh mix of events picked around what
+          you enjoy and how you feel today.
+        </p>
 
-                <h3 class="mt-1 text-xl font-black text-[#17233C]">Built around you</h3>
-              </div>
+        <div
+          class="hero-actions mt-6.5 flex flex-wrap items-center gap-2.75 max-sm:mt-5"
+        >
 
-              <span
-                class="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#17233C] text-white shadow-lg"
-              >
-                <svg lucideSparkles [size]="21"></svg>
-              </span>
-            </div>
+          <button
+            type="button"
+            class="refresh-button inline-flex min-h-11 items-center justify-center gap-2 rounded-[14px] px-4.25 py-2.75 text-[13px] font-black text-white max-sm:min-h-10.5 max-sm:px-3.5 max-sm:py-2.5 max-sm:text-xs"
+            (click)="refreshRecommendations()"
+            [disabled]="isLoading()"
+          >
+            <svg
+              lucideRefreshCw
+              [size]="17"
+              [class.animate-spin]="isLoading()"
+            ></svg>
 
-            <div class="mt-6 space-y-3">
-              <div class="smart-signal">
-                <span class="signal-icon bg-[#FFF0E2] text-[#F07A24]">
-                  <svg lucideHeart [size]="17"></svg>
-                </span>
+            {{
+              isLoading()
+                ? 'Refreshing...'
+                : 'Refresh picks'
+            }}
+          </button>
 
-                <div>
-                  <p class="text-xs font-black text-[#17233C]">Your interests</p>
-                  <p class="mt-0.5 text-[11px] text-slate-400">Events you interact with</p>
-                </div>
-              </div>
-
-              <div class="smart-signal">
-                <span class="signal-icon bg-[#FBE5E8] text-[#B93445]">
-                  <svg lucideZap [size]="17"></svg>
-                </span>
-
-                <div>
-                  <p class="text-xs font-black text-[#17233C]">Your current mood</p>
-                  <p class="mt-0.5 text-[11px] text-slate-400">Adjust recommendations instantly</p>
-                </div>
-              </div>
-
-              <div class="smart-signal">
-                <span class="signal-icon bg-[#EEF2E6] text-[#647A44]">
-                  <svg lucideRefreshCw [size]="17"></svg>
-                </span>
-
-                <div>
-                  <p class="text-xs font-black text-[#17233C]">Fresh discovery</p>
-                  <p class="mt-0.5 text-[11px] text-slate-400">
-                    New possibilities on every refresh
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Floating badge 1 -->
-          <div class="smart-card smart-card-floating smart-card-top">
+          @if (events().length > 0) {
             <span
-              class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFF0E2] text-[#F07A24]"
+              class="pick-count inline-flex min-h-10.5 items-center rounded-full px-3.5 py-2.25 text-xs font-extrabold"
             >
-              <svg lucideSparkles [size]="17"></svg>
+              {{ events().length }} picks for you
             </span>
+          }
 
-            <div>
-              <p class="text-xs font-black text-[#17233C]">Smart ranking</p>
-              <p class="mt-0.5 text-[10px] font-semibold text-slate-400">Personal to you</p>
-            </div>
-          </div>
-
-          <!-- Floating badge 2 -->
-          <div class="smart-card smart-card-floating smart-card-bottom">
-            <span
-              class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FBE5E8] text-[#B93445]"
-            >
-              <svg lucideHeart [size]="17"></svg>
-            </span>
-
-            <div>
-              <p class="text-xs font-black text-[#17233C]">Learns as you go</p>
-              <p class="mt-0.5 text-[10px] font-semibold text-slate-400">Better over time</p>
-            </div>
-          </div>
         </div>
       </div>
-    </section>
 
-    <!-- ===================================================== -->
-    <!-- MOOD -->
-    <!-- ===================================================== -->
-    <section
-      class="mood-panel mt-8 rounded-[30px] border border-white/60 bg-white/80 p-5 shadow-sm backdrop-blur-xl sm:p-7 lg:p-8"
-    >
-      <div class="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <div class="flex items-center gap-2">
+      <!-- Featured Recommendation -->
+
+      @if (events().length > 0) {
+        <a
+          class="featured-pick relative block min-h-82.5 overflow-hidden max-lg:min-h-90 max-sm:min-h-62.5"
+          [routerLink]="['/events', events()[0].id]"
+        >
+          <img
+            class="absolute inset-0 h-full w-full object-cover object-center"
+            [src]="getImageUrl(events()[0].imageUrl)"
+            [alt]="events()[0].title"
+            (error)="handleImageError($event)"
+          />
+
+          <div
+            class="featured-overlay absolute inset-0 z-1"
+          ></div>
+
+          <span
+            class="featured-label absolute top-4 left-4 z-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.75 text-[10px] font-black"
+          >
+            <svg lucideSparkles [size]="13"></svg>
+            Top pick
+          </span>
+
+          <div
+            class="featured-content absolute right-5.25 bottom-5.25 left-5.25 z-2 text-white max-sm:right-4 max-sm:bottom-4 max-sm:left-4"
+          >
             <span
-              class="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FFF0E2] text-[#F07A24]"
+              class="text-[10px] font-black tracking-[0.12em] uppercase"
             >
-              <svg lucideSparkles [size]="15"></svg>
+              {{ events()[0].category.name }}
             </span>
 
-            <p class="text-xs font-black uppercase tracking-[0.17em] text-[#F07A24]">
-              Match your mood
+            <h3
+              class="mt-1.5 max-w-117.5 font-black leading-[1.08] tracking-tight"
+            >
+              {{ events()[0].title }}
+            </h3>
+
+            <p class="mt-1.75 text-xs font-semibold">
+              {{ events()[0].venue }}
             </p>
           </div>
+        </a>
+      }
 
-          <h2 class="mt-3 text-2xl font-black tracking-[-0.03em] text-[#17233C] sm:text-3xl">
-            What kind of day are you having?
+    </section>
+
+    <!-- ========================================= -->
+    <!-- MATCH YOUR MOOD -->
+    <!-- ========================================= -->
+
+    <section
+      class="mood-section relative mt-6.25 px-6.5 py-6 max-sm:mt-4.5 max-sm:px-4.5 max-sm:py-5 max-[380px]:px-3.5 max-[380px]:py-4.5"
+    >
+
+      <div
+        class="mood-heading flex items-end justify-between gap-5.5 max-lg:items-start max-sm:block"
+      >
+        <div>
+          <span
+            class="section-kicker text-[10px] font-black tracking-[0.17em] uppercase"
+          >
+            Match your mood
+          </span>
+
+          <h2
+            class="mt-1.25 text-[25px] font-black tracking-[-0.027em] max-sm:text-[22px] max-sm:leading-[1.2] max-[380px]:text-xl"
+          >
+            What are you in the mood for?
           </h2>
         </div>
 
-        <p class="max-w-lg text-sm leading-6 text-slate-400">
-          Pick a vibe and we'll reshape your recommendations while keeping them personal to you.
+        <p
+          class="max-w-85 text-right text-xs leading-[1.55] max-lg:text-left max-sm:mt-1.75 max-sm:max-w-none"
+        >
+          Change the vibe and we'll remix your picks.
         </p>
       </div>
 
-      <div class="relative mt-7">
-        <div
-          class="pointer-events-none absolute right-0 top-0 z-20 h-full w-12 bg-linear-to-l from-white/90 to-transparent sm:hidden"
-        ></div>
+      <!-- ===================================== -->
+      <!-- DESKTOP MOOD CHIPS -->
+      <!-- ===================================== -->
+
+      <div class="mood-desktop mt-4.75 max-sm:hidden">
 
         <div
-          class="mood-scroll flex gap-3 overflow-x-auto pb-3 pr-12 sm:flex-wrap sm:overflow-visible sm:pr-0"
+          class="mood-scroll flex flex-wrap items-center gap-2.25"
+          aria-label="Choose a mood"
         >
+
           @for (mood of moodOptions; track mood.label) {
+
             <button
               type="button"
-              (click)="selectMood(mood.value)"
-              [disabled]="isLoading()"
-              class="mood-chip group"
+              class="mood-chip inline-flex min-h-10.5 shrink-0 items-center gap-2 rounded-full py-1.25 pr-3.25 pl-1.25 text-[11px]"
+              [attr.data-tone]="mood.tone"
               [class.mood-chip-active]="selectedMood() === mood.value"
+              [attr.aria-pressed]="selectedMood() === mood.value"
+              [disabled]="isLoading()"
+              (click)="selectMood(mood.value)"
             >
+
               <span
-                class="mood-chip-icon"
-                [class.mood-chip-icon-active]="selectedMood() === mood.value"
+                class="mood-chip-icon flex size-7.75 shrink-0 items-center justify-center rounded-full"
               >
+
                 @switch (mood.value) {
+
                   @case ('LaughAndChill') {
-                    <svg lucideLaugh [size]="18"></svg>
+                    <svg lucideLaugh [size]="17"></svg>
                   }
 
                   @case ('LiveEnergy') {
-                    <svg lucideZap [size]="18"></svg>
+                    <svg lucideZap [size]="17"></svg>
                   }
 
                   @case ('CreativeMood') {
-                    <svg lucidePalette [size]="18"></svg>
+                    <svg lucidePalette [size]="17"></svg>
                   }
 
                   @case ('AdventureMode') {
-                    <svg lucideRocket [size]="18"></svg>
+                    <svg lucideRocket [size]="17"></svg>
                   }
 
                   @case ('CalmAndCozy') {
-                    <svg lucideCoffee [size]="18"></svg>
+                    <svg lucideCoffee [size]="17"></svg>
                   }
 
                   @case ('FamilyTime') {
-                    <svg lucideUsers [size]="18"></svg>
+                    <svg lucideUsers [size]="17"></svg>
                   }
 
                   @case ('DateNight') {
-                    <svg lucideHeart [size]="18"></svg>
+                    <svg lucideHeart [size]="17"></svg>
                   }
 
                   @default {
-                    <svg lucideSparkles [size]="18"></svg>
+                    <svg lucideSparkles [size]="17"></svg>
                   }
+
                 }
+
               </span>
 
-              <span class="whitespace-nowrap">
-                {{ mood.label }}
-              </span>
+              {{ mood.label }}
 
-              @if (selectedMood() === mood.value) {
-                <span class="mood-active-dot"></span>
-              }
             </button>
+
           }
+
+        </div>
+      </div>
+
+      <!-- ===================================== -->
+      <!-- MOBILE MOOD DROPDOWN -->
+      <!-- ===================================== -->
+
+      <div class="mood-mobile mt-4.5 hidden max-sm:block">
+
+        <div
+          class="mood-mobile-control flex w-full min-w-0 items-center rounded-2xl bg-white"
+          [attr.data-tone]="selectedMoodOption().tone"
+        >
+
+          <button
+            type="button"
+            class="mood-select-trigger flex min-h-15.5 min-w-0 flex-1 items-center gap-3 px-3.25 py-2.5 text-left max-[380px]:gap-2.25 max-[380px]:p-2.25"
+            [disabled]="isLoading()"
+            [attr.aria-expanded]="isMoodMenuOpen()"
+            aria-controls="mobile-mood-options"
+            (click)="toggleMoodMenu()"
+          >
+
+            <span
+              class="mood-select-icon flex size-9.5 shrink-0 items-center justify-center rounded-xl max-[380px]:size-8.5"
+            >
+              <svg lucideSparkles [size]="18"></svg>
+            </span>
+
+            <span
+              class="mood-select-copy flex min-w-0 flex-1 flex-col gap-0.75"
+            >
+
+              <span
+                class="mood-select-caption text-[10px] font-bold tracking-[0.02em]"
+              >
+                Choose a mood
+              </span>
+
+              <span
+                class="mood-select-value overflow-hidden text-ellipsis whitespace-nowrap text-sm font-black max-[380px]:text-[13px]"
+              >
+                {{ selectedMoodOption().label }}
+              </span>
+
+            </span>
+
+            <svg
+              lucideChevronDown
+              [size]="19"
+              class="mood-chevron shrink-0"
+              [class.mood-chevron-open]="isMoodMenuOpen()"
+            ></svg>
+
+          </button>
+
+          <!-- Clear Selected Mood -->
+
+          @if (selectedMood() !== null) {
+
+            <button
+              type="button"
+              class="mood-clear mr-2.5 flex size-9.25 shrink-0 items-center justify-center rounded-[11px] max-[380px]:mr-1.75 max-[380px]:size-8.25"
+              aria-label="Clear mood and return to For You"
+              title="Back to For You"
+              [disabled]="isLoading()"
+              (click)="clearMood()"
+            >
+              <svg lucideX [size]="17"></svg>
+            </button>
+
+          }
+
         </div>
 
-        <p class="mt-1 flex items-center gap-1 text-[11px] font-semibold text-slate-400 sm:hidden">
-          Swipe to see more moods
-          <span aria-hidden="true">→</span>
-        </p>
+        <!-- Dropdown Options -->
+
+        @if (isMoodMenuOpen()) {
+
+          <div
+            class="mood-mobile-options mt-2.25 grid w-full grid-cols-1 gap-1.25 rounded-[17px] bg-white p-1.75"
+            id="mobile-mood-options"
+            aria-label="Mood choices"
+          >
+
+            @for (mood of moodOptions; track mood.label) {
+
+              <button
+                type="button"
+                class="mood-mobile-option flex min-h-10.5 w-full items-center gap-3 rounded-[11px] px-3 py-2.5 text-left text-xs font-extrabold"
+                [attr.data-tone]="mood.tone"
+                [class.mood-mobile-option-active]="selectedMood() === mood.value"
+                [attr.aria-pressed]="selectedMood() === mood.value"
+                (click)="selectMoodFromMenu(mood.value)"
+              >
+
+                <span
+                  class="mood-option-dot size-3 shrink-0 rounded-full"
+                ></span>
+
+                <span>{{ mood.label }}</span>
+
+                @if (selectedMood() === mood.value) {
+                  <span
+                    class="mood-option-check ml-auto text-[15px] font-black"
+                  >
+                    ✓
+                  </span>
+                }
+
+              </button>
+
+            }
+
+          </div>
+
+        }
+
       </div>
+
     </section>
 
-    <!-- ===================================================== -->
+    <!-- ========================================= -->
     <!-- INITIAL LOADING -->
-    <!-- ===================================================== -->
+    <!-- ========================================= -->
+
     @if (isLoading() && events().length === 0) {
+
       <section class="mt-12">
-        <div class="mb-7 flex items-end justify-between gap-4">
-          <div>
-            <div class="h-3 w-28 animate-pulse rounded-full bg-[#E9DCD0]"></div>
-            <div class="mt-3 h-9 w-72 animate-pulse rounded-xl bg-[#E7DDD4]"></div>
-          </div>
+
+        <div class="mb-7">
+          <div
+            class="h-3 w-28 animate-pulse rounded-full bg-[#E9DCD0]"
+          ></div>
+
+          <div
+            class="mt-3 h-9 w-72 max-w-full animate-pulse rounded-xl bg-[#E7DDD4]"
+          ></div>
         </div>
 
-        <div class="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+        <div
+          class="grid gap-7 sm:grid-cols-2 lg:grid-cols-3"
+        >
+
           @for (item of [1, 2, 3, 4, 5, 6]; track item) {
-            <div class="loading-card">
-              <div class="h-64 animate-pulse bg-[#E9E1D9]"></div>
+
+            <div
+              class="loading-card overflow-hidden rounded-[26px]"
+            >
+
+              <div
+                class="h-64 animate-pulse bg-[#E9E1D9]"
+              ></div>
 
               <div class="space-y-4 p-5">
-                <div class="h-3 w-24 animate-pulse rounded bg-[#EEE7E0]"></div>
-                <div class="h-6 w-4/5 animate-pulse rounded bg-[#E6DDD5]"></div>
-                <div class="h-4 w-2/3 animate-pulse rounded bg-[#EEE7E0]"></div>
 
-                <div class="flex items-center justify-between pt-2">
-                  <div class="h-9 w-20 animate-pulse rounded-xl bg-[#EEE7E0]"></div>
-                  <div class="h-9 w-24 animate-pulse rounded-xl bg-[#EEE7E0]"></div>
+                <div
+                  class="h-3 w-24 animate-pulse rounded bg-[#EEE7E0]"
+                ></div>
+
+                <div
+                  class="h-6 w-4/5 animate-pulse rounded bg-[#E6DDD5]"
+                ></div>
+
+                <div
+                  class="h-4 w-2/3 animate-pulse rounded bg-[#EEE7E0]"
+                ></div>
+
+                <div
+                  class="flex items-center justify-between pt-2"
+                >
+
+                  <div
+                    class="h-9 w-20 animate-pulse rounded-xl bg-[#EEE7E0]"
+                  ></div>
+
+                  <div
+                    class="h-9 w-24 animate-pulse rounded-xl bg-[#EEE7E0]"
+                  ></div>
+
                 </div>
+
               </div>
             </div>
+
           }
+
         </div>
+
       </section>
     }
 
-    <!-- ===================================================== -->
-    <!-- ERROR -->
-    <!-- ===================================================== -->
+    <!-- ========================================= -->
+    <!-- ERROR STATE -->
+    <!-- ========================================= -->
+
     @if (!isLoading() && errorMessage()) {
-      <section class="state-card mt-10">
+
+      <section
+        class="state-card mt-10 rounded-[28px] px-6 py-13.5 text-center max-sm:rounded-[22px] max-sm:px-4.5 max-sm:py-9"
+      >
+
         <div
-          class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FBE5E8] text-2xl font-black text-[#B93445]"
+          class="mx-auto flex size-16 items-center justify-center rounded-2xl bg-[#FBE5E8] text-2xl font-black text-[#B93445]"
         >
           !
         </div>
 
-        <p class="mt-6 text-xs font-black uppercase tracking-[0.17em] text-[#B93445]">
+        <p
+          class="mt-6 text-xs font-black uppercase tracking-[0.17em] text-[#B93445]"
+        >
           Something went wrong
         </p>
 
-        <h3 class="mt-2 text-2xl font-black text-[#17233C]">We couldn't build your feed</h3>
+        <h3
+          class="mt-2 text-2xl font-black text-[#17233C]"
+        >
+          We couldn't build your feed
+        </h3>
 
-        <p class="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-400">
+        <p
+          class="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-400"
+        >
           {{ errorMessage() }}
         </p>
 
         <button
           type="button"
+          class="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-2xl bg-[#17233C] px-6 py-3 text-sm font-black text-white transition hover:bg-[#B93445]"
           (click)="loadRecommendations()"
-          class="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-2xl bg-[#17233C] px-6 py-3 text-sm font-black text-white transition hover:-translate-y-0.5 hover:bg-[#B93445]"
         >
           <svg lucideRefreshCw [size]="17"></svg>
           Try again
         </button>
+
       </section>
+
     }
 
-    <!-- ===================================================== -->
-    <!-- EMPTY -->
-    <!-- ===================================================== -->
-    @if (!isLoading() && !errorMessage() && events().length === 0) {
-      <section class="state-card mt-10">
+    <!-- ========================================= -->
+    <!-- EMPTY STATE -->
+    <!-- ========================================= -->
+
+    @if (
+      !isLoading() &&
+      !errorMessage() &&
+      events().length === 0
+    ) {
+
+      <section
+        class="state-card mt-10 rounded-[28px] px-6 py-13.5 text-center max-sm:rounded-[22px] max-sm:px-4.5 max-sm:py-9"
+      >
+
         <div
-          class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FFF0E2] text-[#F07A24]"
+          class="mx-auto flex size-16 items-center justify-center rounded-2xl bg-[#FFF0E2] text-[#F07A24]"
         >
           <svg lucideSparkles [size]="27"></svg>
         </div>
 
-        <p class="mt-6 text-xs font-black uppercase tracking-[0.17em] text-[#F07A24]">
+        <p
+          class="mt-6 text-xs font-black uppercase tracking-[0.17em] text-[#F07A24]"
+        >
           New possibilities coming
         </p>
 
-        <h3 class="mt-2 text-2xl font-black text-[#17233C]">
+        <h3
+          class="mt-2 text-2xl font-black text-[#17233C]"
+        >
           No recommendations available right now
         </h3>
 
-        <p class="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-400">
-          Try another mood or refresh your picks to discover something new.
+        <p
+          class="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-400"
+        >
+          Try another mood or refresh your picks
+          to discover something new.
         </p>
+
       </section>
+
     }
 
-    <!-- ===================================================== -->
-    <!-- RESULTS -->
-    <!-- ===================================================== -->
+    <!-- ========================================= -->
+    <!-- RECOMMENDATION RESULTS -->
+    <!-- ========================================= -->
+
     @if (!errorMessage() && events().length > 0) {
+
       <section class="mt-12">
-        <!-- Refreshing existing feed -->
+
+        <!-- Updating Existing Feed -->
+
         @if (isLoading()) {
-          <div class="refresh-status mb-6">
+
+          <div
+            class="refresh-status mb-6 rounded-2xl px-3.5 py-2.75"
+          >
+
             <div class="flex items-center gap-3">
+
               <span
-                class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFF0E2] text-[#F07A24]"
+                class="flex size-9 items-center justify-center rounded-xl bg-[#FFF0E2] text-[#F07A24]"
               >
-                <svg lucideRefreshCw [size]="17" class="animate-spin"></svg>
+                <svg
+                  lucideRefreshCw
+                  [size]="17"
+                  class="animate-spin"
+                ></svg>
               </span>
 
               <div>
-                <p class="text-xs font-black text-[#17233C]">Updating your recommendations</p>
+
+                <p class="text-xs font-black text-[#17233C]">
+                  Updating your recommendations
+                </p>
 
                 <p class="mt-0.5 text-[11px] text-slate-400">
-                  Finding another mix while keeping your current feed visible.
+                  Finding another mix while keeping
+                  your current feed visible.
                 </p>
+
               </div>
+
             </div>
           </div>
+
         }
 
-        <!-- Header -->
-        <div class="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <!-- Results Header -->
+
+        <div
+          class="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
+        >
+
           <div>
+
             <div class="flex items-center gap-2">
+
               <span
-                class="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FBE5E8] text-[#B93445]"
+                class="flex size-8 items-center justify-center rounded-xl bg-[#FBE5E8] text-[#B93445]"
               >
                 <svg lucideSparkles [size]="15"></svg>
               </span>
 
-              <p class="text-xs font-black uppercase tracking-[0.17em] text-[#B93445]">
+              <p
+                class="text-xs font-black uppercase tracking-[0.17em] text-[#B93445]"
+              >
                 Made for you
               </p>
+
             </div>
 
-            <h2 class="mt-3 text-3xl font-black tracking-[-0.035em] text-[#17233C] sm:text-4xl">
+            <h2
+              class="mt-3 text-3xl font-black tracking-[-0.035em] text-[#17233C] sm:text-4xl"
+            >
               Picks worth checking out
             </h2>
 
-            <p class="mt-2 max-w-xl text-sm leading-6 text-slate-400">
-              Ranked using your interests, activity and the vibe you're looking for right now.
+            <p
+              class="mt-2 max-w-xl text-sm leading-6 text-slate-400"
+            >
+              Ranked using your interests, activity
+              and the vibe you're looking for right now.
             </p>
+
           </div>
 
-          <div class="results-count">
-            <span class="h-2 w-2 rounded-full bg-[#F07A24]"></span>
+          <div
+            class="results-count inline-flex w-fit items-center gap-2 rounded-full px-3.25 py-2.25 text-[11px] font-extrabold max-sm:text-[10px]"
+          >
+            <span
+              class="size-2 rounded-full bg-[#F07A24]"
+            ></span>
+
             {{ events().length }} events
           </div>
+
         </div>
 
-        <!-- Grid -->
-        <div class="grid items-stretch gap-x-7 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-          @for (event of events(); track event.id; let index = $index) {
+        <!-- ===================================== -->
+        <!-- EVENTS GRID -->
+        <!-- ===================================== -->
+
+        <div
+          class="grid items-stretch gap-x-7 gap-y-10 sm:grid-cols-2 lg:grid-cols-3"
+        >
+
+          @for (
+            event of events();
+            track event.id;
+            let index = $index
+          ) {
+
             <article
               appRecommendationImpression
               [recommendationBatchId]="batchId()"
               [recommendationEventId]="event.id"
-              class="recommendation-enter group/card relative mx-auto flex h-full w-full max-w-sm flex-col"
+              class="recommendation-enter reason-card group/card relative isolate mx-auto flex h-full w-full max-w-sm flex-col"
+              [class.reason-open]="isRecommendationReasonOpen(event.id)"
+              [class.reason-available]="getReasons(event.id).length > 0"
               [style.animation-delay.ms]="index * 55"
             >
-              <!-- Accent -->
+
               <div class="card-accent"></div>
 
-              <!-- Why this -->
-              @if (getReasons(event.id).length > 0) {
-                <div class="group/reason absolute left-3 top-3 z-30">
-                  <button
-                    type="button"
-                    (click)="toggleRecommendationReason(event.id)"
-                    [attr.aria-expanded]="isRecommendationReasonOpen(event.id)"
-                    class="why-button"
-                  >
-                    <svg lucideSparkles [size]="13"></svg>
-                    Why this?
-                  </button>
+              <!-- Event Card -->
 
-                  <div
-                    class="reason-popover absolute left-0 top-full mt-2 w-[270px]"
-                    [class.reason-popover-open]="isRecommendationReasonOpen(event.id)"
-                  >
-                    <div class="flex items-start gap-3">
-                      <span
-                        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FFF0E2] text-[#F07A24]"
-                      >
-                        <svg lucideSparkles [size]="16"></svg>
-                      </span>
+              <div
+                class="event-card-wrapper relative z-2 flex h-full rounded-3xl max-sm:rounded-[19px]"
+              >
 
-                      <div>
-                        <p class="text-xs font-black text-[#17233C]">Why PickEvent chose this</p>
-
-                        <div class="mt-2 space-y-1.5">
-                          @for (reason of getReasons(event.id); track reason) {
-                            <p class="reason-text">
-                              {{ reason }}
-                            </p>
-                          }
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              }
-
-              <div class="event-card-wrapper flex h-full">
                 <app-event-card
                   class="block h-full w-full"
                   [event]="event"
                   (favoriteToggle)="toggleFavorite($event)"
                 />
+
               </div>
+
+              <!-- ================================= -->
+              <!-- WHY THIS IMAGE EFFECT -->
+              <!-- ================================= -->
+
+              @if (getReasons(event.id).length > 0) {
+
+                <button
+                  type="button"
+                  class="why-button reason-trigger absolute top-3 left-3 z-12 inline-flex min-h-7.25 items-center gap-1.25 rounded-full px-2.25 py-1.5 text-[10px] font-black"
+                  (click)="toggleRecommendationReason(event.id)"
+                  [attr.aria-expanded]="isRecommendationReasonOpen(event.id)"
+                  [attr.aria-controls]="'reason-overlay-' + event.id"
+                  [attr.aria-label]="'Why PickEvent recommends ' + event.title"
+                >
+                  <svg lucideSparkles [size]="13"></svg>
+                  <span>Why this?</span>
+                </button>
+
+                <!-- Image Explanation Overlay -->
+
+                <div
+                  class="reason-image-overlay absolute top-0 right-0 left-0 z-5 flex h-64 items-center justify-center overflow-hidden px-5.75 pt-10 pb-3.75 max-sm:px-4.5 max-sm:pb-3"
+                  [id]="'reason-overlay-' + event.id"
+                  [attr.aria-hidden]="!isRecommendationReasonOpen(event.id)"
+                >
+
+                  <div
+                    class="reason-image-shade absolute inset-0 z-0"
+                  ></div>
+
+                  <div
+                    class="reason-image-content relative z-2 flex max-h-full w-full max-w-75 flex-col items-center justify-center gap-1.75 overflow-y-auto text-center text-white max-[380px]:gap-1.25"
+                  >
+
+                    <span
+                      class="reason-image-icon flex size-8.75 shrink-0 items-center justify-center rounded-[13px]"
+                    >
+                      <svg lucideSparkles [size]="19"></svg>
+                    </span>
+
+                    <p
+                      class="reason-image-kicker text-[9px] font-black tracking-[0.16em]"
+                    >
+                      PICKED JUST FOR YOU
+                    </p>
+
+                    <h3
+                      class="text-xl font-black leading-[1.2] tracking-tight max-sm:text-lg max-[380px]:text-[17px]"
+                    >
+                      Why this event?
+                    </h3>
+
+                    <div
+                      class="reason-image-list mt-1 flex max-h-26.25 w-full flex-col items-stretch gap-1.75 overflow-y-auto"
+                    >
+
+                      @for (
+                        reason of getReasons(event.id);
+                        track $index
+                      ) {
+
+                        <p
+                          class="reason-image-item flex items-start justify-center gap-1.75 text-left text-[11px] font-semibold leading-normal max-sm:text-[10px]"
+                        >
+                          <span
+                            class="reason-image-dot mt-1.5 size-1.25 shrink-0 rounded-full"
+                          ></span>
+
+                          <span>{{ reason }}</span>
+                        </p>
+
+                      }
+
+                    </div>
+
+                  </div>
+
+                </div>
+
+              }
+
             </article>
+
           }
+
         </div>
+
       </section>
+
     }
 
-    <!-- Bottom note -->
+    <!-- ========================================= -->
+    <!-- BOTTOM NOTE -->
+    <!-- ========================================= -->
+
     @if (events().length > 0) {
+
       <section class="mt-12 flex justify-center pb-4">
+
         <div
           class="inline-flex max-w-xl items-center gap-3 rounded-2xl border border-[#EADDD1] bg-white/70 px-5 py-3 text-center shadow-sm backdrop-blur-lg"
         >
+
           <span
-            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FFF0E2] text-[#F07A24]"
+            class="flex size-8 shrink-0 items-center justify-center rounded-xl bg-[#FFF0E2] text-[#F07A24]"
           >
             <svg lucideSparkles [size]="15"></svg>
           </span>
 
-          <p class="text-xs font-semibold leading-5 text-slate-400">
-            Your recommendations evolve as you explore, save and book events.
+          <p
+            class="text-xs font-semibold leading-5 text-slate-400"
+          >
+            Your recommendations evolve as you explore,
+            save and book events.
           </p>
+
         </div>
+
       </section>
+
     }
+
   </div>
+
 </section>
