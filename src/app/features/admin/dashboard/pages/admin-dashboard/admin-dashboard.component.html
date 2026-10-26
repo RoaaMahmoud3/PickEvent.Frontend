@@ -1,17 +1,23 @@
-<section class="min-h-screen bg-[#F8F4EF] px-3 py-4 sm:px-6 sm:py-6 lg:px-10 lg:py-8">
+<section
+  class="min-h-screen bg-[#F8F4EF] px-3 py-4 sm:px-6 sm:py-6 lg:px-10 lg:py-8 dark:bg-(--admin-page-bg)"
+>
   <div class="mx-auto w-full max-w-7xl">
     <!-- Header -->
     <div class="mb-5 sm:mb-6">
       <div
-        class="mb-1.5 inline-flex items-center gap-2 rounded-full border border-[#F2D3AE] bg-[#FFF1DF] px-2.5 py-1 text-[10px] font-bold text-[#BD6B24] shadow-sm sm:text-xs"
+        class="mb-1.5 inline-flex items-center gap-2 rounded-full border border-[#F2D3AE] bg-[#FFF1DF] px-2.5 py-1 text-[10px] font-bold text-[#BD6B24] shadow-sm sm:text-xs dark:border-[#785033] dark:bg-[#493527] dark:text-[#F0A15F]"
       >
         <span class="h-1.5 w-1.5 rounded-full bg-[#F29A45] sm:h-2 sm:w-2"></span>
         Admin overview
       </div>
 
-      <h1 class="text-2xl font-black tracking-tight text-[#221C16] sm:text-3xl">Dashboard</h1>
+      <h1
+        class="text-2xl font-black tracking-tight text-[#221C16] sm:text-3xl dark:text-(--admin-text)"
+      >
+        Dashboard
+      </h1>
 
-      <p class="mt-1 text-xs text-[#857568] sm:text-sm">
+      <p class="mt-1 text-xs text-[#857568] sm:text-sm dark:text-(--admin-text-muted)">
         Overview of platform activity and performance.
       </p>
     </div>
@@ -21,20 +27,22 @@
       <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
         @for (item of [1, 2, 3, 4, 5, 6, 7]; track item) {
           <div
-            class="h-28 animate-pulse rounded-2xl border border-[#EADFD4] bg-white shadow-[0_6px_18px_rgba(50,39,29,0.05)] sm:h-32"
+            class="h-28 animate-pulse rounded-2xl border border-[#EADFD4] bg-white shadow-[0_6px_18px_rgba(50,39,29,0.05)] sm:h-32 dark:border-(--admin-border) dark:bg-(--admin-surface)"
           ></div>
         }
       </div>
     } @else if (errorMessage()) {
       <!-- Error -->
-      <div class="rounded-2xl border border-red-200 bg-red-50 p-4 shadow-sm sm:p-5">
+      <div
+        class="rounded-2xl border border-red-200 bg-red-50 p-4 shadow-sm sm:p-5 dark:border-red-500/35 dark:bg-[#4C2926]"
+      >
         <div
-          class="inline-flex rounded-full bg-red-100 px-2.5 py-1 text-[10px] font-extrabold text-red-600"
+          class="inline-flex rounded-full bg-red-100 px-2.5 py-1 text-[10px] font-extrabold text-red-600 dark:bg-red-500/20 dark:text-red-200"
         >
           Dashboard error
         </div>
 
-        <p class="mt-2 text-sm font-semibold text-red-700">
+        <p class="mt-2 text-sm font-semibold text-red-700 dark:text-red-100">
           {{ errorMessage() }}
         </p>
       </div>
@@ -42,130 +50,160 @@
       <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
         <!-- Total Events -->
         <article
-          class="group rounded-2xl border border-[#F0DCC9] bg-white p-3.5 shadow-[0_6px_18px_rgba(50,39,29,0.05)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(50,39,29,0.08)] sm:p-4"
+          class="group rounded-2xl border border-[#F0DCC9] bg-white p-3.5 shadow-[0_6px_18px_rgba(50,39,29,0.05)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(50,39,29,0.08)] sm:p-4 dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_6px_18px_rgba(0,0,0,0.15)] dark:hover:border-[#C8752D]"
         >
           <div
-            class="flex h-9 w-9 items-center justify-center rounded-xl border border-[#F4D7BC] bg-[#FFF0E2] text-[#C96F2C]"
+            class="flex h-9 w-9 items-center justify-center rounded-xl border border-[#F4D7BC] bg-[#FFF0E2] text-[#C96F2C] dark:border-orange-400/25 dark:bg-orange-400/15 dark:text-orange-300"
           >
             <svg lucideCalendarDays [size]="17"></svg>
           </div>
 
-          <p class="mt-3 text-xl font-black text-[#221C16] sm:text-2xl">
+          <p class="mt-3 text-xl font-black text-[#221C16] sm:text-2xl dark:text-(--admin-text)">
             {{ stats.totalEvents }}
           </p>
 
-          <p class="mt-0.5 text-[11px] font-semibold text-[#8B7B6D] sm:text-sm">Total events</p>
+          <p
+            class="mt-0.5 text-[11px] font-semibold text-[#8B7B6D] sm:text-sm dark:text-(--admin-text-muted)"
+          >
+            Total events
+          </p>
         </article>
 
         <!-- Active Events -->
         <article
-          class="group rounded-2xl border border-[#D8E9DD] bg-white p-3.5 shadow-[0_6px_18px_rgba(50,39,29,0.05)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(50,39,29,0.08)] sm:p-4"
+          class="group rounded-2xl border border-[#D8E9DD] bg-white p-3.5 shadow-[0_6px_18px_rgba(50,39,29,0.05)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(50,39,29,0.08)] sm:p-4 dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_6px_18px_rgba(0,0,0,0.15)] dark:hover:border-green-500/50"
         >
           <div
-            class="flex h-9 w-9 items-center justify-center rounded-xl border border-[#CFE7D6] bg-[#EAF7EE] text-[#4F8F61]"
+            class="flex h-9 w-9 items-center justify-center rounded-xl border border-[#CFE7D6] bg-[#EAF7EE] text-[#4F8F61] dark:border-green-400/25 dark:bg-green-400/15 dark:text-green-300"
           >
             <svg lucideCircleCheckBig [size]="17"></svg>
           </div>
 
-          <p class="mt-3 text-xl font-black text-[#221C16] sm:text-2xl">
+          <p class="mt-3 text-xl font-black text-[#221C16] sm:text-2xl dark:text-(--admin-text)">
             {{ stats.activeEvents }}
           </p>
 
-          <p class="mt-0.5 text-[11px] font-semibold text-[#8B7B6D] sm:text-sm">Active events</p>
+          <p
+            class="mt-0.5 text-[11px] font-semibold text-[#8B7B6D] sm:text-sm dark:text-(--admin-text-muted)"
+          >
+            Active events
+          </p>
         </article>
 
         <!-- Total Users -->
         <article
-          class="group rounded-2xl border border-[#E3D8EE] bg-white p-3.5 shadow-[0_6px_18px_rgba(50,39,29,0.05)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(50,39,29,0.08)] sm:p-4"
+          class="group rounded-2xl border border-[#E3D8EE] bg-white p-3.5 shadow-[0_6px_18px_rgba(50,39,29,0.05)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(50,39,29,0.08)] sm:p-4 dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_6px_18px_rgba(0,0,0,0.15)] dark:hover:border-purple-400/50"
         >
           <div
-            class="flex h-9 w-9 items-center justify-center rounded-xl border border-[#DDD0EC] bg-[#F3EDFA] text-[#7656A7]"
+            class="flex h-9 w-9 items-center justify-center rounded-xl border border-[#DDD0EC] bg-[#F3EDFA] text-[#7656A7] dark:border-purple-400/25 dark:bg-purple-400/15 dark:text-purple-300"
           >
             <svg lucideUsers [size]="17"></svg>
           </div>
 
-          <p class="mt-3 text-xl font-black text-[#221C16] sm:text-2xl">
+          <p class="mt-3 text-xl font-black text-[#221C16] sm:text-2xl dark:text-(--admin-text)">
             {{ stats.totalUsers }}
           </p>
 
-          <p class="mt-0.5 text-[11px] font-semibold text-[#8B7B6D] sm:text-sm">Total users</p>
+          <p
+            class="mt-0.5 text-[11px] font-semibold text-[#8B7B6D] sm:text-sm dark:text-(--admin-text-muted)"
+          >
+            Total users
+          </p>
         </article>
 
         <!-- Total Bookings -->
         <article
-          class="group rounded-2xl border border-[#F0E0B8] bg-white p-3.5 shadow-[0_6px_18px_rgba(50,39,29,0.05)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(50,39,29,0.08)] sm:p-4"
+          class="group rounded-2xl border border-[#F0E0B8] bg-white p-3.5 shadow-[0_6px_18px_rgba(50,39,29,0.05)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(50,39,29,0.08)] sm:p-4 dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_6px_18px_rgba(0,0,0,0.15)] dark:hover:border-yellow-400/50"
         >
           <div
-            class="flex h-9 w-9 items-center justify-center rounded-xl border border-[#F2DEAD] bg-[#FFF5DC] text-[#C98A22]"
+            class="flex h-9 w-9 items-center justify-center rounded-xl border border-[#F2DEAD] bg-[#FFF5DC] text-[#C98A22] dark:border-yellow-400/25 dark:bg-yellow-400/15 dark:text-yellow-300"
           >
             <svg lucideTicket [size]="17"></svg>
           </div>
 
-          <p class="mt-3 text-xl font-black text-[#221C16] sm:text-2xl">
+          <p class="mt-3 text-xl font-black text-[#221C16] sm:text-2xl dark:text-(--admin-text)">
             {{ stats.totalBookings }}
           </p>
 
-          <p class="mt-0.5 text-[11px] font-semibold text-[#8B7B6D] sm:text-sm">Total bookings</p>
+          <p
+            class="mt-0.5 text-[11px] font-semibold text-[#8B7B6D] sm:text-sm dark:text-(--admin-text-muted)"
+          >
+            Total bookings
+          </p>
         </article>
 
         <!-- Paid Bookings -->
         <article
-          class="group rounded-2xl border border-[#D6E9E6] bg-white p-3.5 shadow-[0_6px_18px_rgba(50,39,29,0.05)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(50,39,29,0.08)] sm:p-4"
+          class="group rounded-2xl border border-[#D6E9E6] bg-white p-3.5 shadow-[0_6px_18px_rgba(50,39,29,0.05)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(50,39,29,0.08)] sm:p-4 dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_6px_18px_rgba(0,0,0,0.15)] dark:hover:border-teal-400/50"
         >
           <div
-            class="flex h-9 w-9 items-center justify-center rounded-xl border border-[#CAE4E0] bg-[#EAF7F5] text-[#3B8F88]"
+            class="flex h-9 w-9 items-center justify-center rounded-xl border border-[#CAE4E0] bg-[#EAF7F5] text-[#3B8F88] dark:border-teal-400/25 dark:bg-teal-400/15 dark:text-teal-300"
           >
             <svg lucideCreditCard [size]="17"></svg>
           </div>
 
-          <p class="mt-3 text-xl font-black text-[#221C16] sm:text-2xl">
+          <p class="mt-3 text-xl font-black text-[#221C16] sm:text-2xl dark:text-(--admin-text)">
             {{ stats.paidBookings }}
           </p>
 
-          <p class="mt-0.5 text-[11px] font-semibold text-[#8B7B6D] sm:text-sm">Paid bookings</p>
+          <p
+            class="mt-0.5 text-[11px] font-semibold text-[#8B7B6D] sm:text-sm dark:text-(--admin-text-muted)"
+          >
+            Paid bookings
+          </p>
         </article>
 
         <!-- Revenue -->
         <article
-          class="group rounded-2xl border border-[#F0DCC9] bg-linear-to-br from-[#FFF8F0] to-white p-3.5 shadow-[0_6px_18px_rgba(50,39,29,0.05)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(50,39,29,0.08)] sm:p-4"
+          class="group rounded-2xl border border-[#F0DCC9] bg-linear-to-br from-[#FFF8F0] to-white p-3.5 shadow-[0_6px_18px_rgba(50,39,29,0.05)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(50,39,29,0.08)] sm:p-4 dark:border-(--admin-border) dark:from-[#403026] dark:to-[#34271F] dark:shadow-[0_6px_18px_rgba(0,0,0,0.15)] dark:hover:border-[#C8752D]"
         >
           <div
-            class="flex h-9 w-9 items-center justify-center rounded-xl border border-[#F4D7BC] bg-[#FFF0E2] text-[#C96F2C]"
+            class="flex h-9 w-9 items-center justify-center rounded-xl border border-[#F4D7BC] bg-[#FFF0E2] text-[#C96F2C] dark:border-orange-400/25 dark:bg-orange-400/15 dark:text-orange-300"
           >
             <svg lucideBadgeDollarSign [size]="17"></svg>
           </div>
 
-          <p class="mt-3 text-lg font-black text-[#221C16] sm:text-2xl">
-            <span class="text-xs font-extrabold text-[#C97839] sm:text-sm">EGP</span>
+          <p class="mt-3 text-lg font-black text-[#221C16] sm:text-2xl dark:text-(--admin-text)">
+            <span class="text-xs font-extrabold text-[#C97839] sm:text-sm dark:text-orange-300">
+              EGP
+            </span>
             {{ stats.totalRevenue }}
           </p>
 
-          <p class="mt-0.5 text-[11px] font-semibold text-[#8B7B6D] sm:text-sm">Total revenue</p>
+          <p
+            class="mt-0.5 text-[11px] font-semibold text-[#8B7B6D] sm:text-sm dark:text-(--admin-text-muted)"
+          >
+            Total revenue
+          </p>
         </article>
 
         <!-- Upcoming Sessions -->
         <article
-          class="group col-span-2 rounded-2xl border border-[#D8E3EE] bg-white p-3.5 shadow-[0_6px_18px_rgba(50,39,29,0.05)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(50,39,29,0.08)] sm:col-span-1 sm:p-4"
+          class="group col-span-2 rounded-2xl border border-[#D8E3EE] bg-white p-3.5 shadow-[0_6px_18px_rgba(50,39,29,0.05)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(50,39,29,0.08)] sm:col-span-1 sm:p-4 dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_6px_18px_rgba(0,0,0,0.15)] dark:hover:border-sky-400/50"
         >
           <div class="flex items-start justify-between gap-3">
             <div>
               <div
-                class="flex h-9 w-9 items-center justify-center rounded-xl border border-[#D3E0EC] bg-[#EDF4FA] text-[#5C7D9B]"
+                class="flex h-9 w-9 items-center justify-center rounded-xl border border-[#D3E0EC] bg-[#EDF4FA] text-[#5C7D9B] dark:border-sky-400/25 dark:bg-sky-400/15 dark:text-sky-300"
               >
                 <svg lucideClock3 [size]="17"></svg>
               </div>
 
-              <p class="mt-3 text-xl font-black text-[#221C16] sm:text-2xl">
+              <p
+                class="mt-3 text-xl font-black text-[#221C16] sm:text-2xl dark:text-(--admin-text)"
+              >
                 {{ stats.upcomingSessionsNext30Days }}
               </p>
 
-              <p class="mt-0.5 text-[11px] font-semibold text-[#8B7B6D] sm:text-sm">
+              <p
+                class="mt-0.5 text-[11px] font-semibold text-[#8B7B6D] sm:text-sm dark:text-(--admin-text-muted)"
+              >
                 Upcoming sessions
               </p>
             </div>
 
             <span
-              class="rounded-full border border-[#D5E4F4] bg-[#EFF6FC] px-2.5 py-1 text-[9px] font-extrabold text-[#557FA8]"
+              class="rounded-full border border-[#D5E4F4] bg-[#EFF6FC] px-2.5 py-1 text-[9px] font-extrabold text-[#557FA8] dark:border-sky-400/25 dark:bg-sky-400/10 dark:text-sky-300"
             >
               Next 30 days
             </span>

@@ -1,34 +1,35 @@
-<section class="min-h-screen bg-[#F8F4EF] px-4 py-5 lg:px-6">
+<section class="min-h-screen bg-[#F8F4EF] px-4 py-5 dark:bg-(--admin-page-bg) lg:px-6">
   <div class="mx-auto w-full max-w-6xl">
     <!-- Header -->
     <div class="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <!-- Left: navigation + page title -->
       <div class="flex min-w-0 items-center gap-3">
         <button
           type="button"
           (click)="goBack()"
-          class="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#EADACB] bg-white text-[#6B5B4E] shadow-sm transition hover:-translate-y-0.5 hover:border-[#E6B27D] hover:bg-[#FFF5EA] hover:text-[#C8752D]"
+          aria-label="Go back"
+          class="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#EADACB] bg-white text-[#6B5B4E] shadow-sm transition hover:-translate-y-0.5 hover:border-[#E6B27D] hover:bg-[#FFF5EA] hover:text-[#C8752D] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:text-(--admin-text) dark:hover:border-[#F0A15F] dark:hover:bg-(--admin-surface-muted) dark:hover:text-orange-300"
         >
           <svg lucideArrowLeft [size]="18"></svg>
         </button>
 
         <div class="min-w-0">
           <div
-            class="mb-1.5 inline-flex items-center gap-2 rounded-full border border-[#F0D7AE] bg-[#FFF8E8] px-3 py-1.5 text-sm font-bold text-[#A97932] shadow-sm"
+            class="mb-1.5 inline-flex items-center gap-2 rounded-full border border-[#F0D7AE] bg-[#FFF8E8] px-3 py-1.5 text-sm font-bold text-[#A97932] shadow-sm dark:border-amber-400/30 dark:bg-amber-400/15 dark:text-amber-300"
           >
             <svg lucideTicket [size]="15"></svg>
             Ticket package management
           </div>
 
-          <h1 class="text-3xl font-black tracking-tight text-[#221C16]">Ticket Packages</h1>
+          <h1 class="text-3xl font-black tracking-tight text-[#221C16] dark:text-(--admin-text)">
+            Ticket Packages
+          </h1>
 
-          <p class="mt-1 text-base text-[#857568]">
+          <p class="mt-1 text-base text-[#857568] dark:text-(--admin-text-muted)">
             Create and manage ticket packages for this event.
           </p>
         </div>
       </div>
 
-      <!-- Right: guide + primary action -->
       <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
         <app-admin-help title="Ticket Packages Guide" [sections]="helpSections" />
 
@@ -44,20 +45,20 @@
       </div>
     </div>
 
-    <!-- Form -->
+    <!-- Package Form -->
     @if (isFormOpen()) {
       <section
-        class="mb-6 overflow-hidden rounded-2xl border border-[#EADFD4] bg-white shadow-[0_10px_30px_rgba(50,39,29,0.07)]"
+        class="mb-6 overflow-hidden rounded-2xl border border-[#EADFD4] bg-white shadow-[0_10px_30px_rgba(50,39,29,0.07)] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_10px_30px_rgba(0,0,0,0.16)]"
       >
         <div
-          class="flex items-center justify-between gap-4 border-b border-[#F0E6DD] bg-[#FFF9F2] px-5 py-4"
+          class="flex items-center justify-between gap-4 border-b border-[#F0E6DD] bg-[#FFF9F2] px-5 py-4 dark:border-(--admin-border) dark:bg-(--admin-surface-raised)"
         >
           <div>
-            <h2 class="text-lg font-black text-[#2D241D]">
+            <h2 class="text-lg font-black text-[#2D241D] dark:text-(--admin-text)">
               {{ editingPackageId() ? 'Edit Ticket Package' : 'Create Ticket Package' }}
             </h2>
 
-            <p class="mt-1 text-sm text-[#918175]">
+            <p class="mt-1 text-sm text-[#918175] dark:text-(--admin-text-muted)">
               Configure package details, pricing and capacity.
             </p>
           </div>
@@ -66,7 +67,8 @@
             type="button"
             (click)="closeForm()"
             [disabled]="isSaving()"
-            class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#E6D9CC] bg-white text-[#85766A] transition hover:bg-[#F8F2EC] disabled:cursor-not-allowed disabled:opacity-50"
+            aria-label="Close package form"
+            class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#E6D9CC] bg-white text-[#85766A] transition hover:bg-[#F8F2EC] disabled:cursor-not-allowed disabled:opacity-50 dark:border-(--admin-border) dark:bg-(--admin-surface) dark:text-(--admin-text-muted) dark:hover:bg-(--admin-surface-muted)"
           >
             <svg lucideX [size]="18"></svg>
           </button>
@@ -74,9 +76,9 @@
 
         <form [formGroup]="form" (ngSubmit)="save()" class="p-5">
           <div class="grid gap-5 md:grid-cols-2">
-            <!-- Name -->
+            <!-- Package Name -->
             <div class="md:col-span-2">
-              <label class="mb-2 block text-base font-extrabold text-[#5E5146]">
+              <label class="mb-2 block text-base font-extrabold text-[#5E5146] dark:text-[#E8D8C8]">
                 Package Name
               </label>
 
@@ -85,15 +87,17 @@
                 formControlName="name"
                 placeholder="e.g. VIP Package"
                 maxlength="100"
-                class="w-full rounded-xl border border-[#E6DDD5] bg-[#FCFAF7] px-4 py-3 text-base font-medium text-[#2D241D] outline-none transition placeholder:text-[#B3A69B] focus:border-[#E8AC72] focus:bg-white focus:ring-4 focus:ring-[#F4B97F]/15"
+                class="w-full rounded-xl border border-[#E6DDD5] bg-[#FCFAF7] px-4 py-3 text-base font-medium text-[#2D241D] outline-none transition placeholder:text-[#B3A69B] focus:border-[#E8AC72] focus:bg-white focus:ring-4 focus:ring-[#F4B97F]/15 dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:placeholder:text-[#A99686] dark:focus:border-[#F0A15F] dark:focus:bg-[#382A21] dark:focus:ring-[#F0A15F]/15"
               />
 
               @if (form.controls.name.touched && form.controls.name.hasError('required')) {
-                <p class="mt-2 text-sm font-semibold text-red-500">Package name is required.</p>
+                <p class="mt-2 text-sm font-semibold text-red-500 dark:text-red-300">
+                  Package name is required.
+                </p>
               }
 
               @if (form.controls.name.touched && form.controls.name.hasError('maxlength')) {
-                <p class="mt-2 text-sm font-semibold text-red-500">
+                <p class="mt-2 text-sm font-semibold text-red-500 dark:text-red-300">
                   Package name cannot exceed 100 characters.
                 </p>
               }
@@ -101,7 +105,9 @@
 
             <!-- Price -->
             <div>
-              <label class="mb-2 block text-base font-extrabold text-[#5E5146]"> Price </label>
+              <label class="mb-2 block text-base font-extrabold text-[#5E5146] dark:text-[#E8D8C8]">
+                Price
+              </label>
 
               <input
                 type="number"
@@ -109,21 +115,27 @@
                 min="0"
                 step="0.01"
                 placeholder="0"
-                class="w-full rounded-xl border border-[#E6DDD5] bg-[#FCFAF7] px-4 py-3 text-base font-medium text-[#2D241D] outline-none transition placeholder:text-[#B3A69B] focus:border-[#E8AC72] focus:bg-white focus:ring-4 focus:ring-[#F4B97F]/15"
+                class="w-full rounded-xl border border-[#E6DDD5] bg-[#FCFAF7] px-4 py-3 text-base font-medium text-[#2D241D] outline-none transition placeholder:text-[#B3A69B] focus:border-[#E8AC72] focus:bg-white focus:ring-4 focus:ring-[#F4B97F]/15 dark:scheme-dark dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:placeholder:text-[#A99686] dark:focus:border-[#F0A15F] dark:focus:bg-[#382A21] dark:focus:ring-[#F0A15F]/15"
               />
 
               @if (form.controls.price.touched && form.controls.price.hasError('required')) {
-                <p class="mt-2 text-sm font-semibold text-red-500">Price is required.</p>
+                <p class="mt-2 text-sm font-semibold text-red-500 dark:text-red-300">
+                  Price is required.
+                </p>
               }
 
               @if (form.controls.price.touched && form.controls.price.hasError('min')) {
-                <p class="mt-2 text-sm font-semibold text-red-500">Price cannot be negative.</p>
+                <p class="mt-2 text-sm font-semibold text-red-500 dark:text-red-300">
+                  Price cannot be negative.
+                </p>
               }
             </div>
 
             <!-- Capacity -->
             <div>
-              <label class="mb-2 block text-base font-extrabold text-[#5E5146]"> Capacity </label>
+              <label class="mb-2 block text-base font-extrabold text-[#5E5146] dark:text-[#E8D8C8]">
+                Capacity
+              </label>
 
               <input
                 type="number"
@@ -131,15 +143,17 @@
                 min="1"
                 step="1"
                 placeholder="1"
-                class="w-full rounded-xl border border-[#E6DDD5] bg-[#FCFAF7] px-4 py-3 text-base font-medium text-[#2D241D] outline-none transition placeholder:text-[#B3A69B] focus:border-[#E8AC72] focus:bg-white focus:ring-4 focus:ring-[#F4B97F]/15"
+                class="w-full rounded-xl border border-[#E6DDD5] bg-[#FCFAF7] px-4 py-3 text-base font-medium text-[#2D241D] outline-none transition placeholder:text-[#B3A69B] focus:border-[#E8AC72] focus:bg-white focus:ring-4 focus:ring-[#F4B97F]/15 dark:scheme-dark dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:placeholder:text-[#A99686] dark:focus:border-[#F0A15F] dark:focus:bg-[#382A21] dark:focus:ring-[#F0A15F]/15"
               />
 
               @if (form.controls.capacity.touched && form.controls.capacity.hasError('required')) {
-                <p class="mt-2 text-sm font-semibold text-red-500">Capacity is required.</p>
+                <p class="mt-2 text-sm font-semibold text-red-500 dark:text-red-300">
+                  Capacity is required.
+                </p>
               }
 
               @if (form.controls.capacity.touched && form.controls.capacity.hasError('min')) {
-                <p class="mt-2 text-sm font-semibold text-red-500">
+                <p class="mt-2 text-sm font-semibold text-red-500 dark:text-red-300">
                   Capacity must be greater than 0.
                 </p>
               }
@@ -147,7 +161,7 @@
 
             <!-- Description -->
             <div class="md:col-span-2">
-              <label class="mb-2 block text-base font-extrabold text-[#5E5146]">
+              <label class="mb-2 block text-base font-extrabold text-[#5E5146] dark:text-[#E8D8C8]">
                 Description
               </label>
 
@@ -156,13 +170,13 @@
                 rows="3"
                 maxlength="500"
                 placeholder="Describe what is included in this package..."
-                class="w-full resize-y rounded-xl border border-[#E6DDD5] bg-[#FCFAF7] px-4 py-3 text-base font-medium text-[#2D241D] outline-none transition placeholder:text-[#B3A69B] focus:border-[#E8AC72] focus:bg-white focus:ring-4 focus:ring-[#F4B97F]/15"
+                class="w-full resize-y rounded-xl border border-[#E6DDD5] bg-[#FCFAF7] px-4 py-3 text-base font-medium text-[#2D241D] outline-none transition placeholder:text-[#B3A69B] focus:border-[#E8AC72] focus:bg-white focus:ring-4 focus:ring-[#F4B97F]/15 dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:placeholder:text-[#A99686] dark:focus:border-[#F0A15F] dark:focus:bg-[#382A21] dark:focus:ring-[#F0A15F]/15"
               ></textarea>
 
               @if (
                 form.controls.description.touched && form.controls.description.hasError('maxlength')
               ) {
-                <p class="mt-2 text-sm font-semibold text-red-500">
+                <p class="mt-2 text-sm font-semibold text-red-500 dark:text-red-300">
                   Description cannot exceed 500 characters.
                 </p>
               }
@@ -170,11 +184,13 @@
 
             <!-- Image URL -->
             <div class="md:col-span-2">
-              <label class="mb-2 block text-base font-extrabold text-[#5E5146]"> Image URL </label>
+              <label class="mb-2 block text-base font-extrabold text-[#5E5146] dark:text-[#E8D8C8]">
+                Image URL
+              </label>
 
               <div class="relative">
                 <span
-                  class="pointer-events-none absolute left-4 top-1/2 flex -translate-y-1/2 items-center text-[#A89686]"
+                  class="pointer-events-none absolute left-4 top-1/2 flex -translate-y-1/2 items-center text-[#A89686] dark:text-(--admin-text-muted)"
                 >
                   <svg lucideImage [size]="18"></svg>
                 </span>
@@ -184,12 +200,12 @@
                   formControlName="imageUrl"
                   maxlength="500"
                   placeholder="/uploads/packages/vip.jpg"
-                  class="w-full rounded-xl border border-[#E6DDD5] bg-[#FCFAF7] py-3 pl-11 pr-4 text-base font-medium text-[#2D241D] outline-none transition placeholder:text-[#B3A69B] focus:border-[#E8AC72] focus:bg-white focus:ring-4 focus:ring-[#F4B97F]/15"
+                  class="w-full rounded-xl border border-[#E6DDD5] bg-[#FCFAF7] py-3 pl-11 pr-4 text-base font-medium text-[#2D241D] outline-none transition placeholder:text-[#B3A69B] focus:border-[#E8AC72] focus:bg-white focus:ring-4 focus:ring-[#F4B97F]/15 dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:placeholder:text-[#A99686] dark:focus:border-[#F0A15F] dark:focus:bg-[#382A21] dark:focus:ring-[#F0A15F]/15"
                 />
               </div>
 
               @if (form.controls.imageUrl.touched && form.controls.imageUrl.hasError('maxlength')) {
-                <p class="mt-2 text-sm font-semibold text-red-500">
+                <p class="mt-2 text-sm font-semibold text-red-500 dark:text-red-300">
                   Image URL cannot exceed 500 characters.
                 </p>
               }
@@ -197,7 +213,7 @@
 
             <!-- Details JSON -->
             <div class="md:col-span-2">
-              <label class="mb-2 block text-base font-extrabold text-[#5E5146]">
+              <label class="mb-2 block text-base font-extrabold text-[#5E5146] dark:text-[#E8D8C8]">
                 Details JSON
               </label>
 
@@ -205,30 +221,31 @@
                 formControlName="detailsJson"
                 rows="4"
                 placeholder='{"benefits":["Priority entry","Reserved seating"]}'
-                class="w-full resize-y rounded-xl border border-[#E6DDD5] bg-[#FCFAF7] px-4 py-3 font-mono text-base text-[#2D241D] outline-none transition placeholder:text-[#B3A69B] focus:border-[#E8AC72] focus:bg-white focus:ring-4 focus:ring-[#F4B97F]/15"
+                class="w-full resize-y rounded-xl border border-[#E6DDD5] bg-[#FCFAF7] px-4 py-3 font-mono text-base text-[#2D241D] outline-none transition placeholder:text-[#B3A69B] focus:border-[#E8AC72] focus:bg-white focus:ring-4 focus:ring-[#F4B97F]/15 dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:placeholder:text-[#A99686] dark:focus:border-[#F0A15F] dark:focus:bg-[#382A21] dark:focus:ring-[#F0A15F]/15"
               ></textarea>
 
               @if (
                 form.controls.detailsJson.touched &&
                 form.controls.detailsJson.hasError('invalidJson')
               ) {
-                <p class="mt-2 text-sm font-semibold text-red-500">
+                <p class="mt-2 text-sm font-semibold text-red-500 dark:text-red-300">
                   Details must contain valid JSON.
                 </p>
               }
 
-              <p class="mt-2 text-sm leading-relaxed text-[#9A8A7C]">
+              <p class="mt-2 text-sm leading-relaxed text-[#9A8A7C] dark:text-(--admin-text-muted)">
                 Optional additional structured information for this package.
               </p>
             </div>
           </div>
 
+          <!-- Form Actions -->
           <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
             <button
               type="button"
               (click)="closeForm()"
               [disabled]="isSaving()"
-              class="inline-flex cursor-pointer items-center justify-center rounded-full border border-[#E6D9CC] bg-white px-5 py-3 text-base font-bold text-[#65564A] transition hover:bg-[#FAF5F0] disabled:cursor-not-allowed disabled:opacity-50"
+              class="inline-flex cursor-pointer items-center justify-center rounded-full border border-[#E6D9CC] bg-white px-5 py-3 text-base font-bold text-[#65564A] transition hover:bg-[#FAF5F0] disabled:cursor-not-allowed disabled:opacity-50 dark:border-(--admin-border) dark:bg-(--admin-surface-raised) dark:text-(--admin-text) dark:hover:bg-(--admin-surface-muted)"
             >
               Cancel
             </button>
@@ -253,28 +270,34 @@
     @if (isLoading()) {
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         @for (item of [1, 2, 3, 4, 5, 6]; track item) {
-          <div class="animate-pulse rounded-2xl border border-[#EADFD4] bg-white p-5 shadow-sm">
-            <div class="h-5 w-1/2 rounded-full bg-[#F1EAE3]"></div>
-            <div class="mt-3 h-4 w-3/4 rounded-full bg-[#F1EAE3]"></div>
-            <div class="mt-5 h-20 rounded-xl bg-[#F7F2ED]"></div>
+          <div
+            class="animate-pulse rounded-2xl border border-[#EADFD4] bg-white p-5 shadow-sm dark:border-(--admin-border) dark:bg-(--admin-surface)"
+          >
+            <div class="h-5 w-1/2 rounded-full bg-[#F1EAE3] dark:bg-(--admin-surface-muted)"></div>
+            <div
+              class="mt-3 h-4 w-3/4 rounded-full bg-[#F1EAE3] dark:bg-(--admin-surface-muted)"
+            ></div>
+            <div class="mt-5 h-20 rounded-xl bg-[#F7F2ED] dark:bg-(--admin-surface-muted)"></div>
           </div>
         }
       </div>
     } @else {
       <!-- Summary -->
       <div
-        class="mb-4 flex flex-col gap-3 rounded-2xl border border-[#EADFD4] bg-white px-5 py-4 shadow-sm sm:flex-row sm:items-center sm:justify-between"
+        class="mb-4 flex flex-col gap-3 rounded-2xl border border-[#EADFD4] bg-white px-5 py-4 shadow-sm sm:flex-row sm:items-center sm:justify-between dark:border-(--admin-border) dark:bg-(--admin-surface)"
       >
         <div>
-          <p class="text-base font-extrabold text-[#3A3028]">
+          <p class="text-base font-extrabold text-[#3A3028] dark:text-(--admin-text)">
             {{ packages().length }} active package{{ packages().length === 1 ? '' : 's' }}
           </p>
 
-          <p class="mt-1 text-sm text-[#918175]">Manage active ticket packages for this event.</p>
+          <p class="mt-1 text-sm text-[#918175] dark:text-(--admin-text-muted)">
+            Manage active ticket packages for this event.
+          </p>
         </div>
 
         <span
-          class="inline-flex w-fit items-center gap-2 rounded-full border border-[#F0D7AE] bg-[#FFF8E8] px-3 py-1.5 text-sm font-bold text-[#A97932]"
+          class="inline-flex w-fit items-center gap-2 rounded-full border border-[#F0D7AE] bg-[#FFF8E8] px-3 py-1.5 text-sm font-bold text-[#A97932] dark:border-amber-400/30 dark:bg-amber-400/15 dark:text-amber-300"
         >
           <svg lucideTicket [size]="15"></svg>
           Ticket Packages
@@ -284,17 +307,21 @@
       @if (packages().length === 0) {
         <!-- Empty -->
         <div
-          class="rounded-2xl border border-dashed border-[#E4D6C8] bg-white px-5 py-14 text-center shadow-sm"
+          class="rounded-2xl border border-dashed border-[#E4D6C8] bg-white px-5 py-14 text-center shadow-sm dark:border-(--admin-border) dark:bg-(--admin-surface)"
         >
           <div
-            class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#F0D7AE] bg-[#FFF8E8] text-[#A97932]"
+            class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#F0D7AE] bg-[#FFF8E8] text-[#A97932] dark:border-amber-400/30 dark:bg-amber-400/15 dark:text-amber-300"
           >
             <svg lucideTicket [size]="24"></svg>
           </div>
 
-          <h2 class="mt-4 text-lg font-black text-[#30271F]">No ticket packages yet</h2>
+          <h2 class="mt-4 text-lg font-black text-[#30271F] dark:text-(--admin-text)">
+            No ticket packages yet
+          </h2>
 
-          <p class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#918175]">
+          <p
+            class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#918175] dark:text-(--admin-text-muted)"
+          >
             Create a package to define pricing and capacity options for this event.
           </p>
 
@@ -312,10 +339,10 @@
         <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           @for (ticketPackage of packages(); track ticketPackage.id) {
             <article
-              class="overflow-hidden rounded-2xl border border-[#E9DDD2] bg-white shadow-[0_8px_24px_rgba(50,39,29,0.06)] transition hover:-translate-y-0.5 hover:shadow-[0_14px_30px_rgba(50,39,29,0.09)]"
+              class="overflow-hidden rounded-2xl border border-[#E9DDD2] bg-white shadow-[0_8px_24px_rgba(50,39,29,0.06)] transition hover:-translate-y-0.5 hover:shadow-[0_14px_30px_rgba(50,39,29,0.09)] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_8px_24px_rgba(0,0,0,0.16)] dark:hover:border-[#A47750]"
             >
               @if (ticketPackage.imageUrl) {
-                <div class="h-40 overflow-hidden bg-[#F7F2ED]">
+                <div class="h-40 overflow-hidden bg-[#F7F2ED] dark:bg-(--admin-surface-muted)">
                   <img
                     [src]="getImageUrl(ticketPackage.imageUrl)"
                     [alt]="ticketPackage.name"
@@ -328,17 +355,19 @@
               <div class="p-5">
                 <div class="flex items-start justify-between gap-3">
                   <div class="min-w-0">
-                    <h2 class="truncate text-lg font-black text-[#2D241D]">
+                    <h2 class="truncate text-lg font-black text-[#2D241D] dark:text-(--admin-text)">
                       {{ ticketPackage.name }}
                     </h2>
 
-                    <p class="mt-1 text-sm font-semibold text-[#A09286]">
+                    <p
+                      class="mt-1 text-sm font-semibold text-[#A09286] dark:text-(--admin-text-muted)"
+                    >
                       Package #{{ ticketPackage.id }}
                     </p>
                   </div>
 
                   <span
-                    class="inline-flex shrink-0 items-center gap-2 rounded-full border border-[#CFE7D6] bg-[#EAF7EE] px-3 py-1.5 text-sm font-extrabold text-[#4F8F61]"
+                    class="inline-flex shrink-0 items-center gap-2 rounded-full border border-[#CFE7D6] bg-[#EAF7EE] px-3 py-1.5 text-sm font-extrabold text-[#4F8F61] dark:border-green-400/30 dark:bg-green-400/15 dark:text-green-300"
                   >
                     <span class="h-2 w-2 rounded-full bg-[#5DAA71]"></span>
                     {{ ticketPackage.status }}
@@ -346,38 +375,50 @@
                 </div>
 
                 @if (ticketPackage.description) {
-                  <p class="mt-3 line-clamp-3 text-sm leading-relaxed text-[#7F7064]">
+                  <p
+                    class="mt-3 line-clamp-3 text-sm leading-relaxed text-[#7F7064] dark:text-(--admin-text-muted)"
+                  >
                     {{ ticketPackage.description }}
                   </p>
                 }
 
+                <!-- Price and Availability -->
                 <div class="mt-4 grid grid-cols-2 gap-3">
-                  <div class="rounded-xl border border-[#F0D7AE] bg-[#FFF9EC] px-4 py-3">
-                    <p class="text-xs font-extrabold uppercase tracking-wide text-[#A18450]">
+                  <div
+                    class="rounded-xl border border-[#F0D7AE] bg-[#FFF9EC] px-4 py-3 dark:border-amber-400/30 dark:bg-amber-400/10"
+                  >
+                    <p
+                      class="text-xs font-extrabold uppercase tracking-wide text-[#A18450] dark:text-amber-300"
+                    >
                       Price
                     </p>
 
-                    <p class="mt-1 text-base font-black text-[#704C24]">
+                    <p class="mt-1 text-base font-black text-[#704C24] dark:text-amber-100">
                       {{ ticketPackage.price }}
                     </p>
                   </div>
 
-                  <div class="rounded-xl border border-[#DCE8F2] bg-[#F5FAFE] px-4 py-3">
-                    <p class="text-xs font-extrabold uppercase tracking-wide text-[#6F8799]">
+                  <div
+                    class="rounded-xl border border-[#DCE8F2] bg-[#F5FAFE] px-4 py-3 dark:border-sky-400/30 dark:bg-sky-400/10"
+                  >
+                    <p
+                      class="text-xs font-extrabold uppercase tracking-wide text-[#6F8799] dark:text-sky-300"
+                    >
                       Availability
                     </p>
 
-                    <p class="mt-1 text-base font-black text-[#4E6E85]">
+                    <p class="mt-1 text-base font-black text-[#4E6E85] dark:text-sky-100">
                       {{ ticketPackage.availableTickets }} / {{ ticketPackage.capacity }}
                     </p>
                   </div>
                 </div>
 
-                <div class="mt-5 border-t border-[#F1E8DF] pt-4">
+                <!-- Actions -->
+                <div class="mt-5 border-t border-[#F1E8DF] pt-4 dark:border-(--admin-border)">
                   <button
                     type="button"
                     (click)="openSessionManager(ticketPackage)"
-                    class="mb-3 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#D7E4EF] bg-[#F2F8FC] px-4 py-2.5 text-sm font-extrabold text-[#557FA8] transition hover:bg-[#E5F0F8]"
+                    class="mb-3 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#D7E4EF] bg-[#F2F8FC] px-4 py-2.5 text-sm font-extrabold text-[#557FA8] transition hover:bg-[#E5F0F8] dark:border-sky-400/30 dark:bg-sky-400/15 dark:text-sky-300 dark:hover:bg-sky-400/25"
                   >
                     <svg lucideTicket [size]="15"></svg>
                     Manage Sessions
@@ -387,7 +428,7 @@
                     <button
                       type="button"
                       (click)="editPackage(ticketPackage)"
-                      class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#F0D1B3] bg-[#FFF5EB] px-4 py-2.5 text-sm font-extrabold text-[#C97839] transition hover:bg-[#FFE8D1]"
+                      class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#F0D1B3] bg-[#FFF5EB] px-4 py-2.5 text-sm font-extrabold text-[#C97839] transition hover:bg-[#FFE8D1] dark:border-orange-400/30 dark:bg-orange-400/15 dark:text-orange-300 dark:hover:bg-orange-400/25"
                     >
                       <svg lucidePencil [size]="15"></svg>
                       Edit
@@ -397,7 +438,7 @@
                       type="button"
                       (click)="openArchiveModal(ticketPackage)"
                       [disabled]="isArchiving() !== null"
-                      class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-extrabold text-red-500 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-60"
+                      class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-extrabold text-red-500 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-300 dark:hover:bg-red-400/20"
                     >
                       <svg lucideArchive [size]="15"></svg>
                       Archive
@@ -413,31 +454,40 @@
   </div>
 </section>
 
-<!-- Session Manager Modal -->
+<!-- =====================================
+     SESSION MANAGER MODAL
+====================================== -->
 @if (managingPackage(); as ticketPackage) {
   <div
-    class="fixed inset-0 z-50 flex items-center justify-center bg-[#221C16]/45 px-4 py-5 backdrop-blur-[3px]"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-[#221C16]/45 px-4 py-5 backdrop-blur-[3px] dark:bg-black/75"
   >
     <div
-      class="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[#DCE8F2] bg-white shadow-[0_24px_70px_rgba(34,28,22,0.28)]"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Manage package sessions"
+      class="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[#DCE8F2] bg-white shadow-[0_24px_70px_rgba(34,28,22,0.28)] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_24px_70px_rgba(0,0,0,0.4)]"
     >
       <!-- Modal Header -->
       <div
-        class="flex items-start justify-between gap-4 border-b border-[#E7EEF4] bg-[#F7FBFE] px-5 py-5"
+        class="flex items-start justify-between gap-4 border-b border-[#E7EEF4] bg-[#F7FBFE] px-5 py-5 dark:border-(--admin-border) dark:bg-(--admin-surface-raised)"
       >
         <div class="min-w-0">
           <span
-            class="inline-flex items-center gap-2 rounded-full border border-[#D7E4EF] bg-white px-3 py-1.5 text-sm font-extrabold text-[#557FA8]"
+            class="inline-flex items-center gap-2 rounded-full border border-[#D7E4EF] bg-white px-3 py-1.5 text-sm font-extrabold text-[#557FA8] dark:border-sky-400/30 dark:bg-sky-400/15 dark:text-sky-300"
           >
             <svg lucideTicket [size]="14"></svg>
             Session links
           </span>
 
-          <h2 class="mt-3 text-xl font-black text-[#2D241D]">Manage Sessions</h2>
+          <h2 class="mt-3 text-xl font-black text-[#2D241D] dark:text-(--admin-text)">
+            Manage Sessions
+          </h2>
 
-          <p class="mt-2 text-sm leading-relaxed text-[#7F7064]">
+          <p class="mt-2 text-sm leading-relaxed text-[#7F7064] dark:text-(--admin-text-muted)">
             Choose which active event sessions belong to
-            <span class="font-extrabold text-[#2D241D]"> {{ ticketPackage.name }} </span>.
+            <span class="font-extrabold text-[#2D241D] dark:text-(--admin-text)">
+              {{ ticketPackage.name }} </span
+            >.
           </p>
         </div>
 
@@ -445,37 +495,50 @@
           type="button"
           (click)="closeSessionManager()"
           [disabled]="isChangingSessionLink() !== null"
-          class="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#DCE5EC] bg-white text-[#7B8993] transition hover:bg-[#EEF5FA] disabled:cursor-not-allowed disabled:opacity-50"
+          aria-label="Close session manager"
+          class="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#DCE5EC] bg-white text-[#7B8993] transition hover:bg-[#EEF5FA] disabled:cursor-not-allowed disabled:opacity-50 dark:border-(--admin-border) dark:bg-(--admin-surface) dark:text-(--admin-text-muted) dark:hover:bg-(--admin-surface-muted)"
         >
           <svg lucideX [size]="18"></svg>
         </button>
       </div>
 
       <!-- Modal Body -->
-      <div class="overflow-y-auto p-5">
+      <div class="min-h-0 overflow-y-auto bg-white p-5 dark:bg-(--admin-surface)">
         @if (isLoadingSessions()) {
           <div class="space-y-3">
             @for (item of [1, 2, 3]; track item) {
-              <div class="animate-pulse rounded-2xl border border-[#E3EBF1] bg-[#FAFCFD] p-4">
-                <div class="h-4 w-32 rounded-full bg-[#E7EEF3]"></div>
-                <div class="mt-3 h-4 w-56 rounded-full bg-[#EEF3F6]"></div>
-                <div class="mt-4 h-10 rounded-full bg-[#EEF3F6]"></div>
+              <div
+                class="animate-pulse rounded-2xl border border-[#E3EBF1] bg-[#FAFCFD] p-4 dark:border-(--admin-border) dark:bg-(--admin-surface-raised)"
+              >
+                <div
+                  class="h-4 w-32 rounded-full bg-[#E7EEF3] dark:bg-(--admin-surface-muted)"
+                ></div>
+                <div
+                  class="mt-3 h-4 w-56 rounded-full bg-[#EEF3F6] dark:bg-(--admin-surface-muted)"
+                ></div>
+                <div
+                  class="mt-4 h-10 rounded-full bg-[#EEF3F6] dark:bg-(--admin-surface-muted)"
+                ></div>
               </div>
             }
           </div>
         } @else if (sessions().length === 0) {
           <div
-            class="rounded-2xl border border-dashed border-[#D8E5EE] bg-[#F9FCFE] px-5 py-10 text-center"
+            class="rounded-2xl border border-dashed border-[#D8E5EE] bg-[#F9FCFE] px-5 py-10 text-center dark:border-(--admin-border) dark:bg-(--admin-surface-raised)"
           >
             <div
-              class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#D7E4EF] bg-[#EFF7FC] text-[#557FA8]"
+              class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#D7E4EF] bg-[#EFF7FC] text-[#557FA8] dark:border-sky-400/30 dark:bg-sky-400/15 dark:text-sky-300"
             >
               <svg lucideTicket [size]="22"></svg>
             </div>
 
-            <h3 class="mt-4 text-lg font-black text-[#34434E]">No active sessions</h3>
+            <h3 class="mt-4 text-lg font-black text-[#34434E] dark:text-(--admin-text)">
+              No active sessions
+            </h3>
 
-            <p class="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-[#83929D]">
+            <p
+              class="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-[#83929D] dark:text-(--admin-text-muted)"
+            >
               This event does not currently have any active sessions available to link.
             </p>
           </div>
@@ -483,26 +546,30 @@
           <div class="space-y-3">
             @for (session of sessions(); track session.id) {
               <article
-                class="rounded-2xl border p-4 transition"
+                class="rounded-2xl border p-4 transition dark:border-(--admin-border)!"
                 [class.border-[#BFDCC7]]="isSessionLinked(session.id)"
                 [class.bg-[#F4FBF6]]="isSessionLinked(session.id)"
                 [class.border-[#E1E9EF]]="!isSessionLinked(session.id)"
                 [class.bg-[#FCFDFE]]="!isSessionLinked(session.id)"
+                [class.dark:!bg-[#30402F]]="isSessionLinked(session.id)"
+                [class.dark:!bg-[#403026]]="!isSessionLinked(session.id)"
               >
                 <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   <div class="min-w-0">
                     <div class="flex flex-wrap items-center gap-2">
-                      <h3 class="text-base font-black text-[#2D3740]">Session #{{ session.id }}</h3>
+                      <h3 class="text-base font-black text-[#2D3740] dark:text-(--admin-text)">
+                        Session #{{ session.id }}
+                      </h3>
 
                       @if (session.eventRecurrenceId !== null) {
                         <span
-                          class="rounded-full border border-[#D7E4EF] bg-[#EEF6FC] px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-[#557FA8]"
+                          class="rounded-full border border-[#D7E4EF] bg-[#EEF6FC] px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-[#557FA8] dark:border-sky-400/30 dark:bg-sky-400/15 dark:text-sky-300"
                         >
                           Generated
                         </span>
                       } @else {
                         <span
-                          class="rounded-full border border-[#F0D7AE] bg-[#FFF8E8] px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-[#A97932]"
+                          class="rounded-full border border-[#F0D7AE] bg-[#FFF8E8] px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-[#A97932] dark:border-amber-400/30 dark:bg-amber-400/15 dark:text-amber-300"
                         >
                           Manual
                         </span>
@@ -510,23 +577,25 @@
 
                       @if (isSessionLinked(session.id)) {
                         <span
-                          class="rounded-full border border-[#CFE7D6] bg-[#EAF7EE] px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-[#4F8F61]"
+                          class="rounded-full border border-[#CFE7D6] bg-[#EAF7EE] px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-[#4F8F61] dark:border-green-400/30 dark:bg-green-400/15 dark:text-green-300"
                         >
                           Linked
                         </span>
                       }
                     </div>
 
-                    <p class="mt-3 text-sm font-semibold text-[#657680]">
+                    <p class="mt-3 text-sm font-semibold text-[#657680] dark:text-(--admin-text)">
                       {{ session.startDateTime }}
                     </p>
 
                     @if (session.endDateTime) {
-                      <p class="mt-1 text-sm text-[#8C9AA3]">Ends: {{ session.endDateTime }}</p>
+                      <p class="mt-1 text-sm text-[#8C9AA3] dark:text-(--admin-text-muted)">
+                        Ends: {{ session.endDateTime }}
+                      </p>
                     }
 
                     @if (session.venue || session.hall) {
-                      <p class="mt-3 text-sm text-[#85766A]">
+                      <p class="mt-3 text-sm text-[#85766A] dark:text-(--admin-text-muted)">
                         @if (session.venue) {
                           <span class="font-bold">{{ session.venue }}</span>
                         }
@@ -542,36 +611,46 @@
                     }
                   </div>
 
+                  <!-- Session Details -->
                   <div class="grid shrink-0 grid-cols-2 gap-2 sm:min-w-52">
-                    <div class="rounded-xl border border-[#DCE8F2] bg-white px-3 py-3">
-                      <p class="text-xs font-extrabold uppercase tracking-wide text-[#7C909F]">
+                    <div
+                      class="rounded-xl border border-[#DCE8F2] bg-white px-3 py-3 dark:border-sky-400/25 dark:bg-(--admin-surface)"
+                    >
+                      <p
+                        class="text-xs font-extrabold uppercase tracking-wide text-[#7C909F] dark:text-sky-300"
+                      >
                         Availability
                       </p>
 
-                      <p class="mt-1 text-sm font-black text-[#4E6E85]">
+                      <p class="mt-1 text-sm font-black text-[#4E6E85] dark:text-(--admin-text)">
                         {{ session.availableTickets }} / {{ session.capacity }}
                       </p>
                     </div>
 
-                    <div class="rounded-xl border border-[#F0D7AE] bg-white px-3 py-3">
-                      <p class="text-xs font-extrabold uppercase tracking-wide text-[#A18450]">
+                    <div
+                      class="rounded-xl border border-[#F0D7AE] bg-white px-3 py-3 dark:border-amber-400/25 dark:bg-(--admin-surface)"
+                    >
+                      <p
+                        class="text-xs font-extrabold uppercase tracking-wide text-[#A18450] dark:text-amber-300"
+                      >
                         Price
                       </p>
 
-                      <p class="mt-1 text-sm font-black text-[#704C24]">
+                      <p class="mt-1 text-sm font-black text-[#704C24] dark:text-(--admin-text)">
                         {{ session.price }}
                       </p>
                     </div>
                   </div>
                 </div>
 
-                <div class="mt-4 border-t border-[#E7EEF2] pt-4">
+                <!-- Link / Unlink -->
+                <div class="mt-4 border-t border-[#E7EEF2] pt-4 dark:border-(--admin-border)">
                   @if (isSessionLinked(session.id)) {
                     <button
                       type="button"
                       (click)="toggleSessionLink(session.id)"
                       [disabled]="isChangingSessionLink() !== null"
-                      class="inline-flex w-full cursor-pointer items-center justify-center rounded-full border border-[#EBC7C1] bg-[#FFF4F2] px-4 py-2.5 text-sm font-extrabold text-[#B65B50] transition hover:bg-[#FCE6E2] disabled:cursor-not-allowed disabled:opacity-55"
+                      class="inline-flex w-full cursor-pointer items-center justify-center rounded-full border border-[#EBC7C1] bg-[#FFF4F2] px-4 py-2.5 text-sm font-extrabold text-[#B65B50] transition hover:bg-[#FCE6E2] disabled:cursor-not-allowed disabled:opacity-55 dark:border-red-400/30 dark:bg-red-400/15 dark:text-red-300 dark:hover:bg-red-400/25"
                     >
                       @if (isChangingSessionLink() === session.id) {
                         Unlinking...
@@ -584,7 +663,7 @@
                       type="button"
                       (click)="toggleSessionLink(session.id)"
                       [disabled]="isChangingSessionLink() !== null"
-                      class="inline-flex w-full cursor-pointer items-center justify-center rounded-full border border-[#CFE7D6] bg-[#EFF9F2] px-4 py-2.5 text-sm font-extrabold text-[#4F8F61] transition hover:bg-[#E3F3E8] disabled:cursor-not-allowed disabled:opacity-55"
+                      class="inline-flex w-full cursor-pointer items-center justify-center rounded-full border border-[#CFE7D6] bg-[#EFF9F2] px-4 py-2.5 text-sm font-extrabold text-[#4F8F61] transition hover:bg-[#E3F3E8] disabled:cursor-not-allowed disabled:opacity-55 dark:border-green-400/30 dark:bg-green-400/15 dark:text-green-300 dark:hover:bg-green-400/25"
                     >
                       @if (isChangingSessionLink() === session.id) {
                         Linking...
@@ -602,9 +681,11 @@
 
       <!-- Modal Footer -->
       <div
-        class="border-t border-[#E7EEF4] bg-[#FAFCFD] px-5 py-4 sm:flex sm:items-center sm:justify-between"
+        class="border-t border-[#E7EEF4] bg-[#FAFCFD] px-5 py-4 sm:flex sm:items-center sm:justify-between dark:border-(--admin-border) dark:bg-(--admin-surface-raised)"
       >
-        <p class="mb-3 text-sm leading-relaxed text-[#8C9AA3] sm:mb-0">
+        <p
+          class="mb-3 text-sm leading-relaxed text-[#8C9AA3] sm:mb-0 dark:text-(--admin-text-muted)"
+        >
           Only active sessions for this event are available here.
         </p>
 
@@ -612,7 +693,7 @@
           type="button"
           (click)="closeSessionManager()"
           [disabled]="isChangingSessionLink() !== null"
-          class="inline-flex w-full cursor-pointer items-center justify-center rounded-full border border-[#DCE5EC] bg-white px-5 py-2.5 text-sm font-extrabold text-[#5F6F79] transition hover:bg-[#F1F6F9] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+          class="inline-flex w-full cursor-pointer items-center justify-center rounded-full border border-[#DCE5EC] bg-white px-5 py-2.5 text-sm font-extrabold text-[#5F6F79] transition hover:bg-[#F1F6F9] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto dark:border-(--admin-border) dark:bg-(--admin-surface) dark:text-(--admin-text) dark:hover:bg-(--admin-surface-muted)"
         >
           Done
         </button>
@@ -621,34 +702,43 @@
   </div>
 }
 
-<!-- Archive Modal -->
+<!-- =====================================
+     ARCHIVE MODAL
+====================================== -->
 @if (packageToArchive(); as ticketPackage) {
   <div
-    class="fixed inset-0 z-50 flex items-center justify-center bg-[#221C16]/45 px-4 backdrop-blur-[3px]"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-[#221C16]/45 px-4 backdrop-blur-[3px] dark:bg-black/75"
   >
     <div
-      class="w-full max-w-md rounded-3xl border border-[#F0DED0] bg-white p-6 shadow-[0_24px_70px_rgba(34,28,22,0.25)]"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Archive ticket package"
+      class="w-full max-w-md rounded-3xl border border-[#F0DED0] bg-white p-6 shadow-[0_24px_70px_rgba(34,28,22,0.25)] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_24px_70px_rgba(0,0,0,0.4)]"
     >
       <div class="flex items-start justify-between gap-4">
         <div class="flex gap-3">
           <div
-            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-red-200 bg-red-50 text-red-500"
+            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-red-200 bg-red-50 text-red-500 dark:border-red-400/30 dark:bg-red-400/15 dark:text-red-300"
           >
             <svg lucideArchive [size]="20"></svg>
           </div>
 
           <div>
             <span
-              class="inline-flex rounded-full bg-red-50 px-3 py-1.5 text-sm font-extrabold text-red-500"
+              class="inline-flex rounded-full bg-red-50 px-3 py-1.5 text-sm font-extrabold text-red-500 dark:bg-red-400/15 dark:text-red-300"
             >
               Archive
             </span>
 
-            <h2 class="mt-3 text-xl font-black text-[#221C16]">Archive ticket package?</h2>
+            <h2 class="mt-3 text-xl font-black text-[#221C16] dark:text-(--admin-text)">
+              Archive ticket package?
+            </h2>
 
-            <p class="mt-2 text-sm leading-6 text-[#7E7064]">
+            <p class="mt-2 text-sm leading-6 text-[#7E7064] dark:text-(--admin-text-muted)">
               Are you sure you want to archive
-              <span class="font-extrabold text-[#221C16]"> {{ ticketPackage.name }} </span>?
+              <span class="font-extrabold text-[#221C16] dark:text-(--admin-text)">
+                {{ ticketPackage.name }} </span
+              >?
             </p>
           </div>
         </div>
@@ -657,18 +747,21 @@
           type="button"
           (click)="closeArchiveModal()"
           [disabled]="isArchiving() !== null"
-          class="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#EEE3D9] text-[#8B7B6D] transition hover:bg-[#F7F1EB] disabled:cursor-not-allowed disabled:opacity-50"
+          aria-label="Close archive dialog"
+          class="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#EEE3D9] text-[#8B7B6D] transition hover:bg-[#F7F1EB] disabled:cursor-not-allowed disabled:opacity-50 dark:border-(--admin-border) dark:bg-(--admin-surface-raised) dark:text-(--admin-text-muted) dark:hover:bg-(--admin-surface-muted)"
         >
           <svg lucideX [size]="18"></svg>
         </button>
       </div>
 
-      <div class="mt-5 rounded-2xl border border-[#F0D1CC] bg-[#FFF6F4] p-4">
-        <p class="text-sm font-bold text-[#A65047]">
+      <div
+        class="mt-5 rounded-2xl border border-[#F0D1CC] bg-[#FFF6F4] p-4 dark:border-red-400/30 dark:bg-red-400/10"
+      >
+        <p class="text-sm font-bold text-[#A65047] dark:text-red-200">
           This package will no longer appear as active.
         </p>
 
-        <p class="mt-2 text-sm leading-relaxed text-[#8B6D69]">
+        <p class="mt-2 text-sm leading-relaxed text-[#8B6D69] dark:text-red-200/80">
           It will remain stored as archived and will not be permanently deleted.
         </p>
       </div>
@@ -678,7 +771,7 @@
           type="button"
           (click)="closeArchiveModal()"
           [disabled]="isArchiving() !== null"
-          class="cursor-pointer rounded-full border border-[#E6D9CC] bg-white px-5 py-3 text-base font-bold text-[#5E5146] transition hover:bg-[#FAF5F0] disabled:cursor-not-allowed disabled:opacity-50"
+          class="cursor-pointer rounded-full border border-[#E6D9CC] bg-white px-5 py-3 text-base font-bold text-[#5E5146] transition hover:bg-[#FAF5F0] disabled:cursor-not-allowed disabled:opacity-50 dark:border-(--admin-border) dark:bg-(--admin-surface-raised) dark:text-(--admin-text) dark:hover:bg-(--admin-surface-muted)"
         >
           Cancel
         </button>

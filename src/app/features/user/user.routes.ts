@@ -56,7 +56,7 @@ export const USER_ROUTES: Routes = [
             path: 'for-you',
             title: 'For You',
             data: {
-              pageBackground: '#F7F0E7',
+              pageBackground: '#FFFAF6',
             },
             loadComponent: () =>
               import('./for-you/pages/for-you-page/for-you-page.component').then(

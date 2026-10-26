@@ -1,6 +1,9 @@
-<!-- Mobile top bar -->
+<!-- ========================================= -->
+<!-- MOBILE TOP BAR -->
+<!-- ========================================= -->
+
 <header
-  class="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-[#E7DDD3] bg-[#F8F4EF]/95 px-4 backdrop-blur lg:hidden"
+  class="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-[#E7DDD3] bg-[#F8F4EF]/95 px-4 backdrop-blur lg:hidden dark:border-(--admin-border) dark:bg-[#2C211B]/95"
 >
   <div class="flex items-center gap-2.5">
     <div
@@ -10,9 +13,13 @@
     </div>
 
     <div>
-      <p class="text-sm font-extrabold leading-tight text-[#221C16]">PickEvent</p>
+      <p class="text-sm font-extrabold leading-tight text-[#221C16] dark:text-(--admin-text)">
+        PickEvent
+      </p>
 
-      <p class="text-[11px] font-bold leading-tight text-[#8B7B6D]">{{ adminName }}</p>
+      <p class="text-[11px] font-bold leading-tight text-[#8B7B6D] dark:text-(--admin-text-muted)">
+        {{ adminName }}
+      </p>
     </div>
   </div>
 
@@ -20,7 +27,8 @@
     type="button"
     (click)="toggleMenu()"
     aria-label="Toggle admin navigation"
-    class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-[#E5D8CC] bg-white text-[#5F5146] shadow-sm transition hover:bg-[#FFF1E3] hover:text-[#C8752D]"
+    [attr.aria-expanded]="isMenuOpen()"
+    class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-[#E5D8CC] bg-white text-[#5F5146] shadow-sm transition hover:bg-[#FFF1E3] hover:text-[#C8752D] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:text-(--admin-text) dark:hover:bg-(--admin-surface-muted) dark:hover:text-[#F0A15F]"
   >
     @if (isMenuOpen()) {
       <svg lucideX [size]="20"></svg>
@@ -30,23 +38,32 @@
   </button>
 </header>
 
-<!-- Mobile overlay -->
+<!-- ========================================= -->
+<!-- MOBILE OVERLAY -->
+<!-- ========================================= -->
+
 @if (isMenuOpen()) {
   <button
     type="button"
     aria-label="Close admin menu"
     (click)="closeMenu()"
-    class="fixed inset-0 z-40 bg-[#221C16]/45 backdrop-blur-[2px] lg:hidden"
+    class="fixed inset-0 z-40 bg-[#221C16]/45 backdrop-blur-[2px] lg:hidden dark:bg-black/60"
   ></button>
 }
 
-<!-- Sidebar / Mobile drawer -->
+<!-- ========================================= -->
+<!-- SIDEBAR / MOBILE DRAWER -->
+<!-- ========================================= -->
+
 <aside
-  class="fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-[#221C16] text-[#E8DED3] shadow-[10px_0_30px_rgba(34,28,22,0.18)] transition-transform duration-300 lg:z-30 lg:translate-x-0 lg:shadow-none"
+  class="fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-[#221C16] text-[#E8DED3] shadow-[10px_0_30px_rgba(34,28,22,0.18)] transition-transform duration-300 lg:z-30 lg:translate-x-0 lg:shadow-none dark:bg-[#17110E] dark:text-[#EBDDD0] dark:shadow-[10px_0_30px_rgba(0,0,0,0.25)]"
   [class.translate-x-0]="isMenuOpen()"
   [class.-translate-x-full]="!isMenuOpen()"
 >
-  <!-- Brand -->
+  <!-- ========================================= -->
+  <!-- BRAND -->
+  <!-- ========================================= -->
+
   <div class="flex items-center justify-between px-5 py-5 lg:px-6 lg:py-7">
     <div class="flex items-center gap-3">
       <div
@@ -58,11 +75,13 @@
       <div>
         <h1 class="text-lg font-extrabold leading-tight text-white">PickEvent</h1>
 
-        <p class="text-lg font-extrabold leading-tight text-white">{{ adminName }}</p>
+        <p class="text-lg font-extrabold leading-tight text-white">
+          {{ adminName }}
+        </p>
       </div>
     </div>
 
-    <!-- Mobile close -->
+    <!-- Mobile Close -->
     <button
       type="button"
       (click)="closeMenu()"
@@ -73,9 +92,12 @@
     </button>
   </div>
 
-  <div class="mx-4 border-t border-white/10"></div>
+  <div class="mx-4 border-t border-white/10 dark:border-white/10"></div>
 
-  <!-- Navigation -->
+  <!-- ========================================= -->
+  <!-- NAVIGATION -->
+  <!-- ========================================= -->
+
   <nav class="flex-1 space-y-2 overflow-y-auto px-4 py-4">
     <!-- Dashboard -->
     <a
@@ -83,7 +105,7 @@
       routerLinkActive="bg-[#4A3323] text-[#F0A15F]"
       [routerLinkActiveOptions]="{ exact: true }"
       (click)="closeMenu()"
-      class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#D8CDC2] transition hover:bg-white/5 hover:text-white"
+      class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#D8CDC2] transition hover:bg-white/5 hover:text-white dark:hover:bg-[#34271F]"
     >
       <svg lucideGrid2X2 [size]="18"></svg>
       <span>Dashboard</span>
@@ -94,7 +116,7 @@
       routerLink="/admin/events"
       routerLinkActive="bg-[#4A3323] text-[#F0A15F]"
       (click)="closeMenu()"
-      class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#D8CDC2] transition hover:bg-white/5 hover:text-white"
+      class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#D8CDC2] transition hover:bg-white/5 hover:text-white dark:hover:bg-[#34271F]"
     >
       <svg lucideCalendarDays [size]="18"></svg>
       <span>Events</span>
@@ -105,7 +127,7 @@
       routerLink="/admin/bookings"
       routerLinkActive="bg-[#4A3323] text-[#F0A15F]"
       (click)="closeMenu()"
-      class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#D8CDC2] transition hover:bg-white/5 hover:text-white"
+      class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#D8CDC2] transition hover:bg-white/5 hover:text-white dark:hover:bg-[#34271F]"
     >
       <svg lucideTicket [size]="18"></svg>
       <span>Bookings</span>
@@ -116,7 +138,7 @@
       routerLink="/admin/categories"
       routerLinkActive="bg-[#4A3323] text-[#F0A15F]"
       (click)="closeMenu()"
-      class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#D8CDC2] transition hover:bg-white/5 hover:text-white"
+      class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#D8CDC2] transition hover:bg-white/5 hover:text-white dark:hover:bg-[#34271F]"
     >
       <svg lucideTags [size]="18"></svg>
       <span>Categories</span>
@@ -127,19 +149,47 @@
       routerLink="/admin/users"
       routerLinkActive="bg-[#4A3323] text-[#F0A15F]"
       (click)="closeMenu()"
-      class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#D8CDC2] transition hover:bg-white/5 hover:text-white"
+      class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#D8CDC2] transition hover:bg-white/5 hover:text-white dark:hover:bg-[#34271F]"
     >
       <svg lucideUsers [size]="18"></svg>
       <span>Users</span>
     </a>
   </nav>
 
-  <!-- Logout -->
+  <!-- ========================================= -->
+  <!-- THEME TOGGLE + LOGOUT -->
+  <!-- ========================================= -->
+
   <div class="border-t border-white/10 p-4">
+    <!-- Theme Toggle -->
+    <button
+      type="button"
+      (click)="toggleTheme()"
+      [attr.aria-label]="themeService.isDark() ? 'Switch to light mode' : 'Switch to dark mode'"
+      [attr.aria-pressed]="themeService.isDark()"
+      [attr.title]="themeService.isDark() ? 'Switch to light mode' : 'Switch to dark mode'"
+      class="mb-1 flex w-full cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#D8CDC2] transition hover:bg-white/5 hover:text-white dark:hover:bg-[#34271F]"
+    >
+      <span
+        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-[#F0A15F] transition-colors dark:bg-[#493527] dark:text-[#F0A15F]"
+      >
+        @if (themeService.isDark()) {
+          <svg lucideSunMedium [size]="19" [strokeWidth]="1.9"></svg>
+        } @else {
+          <svg lucideMoonStar [size]="19" [strokeWidth]="1.9"></svg>
+        }
+      </span>
+
+      <span>
+        {{ themeService.isDark() ? 'Light Mode' : 'Dark Mode' }}
+      </span>
+    </button>
+
+    <!-- Logout -->
     <button
       type="button"
       (click)="logout()"
-      class="flex w-full cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#D8CDC2] transition hover:bg-white/5 hover:text-white"
+      class="flex w-full cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#D8CDC2] transition hover:bg-white/5 hover:text-white dark:hover:bg-[#34271F]"
     >
       <svg lucideLogOut [size]="18"></svg>
       <span>Logout</span>

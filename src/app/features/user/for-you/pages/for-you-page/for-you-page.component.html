@@ -1,30 +1,32 @@
-
 <section
-  class="for-you-page relative min-h-screen overflow-hidden px-4 py-6 sm:px-7 lg:px-10"
+  class="relative min-h-screen overflow-hidden bg-[#FFFAF6] px-4 py-6 text-[#2A2824] sm:px-7 lg:px-10 dark:bg-transparent dark:text-(--theme-text)"
 >
-  <!-- Background -->
-  <div class="page-glow page-glow-one"></div>
-  <div class="page-glow page-glow-two"></div>
+  <!-- Background Decoration -->
+  <div
+    class="pointer-events-none absolute top-35 -left-47.5 size-90 rounded-full bg-orange-400/7 blur-3xl dark:bg-orange-400/5"
+  ></div>
+
+  <div
+    class="pointer-events-none absolute top-180 -right-55 h-105 w-105 rounded-full bg-[#688B63]/5 blur-3xl dark:bg-purple-500/5"
+  ></div>
 
   <div class="relative z-10 mx-auto max-w-7xl">
-
     <!-- ========================================= -->
     <!-- HERO -->
     <!-- ========================================= -->
 
     <section
-      class="discovery-hero grid gap-7.5 overflow-hidden p-7.5 max-lg:grid-cols-1 max-sm:gap-4.75 max-sm:p-4.5"
+      class="grid min-h-97.5 grid-cols-[minmax(0,1.02fr)_minmax(360px,0.98fr)] gap-7.5 overflow-hidden rounded-4xl border border-[#EFE2D6] bg-linear-to-br from-[#FFF4E8] via-[#FFFAF6] to-[#F2F5EC] p-7.5 shadow-[0_18px_50px_rgba(86,63,43,0.08)] max-lg:grid-cols-1 max-sm:gap-4.75 max-sm:rounded-3xl max-sm:p-4.5 dark:border-(--theme-border) dark:from-[#171A28] dark:via-[#1D2132] dark:to-[#232036] dark:shadow-[0_18px_50px_rgba(0,0,0,0.25)]"
     >
-
+      <!-- Hero Content -->
       <div
-        class="hero-copy flex flex-col justify-center px-4 py-4.5 max-lg:px-1.5 max-lg:pt-3 max-lg:pb-1 max-sm:px-1.25 max-sm:pt-3 max-sm:pb-1.5"
+        class="flex flex-col justify-center px-4 py-4.5 max-lg:px-1.5 max-lg:pt-3 max-lg:pb-1 max-sm:px-1.25 max-sm:pt-3 max-sm:pb-1.5"
       >
-
         <div
-          class="hero-label inline-flex w-fit items-center gap-2.25 text-[10px] font-black tracking-[0.17em] uppercase"
+          class="inline-flex w-fit items-center gap-2.25 text-[10px] font-black tracking-[0.17em] text-[#D96824] uppercase dark:text-orange-300"
         >
           <span
-            class="hero-label-icon flex size-8 items-center justify-center rounded-[11px] text-white"
+            class="flex size-8 items-center justify-center rounded-[11px] bg-[#F07A24] text-white shadow-[0_8px_20px_rgba(240,122,36,0.18)]"
           >
             <svg lucideSparkles [size]="15"></svg>
           </span>
@@ -33,100 +35,83 @@
         </div>
 
         <h1
-          class="mt-4.5 max-w-155 font-black tracking-[-0.045em]"
+          class="mt-4.5 max-w-155 text-[clamp(42px,4.8vw,66px)] leading-[0.98] font-black tracking-[-0.045em] text-[#2A2824] max-sm:text-[clamp(35px,9vw,48px)] max-sm:leading-[1.04] max-[380px]:text-[35px] dark:text-(--theme-text)"
         >
           Your next plan
-          <span>starts here.</span>
+          <span class="text-[#F07A24] dark:text-[#FF9B58]"> starts here. </span>
         </h1>
 
         <p
-          class="mt-4.75 max-w-130 text-[15px] leading-[1.8] max-sm:text-[13px] max-sm:leading-[1.65]"
+          class="mt-4.75 max-w-130 text-[15px] leading-[1.8] text-[#7D756D] max-sm:text-[13px] max-sm:leading-[1.65] dark:text-(--theme-text-muted)"
         >
-          A fresh mix of events picked around what
-          you enjoy and how you feel today.
+          A fresh mix of events picked around what you enjoy and how you feel today.
         </p>
 
-        <div
-          class="hero-actions mt-6.5 flex flex-wrap items-center gap-2.75 max-sm:mt-5"
-        >
-
+        <div class="mt-6.5 flex flex-wrap items-center gap-2.75 max-sm:mt-5">
           <button
             type="button"
-            class="refresh-button inline-flex min-h-11 items-center justify-center gap-2 rounded-[14px] px-4.25 py-2.75 text-[13px] font-black text-white max-sm:min-h-10.5 max-sm:px-3.5 max-sm:py-2.5 max-sm:text-xs"
+            class="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[14px] bg-[#F07A24] px-4.25 py-2.75 text-[13px] font-black text-white shadow-[0_10px_24px_rgba(240,122,36,0.2)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#DF6B21] hover:shadow-[0_14px_30px_rgba(240,122,36,0.26)] disabled:cursor-not-allowed disabled:opacity-60 max-sm:min-h-10.5 max-sm:px-3.5 max-sm:py-2.5 max-sm:text-xs"
             (click)="refreshRecommendations()"
             [disabled]="isLoading()"
           >
-            <svg
-              lucideRefreshCw
-              [size]="17"
-              [class.animate-spin]="isLoading()"
-            ></svg>
+            <svg lucideRefreshCw [size]="17" [class.animate-spin]="isLoading()"></svg>
 
-            {{
-              isLoading()
-                ? 'Refreshing...'
-                : 'Refresh picks'
-            }}
+            {{ isLoading() ? 'Refreshing...' : 'Refresh picks' }}
           </button>
 
           @if (events().length > 0) {
             <span
-              class="pick-count inline-flex min-h-10.5 items-center rounded-full px-3.5 py-2.25 text-xs font-extrabold"
+              class="inline-flex min-h-10.5 items-center rounded-full border border-[#E9DDD2] bg-white/75 px-3.5 py-2.25 text-xs font-extrabold text-[#756D65] shadow-sm dark:border-(--theme-border) dark:bg-(--theme-surface-muted) dark:text-(--theme-text)"
             >
               {{ events().length }} picks for you
             </span>
           }
-
         </div>
       </div>
 
       <!-- Featured Recommendation -->
-
       @if (events().length > 0) {
         <a
-          class="featured-pick relative block min-h-82.5 overflow-hidden max-lg:min-h-90 max-sm:min-h-62.5"
+          class="group relative isolate block min-h-82.5 overflow-hidden rounded-[27px] border border-white/50 bg-[#EADFD6] shadow-[0_18px_45px_rgba(70,52,37,0.14)] max-lg:min-h-90 max-sm:min-h-62.5 max-sm:rounded-[19px] dark:border-white/10 dark:bg-(--theme-surface-muted) dark:shadow-[0_18px_45px_rgba(0,0,0,0.3)]"
           [routerLink]="['/events', events()[0].id]"
         >
           <img
-            class="absolute inset-0 h-full w-full object-cover object-center"
+            class="absolute inset-0 h-full w-full object-cover object-center transition-[transform,filter] duration-500 group-hover:scale-105 group-hover:saturate-110"
             [src]="getImageUrl(events()[0].imageUrl)"
             [alt]="events()[0].title"
             (error)="handleImageError($event)"
           />
 
           <div
-            class="featured-overlay absolute inset-0 z-1"
+            class="absolute inset-0 z-1 bg-linear-to-t from-black/85 via-black/40 to-transparent"
           ></div>
 
           <span
-            class="featured-label absolute top-4 left-4 z-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.75 text-[10px] font-black"
+            class="absolute top-4 left-4 z-2 inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/95 px-2.5 py-1.75 text-[10px] font-black text-[#E56D25] backdrop-blur-xl dark:border-white/20 dark:bg-[#171A28]/95 dark:text-orange-300"
           >
             <svg lucideSparkles [size]="13"></svg>
             Top pick
           </span>
 
           <div
-            class="featured-content absolute right-5.25 bottom-5.25 left-5.25 z-2 text-white max-sm:right-4 max-sm:bottom-4 max-sm:left-4"
+            class="absolute right-5.25 bottom-5.25 left-5.25 z-2 text-white max-sm:right-4 max-sm:bottom-4 max-sm:left-4"
           >
-            <span
-              class="text-[10px] font-black tracking-[0.12em] uppercase"
-            >
+            <span class="text-[10px] font-black tracking-[0.12em] text-[#FFC08F] uppercase">
               {{ events()[0].category.name }}
             </span>
 
             <h3
-              class="mt-1.5 max-w-117.5 font-black leading-[1.08] tracking-tight"
+              class="mt-1.5 max-w-117.5 text-[clamp(22px,2.2vw,30px)] leading-[1.08] font-black tracking-tight max-sm:text-[23px]"
             >
               {{ events()[0].title }}
             </h3>
 
-            <p class="mt-1.75 text-xs font-semibold">
+            <p class="mt-1.75 text-xs font-semibold text-white/75">
               {{ events()[0].venue }}
             </p>
           </div>
         </a>
       }
-
     </section>
 
     <!-- ========================================= -->
@@ -134,167 +119,126 @@
     <!-- ========================================= -->
 
     <section
-      class="mood-section relative mt-6.25 px-6.5 py-6 max-sm:mt-4.5 max-sm:px-4.5 max-sm:py-5 max-[380px]:px-3.5 max-[380px]:py-4.5"
+      class="relative mt-6.25 rounded-[25px] border border-[#EEE2D8] bg-white/85 px-6.5 py-6 shadow-[0_12px_32px_rgba(70,52,37,0.045)] backdrop-blur-2xl max-sm:mt-4.5 max-sm:rounded-[22px] max-sm:px-4.5 max-sm:py-5 max-[380px]:px-3.5 max-[380px]:py-4.5 dark:border-(--theme-border) dark:bg-(--theme-surface)/95 dark:shadow-[0_12px_32px_rgba(0,0,0,0.2)]"
     >
-
-      <div
-        class="mood-heading flex items-end justify-between gap-5.5 max-lg:items-start max-sm:block"
-      >
+      <div class="flex items-end justify-between gap-5.5 max-lg:items-start max-sm:block">
         <div>
           <span
-            class="section-kicker text-[10px] font-black tracking-[0.17em] uppercase"
+            class="text-[10px] font-black tracking-[0.17em] text-[#E56D25] uppercase dark:text-orange-300"
           >
             Match your mood
           </span>
 
           <h2
-            class="mt-1.25 text-[25px] font-black tracking-[-0.027em] max-sm:text-[22px] max-sm:leading-[1.2] max-[380px]:text-xl"
+            class="mt-1.25 text-[25px] font-black tracking-[-0.027em] text-[#2B2925] max-sm:text-[22px] max-sm:leading-[1.2] max-[380px]:text-xl dark:text-(--theme-text)"
           >
             What are you in the mood for?
           </h2>
         </div>
 
         <p
-          class="max-w-85 text-right text-xs leading-[1.55] max-lg:text-left max-sm:mt-1.75 max-sm:max-w-none"
+          class="max-w-85 text-right text-xs leading-[1.55] text-[#A39A91] max-lg:text-left max-sm:mt-1.75 max-sm:max-w-none dark:text-(--theme-text-muted)"
         >
           Change the vibe and we'll remix your picks.
         </p>
       </div>
 
-      <!-- ===================================== -->
-      <!-- DESKTOP MOOD CHIPS -->
-      <!-- ===================================== -->
-
-      <div class="mood-desktop mt-4.75 max-sm:hidden">
-
-        <div
-          class="mood-scroll flex flex-wrap items-center gap-2.25"
-          aria-label="Choose a mood"
-        >
-
+      <!-- Desktop Mood Chips -->
+      <div class="mt-4.75 max-sm:hidden">
+        <div class="flex flex-wrap items-center gap-2.25" aria-label="Choose a mood">
           @for (mood of moodOptions; track mood.label) {
-
             <button
               type="button"
-              class="mood-chip inline-flex min-h-10.5 shrink-0 items-center gap-2 rounded-full py-1.25 pr-3.25 pl-1.25 text-[11px]"
+              class="mood-chip group/chip inline-flex min-h-10.5 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-[#ECE2D9] bg-white py-1.25 pr-3.25 pl-1.25 text-[11px] font-extrabold text-[#706960] shadow-sm transition-all duration-200 hover:-translate-y-px hover:border-(--mood) disabled:cursor-not-allowed disabled:opacity-55 dark:border-(--theme-border) dark:bg-(--theme-surface-raised) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted)"
               [attr.data-tone]="mood.tone"
               [class.mood-chip-active]="selectedMood() === mood.value"
               [attr.aria-pressed]="selectedMood() === mood.value"
               [disabled]="isLoading()"
               (click)="selectMood(mood.value)"
             >
-
               <span
-                class="mood-chip-icon flex size-7.75 shrink-0 items-center justify-center rounded-full"
+                class="mood-chip-icon flex size-7.75 shrink-0 items-center justify-center rounded-full bg-(--mood-soft) text-(--mood) transition-transform duration-200 dark:bg-(--theme-surface-muted)"
               >
-
                 @switch (mood.value) {
-
                   @case ('LaughAndChill') {
                     <svg lucideLaugh [size]="17"></svg>
                   }
-
                   @case ('LiveEnergy') {
                     <svg lucideZap [size]="17"></svg>
                   }
-
                   @case ('CreativeMood') {
                     <svg lucidePalette [size]="17"></svg>
                   }
-
                   @case ('AdventureMode') {
                     <svg lucideRocket [size]="17"></svg>
                   }
-
                   @case ('CalmAndCozy') {
                     <svg lucideCoffee [size]="17"></svg>
                   }
-
                   @case ('FamilyTime') {
                     <svg lucideUsers [size]="17"></svg>
                   }
-
                   @case ('DateNight') {
                     <svg lucideHeart [size]="17"></svg>
                   }
-
                   @default {
                     <svg lucideSparkles [size]="17"></svg>
                   }
-
                 }
-
               </span>
 
               {{ mood.label }}
-
             </button>
-
           }
-
         </div>
       </div>
 
-      <!-- ===================================== -->
-      <!-- MOBILE MOOD DROPDOWN -->
-      <!-- ===================================== -->
-
-      <div class="mood-mobile mt-4.5 hidden max-sm:block">
-
+      <!-- Mobile Mood Selector -->
+      <div class="mt-4.5 hidden max-sm:block">
         <div
-          class="mood-mobile-control flex w-full min-w-0 items-center rounded-2xl bg-white"
+          class="mood-mobile-control flex w-full min-w-0 items-center rounded-2xl border border-[#EADED3] bg-white shadow-sm dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
           [attr.data-tone]="selectedMoodOption().tone"
         >
-
           <button
             type="button"
-            class="mood-select-trigger flex min-h-15.5 min-w-0 flex-1 items-center gap-3 px-3.25 py-2.5 text-left max-[380px]:gap-2.25 max-[380px]:p-2.25"
+            class="flex min-h-15.5 min-w-0 flex-1 cursor-pointer items-center gap-3 px-3.25 py-2.5 text-left disabled:cursor-not-allowed disabled:opacity-60 max-[380px]:gap-2.25 max-[380px]:p-2.25"
             [disabled]="isLoading()"
             [attr.aria-expanded]="isMoodMenuOpen()"
             aria-controls="mobile-mood-options"
             (click)="toggleMoodMenu()"
           >
-
             <span
-              class="mood-select-icon flex size-9.5 shrink-0 items-center justify-center rounded-xl max-[380px]:size-8.5"
+              class="flex size-9.5 shrink-0 items-center justify-center rounded-xl bg-(--mood-soft) text-(--mood) max-[380px]:size-8.5 dark:bg-(--theme-surface-muted)"
             >
               <svg lucideSparkles [size]="18"></svg>
             </span>
 
-            <span
-              class="mood-select-copy flex min-w-0 flex-1 flex-col gap-0.75"
-            >
-
+            <span class="flex min-w-0 flex-1 flex-col gap-0.75">
               <span
-                class="mood-select-caption text-[10px] font-bold tracking-[0.02em]"
+                class="text-[10px] font-bold tracking-[0.02em] text-[#A19990] dark:text-(--theme-text-muted)"
               >
                 Choose a mood
               </span>
 
               <span
-                class="mood-select-value overflow-hidden text-ellipsis whitespace-nowrap text-sm font-black max-[380px]:text-[13px]"
+                class="overflow-hidden text-ellipsis whitespace-nowrap text-sm font-black text-[#302B27] max-[380px]:text-[13px] dark:text-(--theme-text)"
               >
                 {{ selectedMoodOption().label }}
               </span>
-
             </span>
 
             <svg
               lucideChevronDown
               [size]="19"
-              class="mood-chevron shrink-0"
+              class="mood-chevron shrink-0 text-[#82776C] transition-transform duration-200 dark:text-(--theme-text-muted)"
               [class.mood-chevron-open]="isMoodMenuOpen()"
             ></svg>
-
           </button>
 
-          <!-- Clear Selected Mood -->
-
           @if (selectedMood() !== null) {
-
             <button
               type="button"
-              class="mood-clear mr-2.5 flex size-9.25 shrink-0 items-center justify-center rounded-[11px] max-[380px]:mr-1.75 max-[380px]:size-8.25"
+              class="mr-2.5 flex size-9.25 shrink-0 cursor-pointer items-center justify-center rounded-[11px] border border-[#F1E5DB] bg-[#FFF8F3] text-[#B26D45] hover:bg-[#FFF0E4] disabled:cursor-not-allowed disabled:opacity-50 max-[380px]:mr-1.75 max-[380px]:size-8.25 dark:border-(--theme-border) dark:bg-(--theme-surface-muted) dark:text-orange-300"
               aria-label="Clear mood and return to For You"
               title="Back to For You"
               [disabled]="isLoading()"
@@ -302,56 +246,37 @@
             >
               <svg lucideX [size]="17"></svg>
             </button>
-
           }
-
         </div>
 
         <!-- Dropdown Options -->
-
         @if (isMoodMenuOpen()) {
-
           <div
-            class="mood-mobile-options mt-2.25 grid w-full grid-cols-1 gap-1.25 rounded-[17px] bg-white p-1.75"
+            class="mood-mobile-options mt-2.25 grid w-full grid-cols-1 gap-1.25 rounded-[17px] border border-[#EEE2D8] bg-white p-1.75 shadow-lg dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
             id="mobile-mood-options"
             aria-label="Mood choices"
           >
-
             @for (mood of moodOptions; track mood.label) {
-
               <button
                 type="button"
-                class="mood-mobile-option flex min-h-10.5 w-full items-center gap-3 rounded-[11px] px-3 py-2.5 text-left text-xs font-extrabold"
+                class="mood-mobile-option flex min-h-10.5 w-full cursor-pointer items-center gap-3 rounded-[11px] border border-transparent px-3 py-2.5 text-left text-xs font-extrabold text-[#5E554D] transition-colors hover:bg-(--mood-soft) hover:text-(--mood) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted)"
                 [attr.data-tone]="mood.tone"
                 [class.mood-mobile-option-active]="selectedMood() === mood.value"
                 [attr.aria-pressed]="selectedMood() === mood.value"
                 (click)="selectMoodFromMenu(mood.value)"
               >
-
-                <span
-                  class="mood-option-dot size-3 shrink-0 rounded-full"
-                ></span>
+                <span class="size-3 shrink-0 rounded-full bg-(--mood)"></span>
 
                 <span>{{ mood.label }}</span>
 
                 @if (selectedMood() === mood.value) {
-                  <span
-                    class="mood-option-check ml-auto text-[15px] font-black"
-                  >
-                    ✓
-                  </span>
+                  <span class="ml-auto text-[15px] font-black text-(--mood)"> ✓ </span>
                 }
-
               </button>
-
             }
-
           </div>
-
         }
-
       </div>
-
     </section>
 
     <!-- ========================================= -->
@@ -359,68 +284,50 @@
     <!-- ========================================= -->
 
     @if (isLoading() && events().length === 0) {
-
       <section class="mt-12">
-
         <div class="mb-7">
           <div
-            class="h-3 w-28 animate-pulse rounded-full bg-[#E9DCD0]"
+            class="h-3 w-28 animate-pulse rounded-full bg-[#E9DCD0] dark:bg-(--theme-surface-muted)"
           ></div>
 
           <div
-            class="mt-3 h-9 w-72 max-w-full animate-pulse rounded-xl bg-[#E7DDD4]"
+            class="mt-3 h-9 w-72 max-w-full animate-pulse rounded-xl bg-[#E7DDD4] dark:bg-(--theme-surface-muted)"
           ></div>
         </div>
 
-        <div
-          class="grid gap-7 sm:grid-cols-2 lg:grid-cols-3"
-        >
-
+        <div class="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
           @for (item of [1, 2, 3, 4, 5, 6]; track item) {
-
             <div
-              class="loading-card overflow-hidden rounded-[26px]"
+              class="overflow-hidden rounded-[26px] border border-[#E8DCD1] bg-white/85 shadow-sm dark:border-(--theme-border) dark:bg-(--theme-surface)"
             >
-
-              <div
-                class="h-64 animate-pulse bg-[#E9E1D9]"
-              ></div>
+              <div class="h-64 animate-pulse bg-[#E9E1D9] dark:bg-(--theme-surface-muted)"></div>
 
               <div class="space-y-4 p-5">
-
                 <div
-                  class="h-3 w-24 animate-pulse rounded bg-[#EEE7E0]"
+                  class="h-3 w-24 animate-pulse rounded bg-[#EEE7E0] dark:bg-(--theme-surface-muted)"
                 ></div>
 
                 <div
-                  class="h-6 w-4/5 animate-pulse rounded bg-[#E6DDD5]"
+                  class="h-6 w-4/5 animate-pulse rounded bg-[#E6DDD5] dark:bg-(--theme-surface-muted)"
                 ></div>
 
                 <div
-                  class="h-4 w-2/3 animate-pulse rounded bg-[#EEE7E0]"
+                  class="h-4 w-2/3 animate-pulse rounded bg-[#EEE7E0] dark:bg-(--theme-surface-muted)"
                 ></div>
 
-                <div
-                  class="flex items-center justify-between pt-2"
-                >
-
+                <div class="flex items-center justify-between pt-2">
                   <div
-                    class="h-9 w-20 animate-pulse rounded-xl bg-[#EEE7E0]"
+                    class="h-9 w-20 animate-pulse rounded-xl bg-[#EEE7E0] dark:bg-(--theme-surface-muted)"
                   ></div>
 
                   <div
-                    class="h-9 w-24 animate-pulse rounded-xl bg-[#EEE7E0]"
+                    class="h-9 w-24 animate-pulse rounded-xl bg-[#EEE7E0] dark:bg-(--theme-surface-muted)"
                   ></div>
-
                 </div>
-
               </div>
             </div>
-
           }
-
         </div>
-
       </section>
     }
 
@@ -429,89 +336,72 @@
     <!-- ========================================= -->
 
     @if (!isLoading() && errorMessage()) {
-
       <section
-        class="state-card mt-10 rounded-[28px] px-6 py-13.5 text-center max-sm:rounded-[22px] max-sm:px-4.5 max-sm:py-9"
+        class="mt-10 rounded-[28px] border border-[#E8DCD1] bg-white/85 px-6 py-13.5 text-center shadow-lg backdrop-blur-xl max-sm:rounded-[22px] max-sm:px-4.5 max-sm:py-9 dark:border-(--theme-border) dark:bg-(--theme-surface)"
       >
-
         <div
-          class="mx-auto flex size-16 items-center justify-center rounded-2xl bg-[#FBE5E8] text-2xl font-black text-[#B93445]"
+          class="mx-auto flex size-16 items-center justify-center rounded-2xl bg-[#FBE5E8] text-2xl font-black text-[#B93445] dark:bg-red-500/15 dark:text-red-300"
         >
           !
         </div>
 
         <p
-          class="mt-6 text-xs font-black uppercase tracking-[0.17em] text-[#B93445]"
+          class="mt-6 text-xs font-black tracking-[0.17em] text-[#B93445] uppercase dark:text-red-300"
         >
           Something went wrong
         </p>
 
-        <h3
-          class="mt-2 text-2xl font-black text-[#17233C]"
-        >
+        <h3 class="mt-2 text-2xl font-black text-[#17233C] dark:text-(--theme-text)">
           We couldn't build your feed
         </h3>
 
         <p
-          class="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-400"
+          class="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-400 dark:text-(--theme-text-muted)"
         >
           {{ errorMessage() }}
         </p>
 
         <button
           type="button"
-          class="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-2xl bg-[#17233C] px-6 py-3 text-sm font-black text-white transition hover:bg-[#B93445]"
+          class="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-2xl bg-[#17233C] px-6 py-3 text-sm font-black text-white transition hover:bg-[#B93445] dark:bg-[#F07A24] dark:hover:bg-[#DF6B21]"
           (click)="loadRecommendations()"
         >
           <svg lucideRefreshCw [size]="17"></svg>
           Try again
         </button>
-
       </section>
-
     }
 
     <!-- ========================================= -->
     <!-- EMPTY STATE -->
     <!-- ========================================= -->
 
-    @if (
-      !isLoading() &&
-      !errorMessage() &&
-      events().length === 0
-    ) {
-
+    @if (!isLoading() && !errorMessage() && events().length === 0) {
       <section
-        class="state-card mt-10 rounded-[28px] px-6 py-13.5 text-center max-sm:rounded-[22px] max-sm:px-4.5 max-sm:py-9"
+        class="mt-10 rounded-[28px] border border-[#E8DCD1] bg-white/85 px-6 py-13.5 text-center shadow-lg backdrop-blur-xl max-sm:rounded-[22px] max-sm:px-4.5 max-sm:py-9 dark:border-(--theme-border) dark:bg-(--theme-surface)"
       >
-
         <div
-          class="mx-auto flex size-16 items-center justify-center rounded-2xl bg-[#FFF0E2] text-[#F07A24]"
+          class="mx-auto flex size-16 items-center justify-center rounded-2xl bg-[#FFF0E2] text-[#F07A24] dark:bg-(--theme-surface-muted) dark:text-orange-300"
         >
           <svg lucideSparkles [size]="27"></svg>
         </div>
 
         <p
-          class="mt-6 text-xs font-black uppercase tracking-[0.17em] text-[#F07A24]"
+          class="mt-6 text-xs font-black tracking-[0.17em] text-[#F07A24] uppercase dark:text-orange-300"
         >
           New possibilities coming
         </p>
 
-        <h3
-          class="mt-2 text-2xl font-black text-[#17233C]"
-        >
+        <h3 class="mt-2 text-2xl font-black text-[#17233C] dark:text-(--theme-text)">
           No recommendations available right now
         </h3>
 
         <p
-          class="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-400"
+          class="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-400 dark:text-(--theme-text-muted)"
         >
-          Try another mood or refresh your picks
-          to discover something new.
+          Try another mood or refresh your picks to discover something new.
         </p>
-
       </section>
-
     }
 
     <!-- ========================================= -->
@@ -519,112 +409,73 @@
     <!-- ========================================= -->
 
     @if (!errorMessage() && events().length > 0) {
-
       <section class="mt-12">
-
         <!-- Updating Existing Feed -->
-
         @if (isLoading()) {
-
           <div
-            class="refresh-status mb-6 rounded-2xl px-3.5 py-2.75"
+            class="mb-6 rounded-2xl border border-[#EFE2D7] bg-white/80 px-3.5 py-2.75 shadow-sm backdrop-blur-xl dark:border-(--theme-border) dark:bg-(--theme-surface)"
           >
-
             <div class="flex items-center gap-3">
-
               <span
-                class="flex size-9 items-center justify-center rounded-xl bg-[#FFF0E2] text-[#F07A24]"
+                class="flex size-9 items-center justify-center rounded-xl bg-[#FFF0E2] text-[#F07A24] dark:bg-(--theme-surface-muted) dark:text-orange-300"
               >
-                <svg
-                  lucideRefreshCw
-                  [size]="17"
-                  class="animate-spin"
-                ></svg>
+                <svg lucideRefreshCw [size]="17" class="animate-spin"></svg>
               </span>
 
               <div>
-
-                <p class="text-xs font-black text-[#17233C]">
+                <p class="text-xs font-black text-[#17233C] dark:text-(--theme-text)">
                   Updating your recommendations
                 </p>
 
-                <p class="mt-0.5 text-[11px] text-slate-400">
-                  Finding another mix while keeping
-                  your current feed visible.
+                <p class="mt-0.5 text-[11px] text-slate-400 dark:text-(--theme-text-muted)">
+                  Finding another mix while keeping your current feed visible.
                 </p>
-
               </div>
-
             </div>
           </div>
-
         }
 
         <!-- Results Header -->
-
-        <div
-          class="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
-        >
-
+        <div class="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-
             <div class="flex items-center gap-2">
-
               <span
-                class="flex size-8 items-center justify-center rounded-xl bg-[#FBE5E8] text-[#B93445]"
+                class="flex size-8 items-center justify-center rounded-xl bg-[#FBE5E8] text-[#B93445] dark:bg-rose-500/15 dark:text-rose-300"
               >
                 <svg lucideSparkles [size]="15"></svg>
               </span>
 
               <p
-                class="text-xs font-black uppercase tracking-[0.17em] text-[#B93445]"
+                class="text-xs font-black tracking-[0.17em] text-[#B93445] uppercase dark:text-rose-300"
               >
                 Made for you
               </p>
-
             </div>
 
             <h2
-              class="mt-3 text-3xl font-black tracking-[-0.035em] text-[#17233C] sm:text-4xl"
+              class="mt-3 text-3xl font-black tracking-[-0.035em] text-[#17233C] sm:text-4xl dark:text-(--theme-text)"
             >
               Picks worth checking out
             </h2>
 
             <p
-              class="mt-2 max-w-xl text-sm leading-6 text-slate-400"
+              class="mt-2 max-w-xl text-sm leading-6 text-slate-400 dark:text-(--theme-text-muted)"
             >
-              Ranked using your interests, activity
-              and the vibe you're looking for right now.
+              Ranked using your interests, activity and the vibe you're looking for right now.
             </p>
-
           </div>
 
           <div
-            class="results-count inline-flex w-fit items-center gap-2 rounded-full px-3.25 py-2.25 text-[11px] font-extrabold max-sm:text-[10px]"
+            class="inline-flex w-fit items-center gap-2 rounded-full border border-[#EADFD4] bg-white/75 px-3.25 py-2.25 text-[11px] font-extrabold text-[#746D65] max-sm:text-[10px] dark:border-(--theme-border) dark:bg-(--theme-surface-raised) dark:text-(--theme-text)"
           >
-            <span
-              class="size-2 rounded-full bg-[#F07A24]"
-            ></span>
-
+            <span class="size-2 rounded-full bg-[#F07A24]"></span>
             {{ events().length }} events
           </div>
-
         </div>
 
-        <!-- ===================================== -->
-        <!-- EVENTS GRID -->
-        <!-- ===================================== -->
-
-        <div
-          class="grid items-stretch gap-x-7 gap-y-10 sm:grid-cols-2 lg:grid-cols-3"
-        >
-
-          @for (
-            event of events();
-            track event.id;
-            let index = $index
-          ) {
-
+        <!-- Events Grid -->
+        <div class="grid items-stretch gap-x-7 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+          @for (event of events(); track event.id; let index = $index) {
             <article
               appRecommendationImpression
               [recommendationBatchId]="batchId()"
@@ -634,32 +485,24 @@
               [class.reason-available]="getReasons(event.id).length > 0"
               [style.animation-delay.ms]="index * 55"
             >
-
               <div class="card-accent"></div>
 
               <!-- Event Card -->
-
               <div
                 class="event-card-wrapper relative z-2 flex h-full rounded-3xl max-sm:rounded-[19px]"
               >
-
                 <app-event-card
                   class="block h-full w-full"
                   [event]="event"
                   (favoriteToggle)="toggleFavorite($event)"
                 />
-
               </div>
 
-              <!-- ================================= -->
-              <!-- WHY THIS IMAGE EFFECT -->
-              <!-- ================================= -->
-
+              <!-- Why This? -->
               @if (getReasons(event.id).length > 0) {
-
                 <button
                   type="button"
-                  class="why-button reason-trigger absolute top-3 left-3 z-12 inline-flex min-h-7.25 items-center gap-1.25 rounded-full px-2.25 py-1.5 text-[10px] font-black"
+                  class="reason-trigger absolute top-3 left-3 z-12 inline-flex min-h-7.25 cursor-pointer items-center gap-1.25 rounded-full border border-[#F07A24]/25 bg-white/95 px-2.25 py-1.5 text-[10px] font-black text-[#DF6A23] shadow-md backdrop-blur-xl transition-all hover:-translate-y-px hover:bg-[#FFF0E4] dark:border-orange-300/35 dark:bg-[#171A28]/95 dark:text-orange-300 dark:hover:bg-(--theme-surface-muted) [.reason-open]:border-[#F07A24] [.reason-open]:bg-[#F07A24] [.reason-open]:text-white"
                   (click)="toggleRecommendationReason(event.id)"
                   [attr.aria-expanded]="isRecommendationReasonOpen(event.id)"
                   [attr.aria-controls]="'reason-overlay-' + event.id"
@@ -670,35 +513,28 @@
                 </button>
 
                 <!-- Image Explanation Overlay -->
-
                 <div
                   class="reason-image-overlay absolute top-0 right-0 left-0 z-5 flex h-64 items-center justify-center overflow-hidden px-5.75 pt-10 pb-3.75 max-sm:px-4.5 max-sm:pb-3"
                   [id]="'reason-overlay-' + event.id"
                   [attr.aria-hidden]="!isRecommendationReasonOpen(event.id)"
                 >
-
-                  <div
-                    class="reason-image-shade absolute inset-0 z-0"
-                  ></div>
+                  <div class="reason-image-shade absolute inset-0 z-0"></div>
 
                   <div
                     class="reason-image-content relative z-2 flex max-h-full w-full max-w-75 flex-col items-center justify-center gap-1.75 overflow-y-auto text-center text-white max-[380px]:gap-1.25"
                   >
-
                     <span
-                      class="reason-image-icon flex size-8.75 shrink-0 items-center justify-center rounded-[13px]"
+                      class="flex size-8.75 shrink-0 items-center justify-center rounded-[13px] border border-white/25 bg-orange-500/25 text-orange-200"
                     >
                       <svg lucideSparkles [size]="19"></svg>
                     </span>
 
-                    <p
-                      class="reason-image-kicker text-[9px] font-black tracking-[0.16em]"
-                    >
+                    <p class="text-[9px] font-black tracking-[0.16em] text-[#FFBB8B]">
                       PICKED JUST FOR YOU
                     </p>
 
                     <h3
-                      class="text-xl font-black leading-[1.2] tracking-tight max-sm:text-lg max-[380px]:text-[17px]"
+                      class="text-xl leading-[1.2] font-black tracking-tight max-sm:text-lg max-[380px]:text-[17px]"
                     >
                       Why this event?
                     </h3>
@@ -706,40 +542,23 @@
                     <div
                       class="reason-image-list mt-1 flex max-h-26.25 w-full flex-col items-stretch gap-1.75 overflow-y-auto"
                     >
-
-                      @for (
-                        reason of getReasons(event.id);
-                        track $index
-                      ) {
-
+                      @for (reason of getReasons(event.id); track $index) {
                         <p
-                          class="reason-image-item flex items-start justify-center gap-1.75 text-left text-[11px] font-semibold leading-normal max-sm:text-[10px]"
+                          class="flex items-start justify-center gap-1.75 text-left text-[11px] leading-normal font-semibold text-white/90 max-sm:text-[10px]"
                         >
-                          <span
-                            class="reason-image-dot mt-1.5 size-1.25 shrink-0 rounded-full"
-                          ></span>
+                          <span class="mt-1.5 size-1.25 shrink-0 rounded-full bg-orange-300"></span>
 
                           <span>{{ reason }}</span>
                         </p>
-
                       }
-
                     </div>
-
                   </div>
-
                 </div>
-
               }
-
             </article>
-
           }
-
         </div>
-
       </section>
-
     }
 
     <!-- ========================================= -->
@@ -747,32 +566,21 @@
     <!-- ========================================= -->
 
     @if (events().length > 0) {
-
       <section class="mt-12 flex justify-center pb-4">
-
         <div
-          class="inline-flex max-w-xl items-center gap-3 rounded-2xl border border-[#EADDD1] bg-white/70 px-5 py-3 text-center shadow-sm backdrop-blur-lg"
+          class="inline-flex max-w-xl items-center gap-3 rounded-2xl border border-[#EADDD1] bg-white/70 px-5 py-3 text-center shadow-sm backdrop-blur-lg dark:border-(--theme-border) dark:bg-(--theme-surface)"
         >
-
           <span
-            class="flex size-8 shrink-0 items-center justify-center rounded-xl bg-[#FFF0E2] text-[#F07A24]"
+            class="flex size-8 shrink-0 items-center justify-center rounded-xl bg-[#FFF0E2] text-[#F07A24] dark:bg-(--theme-surface-muted) dark:text-orange-300"
           >
             <svg lucideSparkles [size]="15"></svg>
           </span>
 
-          <p
-            class="text-xs font-semibold leading-5 text-slate-400"
-          >
-            Your recommendations evolve as you explore,
-            save and book events.
+          <p class="text-xs leading-5 font-semibold text-slate-400 dark:text-(--theme-text-muted)">
+            Your recommendations evolve as you explore, save and book events.
           </p>
-
         </div>
-
       </section>
-
     }
-
   </div>
-
 </section>

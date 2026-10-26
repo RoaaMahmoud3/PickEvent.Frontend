@@ -1,18 +1,20 @@
-<section class="min-h-screen bg-[#F8F4EF] px-4 py-5 lg:px-6">
+<section class="min-h-screen bg-[#F8F4EF] px-4 py-5 dark:bg-(--admin-page-bg) lg:px-6">
   <div class="mx-auto w-full max-w-7xl">
     <!-- Header -->
     <div class="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <div
-          class="mb-1.5 inline-flex items-center gap-2 rounded-full border border-[#F2D3AE] bg-[#FFF1DF] px-3 py-1.5 text-sm font-bold text-[#BD6B24] shadow-sm"
+          class="mb-1.5 inline-flex items-center gap-2 rounded-full border border-[#F2D3AE] bg-[#FFF1DF] px-3 py-1.5 text-sm font-bold text-[#BD6B24] shadow-sm dark:border-[#785033] dark:bg-[#493527] dark:text-[#F0A15F]"
         >
           <span class="h-2 w-2 rounded-full bg-[#F29A45]"></span>
           Event management
         </div>
 
-        <h1 class="text-3xl font-black tracking-tight text-[#221C16]">Events</h1>
+        <h1 class="text-3xl font-black tracking-tight text-[#221C16] dark:text-(--admin-text)">
+          Events
+        </h1>
 
-        <p class="mt-1 text-base text-[#857568]">
+        <p class="mt-1 text-base text-[#857568] dark:text-(--admin-text-muted)">
           Manage your events, pricing, availability and status.
         </p>
       </div>
@@ -30,7 +32,6 @@
           >
             <svg lucidePlus [size]="16"></svg>
           </span>
-
           <span>New event</span>
         </button>
       </div>
@@ -38,7 +39,7 @@
 
     <!-- Search / Summary -->
     <div
-      class="mb-5 rounded-2xl border border-[#EADFD4] bg-white p-4 shadow-[0_6px_20px_rgba(50,39,29,0.05)]"
+      class="mb-5 rounded-2xl border border-[#EADFD4] bg-white p-4 shadow-[0_6px_20px_rgba(50,39,29,0.05)] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_6px_20px_rgba(0,0,0,0.15)]"
     >
       <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div class="relative w-full md:max-w-md">
@@ -48,7 +49,7 @@
             (ngModelChange)="onSearchInput($event)"
             (keyup.enter)="onSearch()"
             placeholder="Search by event name..."
-            class="w-full rounded-2xl border border-transparent bg-[#FAF7F3] py-3 pl-4 pr-14 text-base font-medium text-[#221C16] outline-none transition placeholder:text-[#AC9D91] focus:border-[#E8AC72] focus:bg-white focus:ring-4 focus:ring-[#F4B97F]/15"
+            class="w-full rounded-2xl border border-transparent bg-[#FAF7F3] py-3 pl-4 pr-14 text-base font-medium text-[#221C16] outline-none transition placeholder:text-[#AC9D91] focus:border-[#E8AC72] focus:bg-white focus:ring-4 focus:ring-[#F4B97F]/15 dark:border-(--admin-border) dark:bg-(--admin-surface-raised) dark:text-(--admin-text) dark:placeholder:text-(--admin-text-muted) dark:focus:border-[#F0A15F] dark:focus:bg-(--admin-surface-muted) dark:focus:ring-[#F0A15F]/15"
           />
 
           <button
@@ -56,7 +57,7 @@
             (click)="onSearch()"
             aria-label="Search events"
             title="Search"
-            class="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-[#FFF0DE] text-[#C9742F] shadow-sm transition hover:bg-[#F8D7B2] hover:text-[#A85D22]"
+            class="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-[#FFF0DE] text-[#C9742F] shadow-sm transition hover:bg-[#F8D7B2] hover:text-[#A85D22] dark:bg-[#493527] dark:text-[#F0A15F] dark:hover:bg-[#65452F] dark:hover:text-[#FFD0A0]"
           >
             <svg lucideSearch [size]="17"></svg>
           </button>
@@ -64,13 +65,13 @@
 
         <div class="flex flex-wrap items-center gap-2">
           <span
-            class="rounded-full border border-[#E8DED4] bg-[#FAF7F3] px-3 py-1.5 text-sm font-bold text-[#75675C]"
+            class="rounded-full border border-[#E8DED4] bg-[#FAF7F3] px-3 py-1.5 text-sm font-bold text-[#75675C] dark:border-(--admin-border) dark:bg-(--admin-surface-raised) dark:text-(--admin-text-muted)"
           >
             {{ totalCount() }} events
           </span>
 
           <span
-            class="rounded-full border border-[#CFE7D6] bg-[#ECF8EF] px-3 py-1.5 text-sm font-bold text-[#4F8F61]"
+            class="rounded-full border border-[#CFE7D6] bg-[#ECF8EF] px-3 py-1.5 text-sm font-bold text-[#4F8F61] dark:border-green-400/30 dark:bg-green-400/15 dark:text-green-300"
           >
             Admin view
           </span>
@@ -83,19 +84,25 @@
       <!-- Mobile loading -->
       <div class="space-y-3 md:hidden">
         @for (item of [1, 2, 3, 4]; track item) {
-          <div class="animate-pulse rounded-2xl border border-[#EADFD4] bg-white p-4 shadow-sm">
+          <div
+            class="animate-pulse rounded-2xl border border-[#EADFD4] bg-white p-4 shadow-sm dark:border-(--admin-border) dark:bg-(--admin-surface)"
+          >
             <div class="flex items-center gap-3">
-              <div class="h-14 w-14 rounded-2xl bg-[#F3ECE6]"></div>
+              <div class="h-14 w-14 rounded-2xl bg-[#F3ECE6] dark:bg-(--admin-surface-muted)"></div>
 
               <div class="flex-1">
-                <div class="h-4 w-3/4 rounded-full bg-[#F3ECE6]"></div>
-                <div class="mt-2 h-3 w-1/3 rounded-full bg-[#F3ECE6]"></div>
+                <div
+                  class="h-4 w-3/4 rounded-full bg-[#F3ECE6] dark:bg-(--admin-surface-muted)"
+                ></div>
+                <div
+                  class="mt-2 h-3 w-1/3 rounded-full bg-[#F3ECE6] dark:bg-(--admin-surface-muted)"
+                ></div>
               </div>
             </div>
 
             <div class="mt-4 flex gap-2">
-              <div class="h-8 w-24 rounded-full bg-[#F3ECE6]"></div>
-              <div class="h-8 w-20 rounded-full bg-[#F3ECE6]"></div>
+              <div class="h-8 w-24 rounded-full bg-[#F3ECE6] dark:bg-(--admin-surface-muted)"></div>
+              <div class="h-8 w-20 rounded-full bg-[#F3ECE6] dark:bg-(--admin-surface-muted)"></div>
             </div>
           </div>
         }
@@ -103,24 +110,29 @@
 
       <!-- Desktop loading -->
       <div
-        class="hidden overflow-hidden rounded-3xl border border-[#EADFD4] bg-white shadow-[0_10px_30px_rgba(50,39,29,0.06)] md:block"
+        class="hidden overflow-hidden rounded-3xl border border-[#EADFD4] bg-white shadow-[0_10px_30px_rgba(50,39,29,0.06)] md:block dark:border-(--admin-border) dark:bg-(--admin-surface)"
       >
         @for (item of [1, 2, 3, 4, 5]; track item) {
           <div
-            class="flex h-20 animate-pulse items-center gap-4 border-b border-[#F2EAE3] px-6 last:border-b-0"
+            class="flex h-20 animate-pulse items-center gap-4 border-b border-[#F2EAE3] px-6 last:border-b-0 dark:border-(--admin-border)"
           >
-            <div class="h-12 w-12 rounded-2xl bg-[#F3ECE6]"></div>
-            <div class="h-4 w-48 rounded-full bg-[#F3ECE6]"></div>
+            <div class="h-12 w-12 rounded-2xl bg-[#F3ECE6] dark:bg-(--admin-surface-muted)"></div>
+            <div class="h-4 w-48 rounded-full bg-[#F3ECE6] dark:bg-(--admin-surface-muted)"></div>
           </div>
         }
       </div>
     } @else if (errorMessage()) {
-      <div class="rounded-3xl border border-red-200 bg-red-50 p-6 shadow-sm">
-        <div class="inline-flex rounded-full bg-red-100 px-3 py-1.5 text-sm font-bold text-red-600">
+      <!-- Error -->
+      <div
+        class="rounded-3xl border border-red-200 bg-red-50 p-6 shadow-sm dark:border-red-400/30 dark:bg-red-500/10"
+      >
+        <div
+          class="inline-flex rounded-full bg-red-100 px-3 py-1.5 text-sm font-bold text-red-600 dark:bg-red-400/15 dark:text-red-300"
+        >
           Something went wrong
         </div>
 
-        <p class="mt-3 text-base font-semibold text-red-700">
+        <p class="mt-3 text-base font-semibold text-red-700 dark:text-red-200">
           {{ errorMessage() }}
         </p>
       </div>
@@ -129,7 +141,7 @@
       <div class="space-y-4 md:hidden">
         @for (event of events(); track event.id) {
           <article
-            class="overflow-hidden rounded-2xl border border-[#E9DDD2] bg-white shadow-[0_6px_20px_rgba(50,39,29,0.055)]"
+            class="overflow-hidden rounded-2xl border border-[#E9DDD2] bg-white shadow-[0_6px_20px_rgba(50,39,29,0.055)] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_8px_24px_rgba(0,0,0,0.15)]"
           >
             <div class="p-4">
               <div class="flex items-start gap-3">
@@ -147,23 +159,29 @@
                 <div class="min-w-0 flex-1">
                   <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0">
-                      <h2 class="truncate text-base font-black text-[#2A211B]">
+                      <h2
+                        class="truncate text-base font-black text-[#2A211B] dark:text-(--admin-text)"
+                      >
                         {{ event.title }}
                       </h2>
 
-                      <p class="mt-1 text-sm font-semibold text-[#A09286]">#{{ event.id }}</p>
+                      <p
+                        class="mt-1 text-sm font-semibold text-[#A09286] dark:text-(--admin-text-muted)"
+                      >
+                        #{{ event.id }}
+                      </p>
                     </div>
 
                     @if (event.status === 'Active') {
                       <span
-                        class="inline-flex shrink-0 items-center gap-2 rounded-full border border-[#CFE7D6] bg-[#EAF7EE] px-3 py-1.5 text-sm font-extrabold text-[#4F8F61]"
+                        class="inline-flex shrink-0 items-center gap-2 rounded-full border border-[#CFE7D6] bg-[#EAF7EE] px-3 py-1.5 text-sm font-extrabold text-[#4F8F61] dark:border-green-400/30 dark:bg-green-400/15 dark:text-green-300"
                       >
                         <span class="h-2 w-2 rounded-full bg-[#5DAA71]"></span>
                         Active
                       </span>
                     } @else {
                       <span
-                        class="inline-flex shrink-0 items-center gap-2 rounded-full border border-[#DDD5CE] bg-[#F3F0ED] px-3 py-1.5 text-sm font-extrabold text-[#83766B]"
+                        class="inline-flex shrink-0 items-center gap-2 rounded-full border border-[#DDD5CE] bg-[#F3F0ED] px-3 py-1.5 text-sm font-extrabold text-[#83766B] dark:border-(--admin-border) dark:bg-(--admin-surface-muted) dark:text-(--admin-text-muted)"
                       >
                         <span class="h-2 w-2 rounded-full bg-[#9E9186]"></span>
                         Archived
@@ -173,13 +191,13 @@
 
                   <div class="mt-3 flex flex-wrap gap-2">
                     <span
-                      class="inline-flex rounded-full border border-[#EDD4F2] bg-[#FAF0FC] px-3 py-1.5 text-sm font-bold text-[#95609D]"
+                      class="inline-flex rounded-full border border-[#EDD4F2] bg-[#FAF0FC] px-3 py-1.5 text-sm font-bold text-[#95609D] dark:border-purple-400/30 dark:bg-purple-400/15 dark:text-purple-300"
                     >
                       {{ event.category.name }}
                     </span>
 
                     <span
-                      class="inline-flex rounded-full border border-[#D5E4F4] bg-[#EFF6FC] px-3 py-1.5 text-sm font-bold text-[#557FA8]"
+                      class="inline-flex rounded-full border border-[#D5E4F4] bg-[#EFF6FC] px-3 py-1.5 text-sm font-bold text-[#557FA8] dark:border-sky-400/30 dark:bg-sky-400/15 dark:text-sky-300"
                     >
                       {{ event.city.name }}
                     </span>
@@ -187,30 +205,40 @@
                 </div>
               </div>
 
+              <!-- Price and rating -->
               <div class="mt-4 grid grid-cols-2 gap-3">
-                <div class="rounded-xl border border-[#EEE4DA] bg-[#FCFAF7] px-4 py-3">
-                  <p class="text-xs font-extrabold uppercase tracking-wide text-[#A09286]">Price</p>
+                <div
+                  class="rounded-xl border border-[#EEE4DA] bg-[#FCFAF7] px-4 py-3 dark:border-(--admin-border) dark:bg-(--admin-surface-raised)"
+                >
+                  <p
+                    class="text-xs font-extrabold uppercase tracking-wide text-[#A09286] dark:text-(--admin-text-muted)"
+                  >
+                    Price
+                  </p>
 
                   <div class="mt-1 flex items-baseline gap-1">
-                    <span class="text-base font-black text-[#2A211B]">
+                    <span class="text-base font-black text-[#2A211B] dark:text-(--admin-text)">
                       {{ event.price }}
                     </span>
 
-                    <span class="text-sm font-bold text-[#A09286]">
+                    <span class="text-sm font-bold text-[#A09286] dark:text-(--admin-text-muted)">
                       {{ event.currency }}
                     </span>
                   </div>
                 </div>
 
-                <div class="rounded-xl border border-[#F4DFAC] bg-[#FFF9E9] px-4 py-3">
-                  <p class="text-xs font-extrabold uppercase tracking-wide text-[#A28A50]">
+                <div
+                  class="rounded-xl border border-[#F4DFAC] bg-[#FFF9E9] px-4 py-3 dark:border-amber-400/30 dark:bg-amber-400/10"
+                >
+                  <p
+                    class="text-xs font-extrabold uppercase tracking-wide text-[#A28A50] dark:text-amber-200"
+                  >
                     Rating
                   </p>
 
                   <div class="mt-1 flex items-center gap-2">
                     <span class="text-base text-[#E0A533]">★</span>
-
-                    <span class="text-base font-black text-[#725D2F]">
+                    <span class="text-base font-black text-[#725D2F] dark:text-amber-200">
                       {{ event.averageRating ?? 0 }}
                     </span>
                   </div>
@@ -220,13 +248,13 @@
 
             <!-- Mobile Actions -->
             <div
-              class="flex flex-wrap items-center justify-end gap-2 border-t border-[#F0E6DD] bg-[#FCFAF7] px-4 py-3"
+              class="flex flex-wrap items-center justify-end gap-2 border-t border-[#F0E6DD] bg-[#FCFAF7] px-4 py-3 dark:border-(--admin-border) dark:bg-(--admin-surface-raised)"
             >
               @if (event.status === 'Active') {
                 <button
                   type="button"
                   (click)="openBookingConfiguration(event.id)"
-                  class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#D9D2F2] bg-[#F5F1FD] px-4 py-2 text-sm font-extrabold text-[#7259A8] transition hover:bg-[#EBE4FA]"
+                  class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#D9D2F2] bg-[#F5F1FD] px-4 py-2 text-sm font-extrabold text-[#7259A8] transition hover:bg-[#EBE4FA] dark:border-purple-400/30 dark:bg-purple-400/15 dark:text-purple-300 dark:hover:bg-purple-400/25"
                 >
                   <svg lucideSettings2 [size]="15"></svg>
                   Booking Config
@@ -235,7 +263,7 @@
                 <button
                   type="button"
                   (click)="openRecurrence(event.id)"
-                  class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#D7E4EF] bg-[#F2F8FC] px-4 py-2 text-sm font-extrabold text-[#557FA8] transition hover:bg-[#E5F0F8]"
+                  class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#D7E4EF] bg-[#F2F8FC] px-4 py-2 text-sm font-extrabold text-[#557FA8] transition hover:bg-[#E5F0F8] dark:border-sky-400/30 dark:bg-sky-400/15 dark:text-sky-300 dark:hover:bg-sky-400/25"
                 >
                   <svg lucideCalendarDays [size]="15"></svg>
                   Recurrence
@@ -244,7 +272,7 @@
                 <button
                   type="button"
                   (click)="openSessions(event.id)"
-                  class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#DCEADC] bg-[#F4FAF3] px-4 py-2 text-sm font-extrabold text-[#678C69] transition hover:bg-[#EAF5E8]"
+                  class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#DCEADC] bg-[#F4FAF3] px-4 py-2 text-sm font-extrabold text-[#678C69] transition hover:bg-[#EAF5E8] dark:border-green-400/30 dark:bg-green-400/15 dark:text-green-300 dark:hover:bg-green-400/25"
                 >
                   <svg lucideCalendarClock [size]="15"></svg>
                   Sessions
@@ -253,7 +281,7 @@
                 <button
                   type="button"
                   (click)="openTicketPackages(event.id)"
-                  class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#F0D7AE] bg-[#FFF8E8] px-4 py-2 text-sm font-extrabold text-[#A97932] transition hover:bg-[#FFF0CC]"
+                  class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#F0D7AE] bg-[#FFF8E8] px-4 py-2 text-sm font-extrabold text-[#A97932] transition hover:bg-[#FFF0CC] dark:border-amber-400/30 dark:bg-amber-400/15 dark:text-amber-300 dark:hover:bg-amber-400/25"
                 >
                   <svg lucideTicket [size]="15"></svg>
                   Ticket Packages
@@ -262,7 +290,7 @@
                 <button
                   type="button"
                   (click)="editEvent(event.id)"
-                  class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#F0D1B3] bg-[#FFF5EB] px-4 py-2 text-sm font-extrabold text-[#C97839] transition hover:bg-[#FFE8D1]"
+                  class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#F0D1B3] bg-[#FFF5EB] px-4 py-2 text-sm font-extrabold text-[#C97839] transition hover:bg-[#FFE8D1] dark:border-orange-400/30 dark:bg-orange-400/15 dark:text-orange-300 dark:hover:bg-orange-400/25"
                 >
                   <svg lucidePencil [size]="15"></svg>
                   Edit
@@ -271,7 +299,7 @@
                 <button
                   type="button"
                   (click)="openArchiveModal(event)"
-                  class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-red-200 bg-red-50 px-4 py-2 text-sm font-extrabold text-red-500 transition hover:bg-red-100"
+                  class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-red-200 bg-red-50 px-4 py-2 text-sm font-extrabold text-red-500 transition hover:bg-red-100 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-300 dark:hover:bg-red-400/20"
                 >
                   <svg lucideArchive [size]="15"></svg>
                   Archive
@@ -280,7 +308,7 @@
                 <button
                   type="button"
                   (click)="openReactivateModal(event)"
-                  class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#CFE7D6] bg-[#F2FBF5] px-4 py-2 text-sm font-extrabold text-[#4F8F61] transition hover:bg-[#E4F5E9]"
+                  class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#CFE7D6] bg-[#F2FBF5] px-4 py-2 text-sm font-extrabold text-[#4F8F61] transition hover:bg-[#E4F5E9] dark:border-green-400/30 dark:bg-green-400/15 dark:text-green-300 dark:hover:bg-green-400/25"
                 >
                   <svg lucideRotateCcw [size]="15"></svg>
                   Reactivate
@@ -290,30 +318,34 @@
           </article>
         } @empty {
           <div
-            class="rounded-2xl border border-[#E9DDD2] bg-white px-5 py-12 text-center shadow-sm"
+            class="rounded-2xl border border-[#E9DDD2] bg-white px-5 py-12 text-center shadow-sm dark:border-(--admin-border) dark:bg-(--admin-surface)"
           >
             <div
-              class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#F0D5B7] bg-[#FFF3E5] text-[#D9843A]"
+              class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#F0D5B7] bg-[#FFF3E5] text-[#D9843A] dark:border-orange-400/30 dark:bg-orange-400/15 dark:text-orange-300"
             >
               <svg lucideSearch [size]="22"></svg>
             </div>
 
-            <p class="mt-4 text-lg font-extrabold text-[#3B3028]">No events found</p>
+            <p class="mt-4 text-lg font-extrabold text-[#3B3028] dark:text-(--admin-text)">
+              No events found
+            </p>
 
-            <p class="mt-2 text-sm text-[#9A8A7C]">Try another search or create a new event.</p>
+            <p class="mt-2 text-sm text-[#9A8A7C] dark:text-(--admin-text-muted)">
+              Try another search or create a new event.
+            </p>
           </div>
         }
       </div>
 
       <!-- DESKTOP TABLE -->
       <div
-        class="hidden overflow-hidden rounded-3xl border border-[#E9DDD2] bg-white shadow-[0_12px_35px_rgba(50,39,29,0.07)] md:block"
+        class="hidden overflow-hidden rounded-3xl border border-[#E9DDD2] bg-white shadow-[0_12px_35px_rgba(50,39,29,0.07)] md:block dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_12px_35px_rgba(0,0,0,0.18)]"
       >
         <div class="overflow-x-auto">
           <table class="w-full min-w-237.5 text-left">
-            <thead class="bg-[#FBF8F4]">
+            <thead class="bg-[#FBF8F4] dark:bg-(--admin-surface-raised)">
               <tr
-                class="border-b border-[#EEE4DA] text-xs font-extrabold uppercase tracking-[0.08em] text-[#948477]"
+                class="border-b border-[#EEE4DA] text-xs font-extrabold uppercase tracking-[0.08em] text-[#948477] dark:border-(--admin-border) dark:text-(--admin-text-muted)"
               >
                 <th class="px-6 py-4">Event</th>
                 <th class="px-5 py-4">Category</th>
@@ -328,8 +360,9 @@
             <tbody>
               @for (event of events(); track event.id) {
                 <tr
-                  class="group border-b border-[#F1E8DF] transition last:border-b-0 hover:bg-[#FFFBF7]"
+                  class="group border-b border-[#F1E8DF] transition last:border-b-0 hover:bg-[#FFFBF7] dark:border-(--admin-border) dark:hover:bg-(--admin-surface-raised)"
                 >
+                  <!-- Event -->
                   <td class="px-6 py-4">
                     <div class="flex items-center gap-3">
                       <div
@@ -344,59 +377,68 @@
                       </div>
 
                       <div class="min-w-0">
-                        <p class="max-w-77.5 truncate text-base font-extrabold text-[#2A211B]">
+                        <p
+                          class="max-w-77.5 truncate text-base font-extrabold text-[#2A211B] dark:text-(--admin-text)"
+                        >
                           {{ event.title }}
                         </p>
 
-                        <p class="mt-1 text-sm text-[#A09286]">#{{ event.id }}</p>
+                        <p class="mt-1 text-sm text-[#A09286] dark:text-(--admin-text-muted)">
+                          #{{ event.id }}
+                        </p>
                       </div>
                     </div>
                   </td>
 
+                  <!-- Category -->
                   <td class="px-5 py-4">
                     <span
-                      class="inline-flex w-max min-w-max whitespace-nowrap rounded-full border border-[#EDD4F2] bg-[#FAF0FC] px-2.5 py-1.5 text-[11px] font-bold text-[#95609D]"
+                      class="inline-flex w-max min-w-max whitespace-nowrap rounded-full border border-[#EDD4F2] bg-[#FAF0FC] px-2.5 py-1.5 text-[11px] font-bold text-[#95609D] dark:border-purple-400/30 dark:bg-purple-400/15 dark:text-purple-300"
                     >
                       {{ event.category.name }}
                     </span>
                   </td>
 
+                  <!-- City -->
                   <td class="px-5 py-4">
                     <span
-                      class="inline-flex rounded-full border border-[#D5E4F4] bg-[#EFF6FC] px-3 py-1.5 text-sm font-bold text-[#557FA8]"
+                      class="inline-flex rounded-full border border-[#D5E4F4] bg-[#EFF6FC] px-3 py-1.5 text-sm font-bold text-[#557FA8] dark:border-sky-400/30 dark:bg-sky-400/15 dark:text-sky-300"
                     >
                       {{ event.city.name }}
                     </span>
                   </td>
 
+                  <!-- Price -->
                   <td class="px-5 py-4">
                     <div class="inline-flex items-baseline gap-1">
-                      <span class="text-base font-black text-[#2A211B]">
+                      <span class="text-base font-black text-[#2A211B] dark:text-(--admin-text)">
                         {{ event.price }}
                       </span>
 
-                      <span class="text-sm font-bold text-[#A09286]">
+                      <span class="text-sm font-bold text-[#A09286] dark:text-(--admin-text-muted)">
                         {{ event.currency }}
                       </span>
                     </div>
                   </td>
 
+                  <!-- Rating -->
                   <td class="px-5 py-4">
                     <div
-                      class="inline-flex items-center gap-2 rounded-full border border-[#F4DFAC] bg-[#FFF8E6] px-3 py-1.5"
+                      class="inline-flex items-center gap-2 rounded-full border border-[#F4DFAC] bg-[#FFF8E6] px-3 py-1.5 dark:border-amber-400/30 dark:bg-amber-400/10"
                     >
                       <span class="text-base text-[#E0A533]">★</span>
 
-                      <span class="text-sm font-extrabold text-[#725D2F]">
+                      <span class="text-sm font-extrabold text-[#725D2F] dark:text-amber-200">
                         {{ event.averageRating ?? 0 }}
                       </span>
                     </div>
                   </td>
 
+                  <!-- Status -->
                   <td class="px-5 py-4">
                     @if (event.status === 'Active') {
                       <span
-                        class="inline-flex items-center gap-2 rounded-full border border-[#CFE7D6] bg-[#EAF7EE] px-3 py-1.5 text-sm font-extrabold text-[#4F8F61]"
+                        class="inline-flex items-center gap-2 rounded-full border border-[#CFE7D6] bg-[#EAF7EE] px-3 py-1.5 text-sm font-extrabold text-[#4F8F61] dark:border-green-400/30 dark:bg-green-400/15 dark:text-green-300"
                       >
                         <span
                           class="h-2 w-2 rounded-full bg-[#5DAA71] shadow-[0_0_0_3px_rgba(93,170,113,0.13)]"
@@ -405,7 +447,7 @@
                       </span>
                     } @else {
                       <span
-                        class="inline-flex items-center gap-2 rounded-full border border-[#DDD5CE] bg-[#F3F0ED] px-3 py-1.5 text-sm font-extrabold text-[#83766B]"
+                        class="inline-flex items-center gap-2 rounded-full border border-[#DDD5CE] bg-[#F3F0ED] px-3 py-1.5 text-sm font-extrabold text-[#83766B] dark:border-(--admin-border) dark:bg-(--admin-surface-muted) dark:text-(--admin-text-muted)"
                       >
                         <span class="h-2 w-2 rounded-full bg-[#9E9186]"></span>
                         Archived
@@ -421,7 +463,7 @@
                           type="button"
                           title="Booking configuration"
                           (click)="openBookingConfiguration(event.id)"
-                          class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#D9D2F2] bg-[#F5F1FD] text-[#7259A8] shadow-sm transition hover:-translate-y-0.5 hover:border-[#BFB0E8] hover:bg-[#EBE4FA]"
+                          class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#D9D2F2] bg-[#F5F1FD] text-[#7259A8] shadow-sm transition hover:-translate-y-0.5 hover:border-[#BFB0E8] hover:bg-[#EBE4FA] dark:border-purple-400/30 dark:bg-purple-400/15 dark:text-purple-300 dark:hover:bg-purple-400/25"
                         >
                           <svg lucideSettings2 [size]="16"></svg>
                         </button>
@@ -430,7 +472,7 @@
                           type="button"
                           title="Event recurrence"
                           (click)="openRecurrence(event.id)"
-                          class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#D7E4EF] bg-[#F2F8FC] text-[#557FA8] shadow-sm transition hover:-translate-y-0.5 hover:border-[#ABC8DF] hover:bg-[#E5F0F8]"
+                          class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#D7E4EF] bg-[#F2F8FC] text-[#557FA8] shadow-sm transition hover:-translate-y-0.5 hover:border-[#ABC8DF] hover:bg-[#E5F0F8] dark:border-sky-400/30 dark:bg-sky-400/15 dark:text-sky-300 dark:hover:bg-sky-400/25"
                         >
                           <svg lucideCalendarDays [size]="16"></svg>
                         </button>
@@ -439,7 +481,7 @@
                           type="button"
                           title="Event sessions"
                           (click)="openSessions(event.id)"
-                          class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#DCEADC] bg-[#F4FAF3] text-[#678C69] shadow-sm transition hover:-translate-y-0.5 hover:border-[#BCD4BD] hover:bg-[#EAF5E8]"
+                          class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#DCEADC] bg-[#F4FAF3] text-[#678C69] shadow-sm transition hover:-translate-y-0.5 hover:border-[#BCD4BD] hover:bg-[#EAF5E8] dark:border-green-400/30 dark:bg-green-400/15 dark:text-green-300 dark:hover:bg-green-400/25"
                         >
                           <svg lucideCalendarClock [size]="16"></svg>
                         </button>
@@ -448,7 +490,7 @@
                           type="button"
                           title="Ticket packages"
                           (click)="openTicketPackages(event.id)"
-                          class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#F0D7AE] bg-[#FFF8E8] text-[#A97932] shadow-sm transition hover:-translate-y-0.5 hover:border-[#E0B96C] hover:bg-[#FFF0CC]"
+                          class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#F0D7AE] bg-[#FFF8E8] text-[#A97932] shadow-sm transition hover:-translate-y-0.5 hover:border-[#E0B96C] hover:bg-[#FFF0CC] dark:border-amber-400/30 dark:bg-amber-400/15 dark:text-amber-300 dark:hover:bg-amber-400/25"
                         >
                           <svg lucideTicket [size]="16"></svg>
                         </button>
@@ -457,7 +499,7 @@
                           type="button"
                           title="Edit event"
                           (click)="editEvent(event.id)"
-                          class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#F0D1B3] bg-[#FFF5EB] text-[#C97839] shadow-sm transition hover:-translate-y-0.5 hover:border-[#E8A466] hover:bg-[#FFE8D1]"
+                          class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#F0D1B3] bg-[#FFF5EB] text-[#C97839] shadow-sm transition hover:-translate-y-0.5 hover:border-[#E8A466] hover:bg-[#FFE8D1] dark:border-orange-400/30 dark:bg-orange-400/15 dark:text-orange-300 dark:hover:bg-orange-400/25"
                         >
                           <svg lucidePencil [size]="16"></svg>
                         </button>
@@ -466,7 +508,7 @@
                           type="button"
                           title="Archive event"
                           (click)="openArchiveModal(event)"
-                          class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#E9DFD7] bg-white text-[#A39589] shadow-sm transition hover:-translate-y-0.5 hover:border-red-200 hover:bg-red-50 hover:text-red-500"
+                          class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#E9DFD7] bg-white text-[#A39589] shadow-sm transition hover:-translate-y-0.5 hover:border-red-200 hover:bg-red-50 hover:text-red-500 dark:border-(--admin-border) dark:bg-(--admin-surface-raised) dark:text-(--admin-text-muted) dark:hover:border-red-400/30 dark:hover:bg-red-400/15 dark:hover:text-red-300"
                         >
                           <svg lucideArchive [size]="16"></svg>
                         </button>
@@ -475,7 +517,7 @@
                           type="button"
                           title="Reactivate event"
                           (click)="openReactivateModal(event)"
-                          class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#CFE7D6] bg-[#F2FBF5] text-[#4F8F61] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#E4F5E9]"
+                          class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#CFE7D6] bg-[#F2FBF5] text-[#4F8F61] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#E4F5E9] dark:border-green-400/30 dark:bg-green-400/15 dark:text-green-300 dark:hover:bg-green-400/25"
                         >
                           <svg lucideRotateCcw [size]="16"></svg>
                         </button>
@@ -487,14 +529,16 @@
                 <tr>
                   <td colspan="7" class="px-6 py-20 text-center">
                     <div
-                      class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#F0D5B7] bg-[#FFF3E5] text-[#D9843A] shadow-sm"
+                      class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#F0D5B7] bg-[#FFF3E5] text-[#D9843A] shadow-sm dark:border-orange-400/30 dark:bg-orange-400/15 dark:text-orange-300"
                     >
                       <svg lucideSearch [size]="22"></svg>
                     </div>
 
-                    <p class="mt-4 text-lg font-extrabold text-[#3B3028]">No events found</p>
+                    <p class="mt-4 text-lg font-extrabold text-[#3B3028] dark:text-(--admin-text)">
+                      No events found
+                    </p>
 
-                    <p class="mt-2 text-sm text-[#9A8A7C]">
+                    <p class="mt-2 text-sm text-[#9A8A7C] dark:text-(--admin-text-muted)">
                       Try another search or create a new event.
                     </p>
                   </td>
@@ -508,18 +552,22 @@
       <!-- Pagination -->
       @if (totalCount() > 0) {
         <div
-          class="mt-3 flex flex-col gap-3 rounded-2xl border border-[#E9DDD2] bg-[#FCFAF7] px-4 py-4 shadow-sm sm:flex-row sm:items-center sm:justify-between md:mt-0 md:rounded-t-none md:border-t-0 md:shadow-none"
+          class="mt-3 flex flex-col gap-3 rounded-2xl border border-[#E9DDD2] bg-[#FCFAF7] px-4 py-4 shadow-sm sm:flex-row sm:items-center sm:justify-between md:mt-0 md:rounded-t-none md:border-t-0 md:shadow-none dark:border-(--admin-border) dark:bg-(--admin-surface-raised)"
         >
           <div class="flex items-center gap-2">
-            <span class="text-sm font-semibold text-[#88796D]"> Showing page </span>
+            <span class="text-sm font-semibold text-[#88796D] dark:text-(--admin-text-muted)">
+              Showing page
+            </span>
 
             <span
-              class="rounded-full border border-[#E8DDD3] bg-white px-3 py-1 text-sm font-extrabold text-[#4D4036] shadow-sm"
+              class="rounded-full border border-[#E8DDD3] bg-white px-3 py-1 text-sm font-extrabold text-[#4D4036] shadow-sm dark:border-(--admin-border) dark:bg-(--admin-surface) dark:text-(--admin-text)"
             >
               {{ currentPage() }}
             </span>
 
-            <span class="text-sm text-[#A09286]"> of {{ totalPages() }} </span>
+            <span class="text-sm text-[#A09286] dark:text-(--admin-text-muted)">
+              of {{ totalPages() }}
+            </span>
           </div>
 
           <app-pagination
@@ -536,31 +584,35 @@
 <!-- Archive Modal -->
 @if (eventToArchive(); as event) {
   <div
-    class="fixed inset-0 z-50 flex items-center justify-center bg-[#221C16]/45 px-4 backdrop-blur-[3px]"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-[#221C16]/45 px-4 backdrop-blur-[3px] dark:bg-black/70"
   >
     <div
-      class="w-full max-w-md rounded-3xl border border-[#F0DED0] bg-white p-6 shadow-[0_24px_70px_rgba(34,28,22,0.25)]"
+      class="w-full max-w-md rounded-3xl border border-[#F0DED0] bg-white p-6 shadow-[0_24px_70px_rgba(34,28,22,0.25)] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_24px_70px_rgba(0,0,0,0.35)]"
     >
       <div class="flex items-start justify-between gap-4">
         <div class="flex gap-3">
           <div
-            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-red-200 bg-red-50 text-red-500"
+            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-red-200 bg-red-50 text-red-500 dark:border-red-400/30 dark:bg-red-400/15 dark:text-red-300"
           >
             <svg lucideArchive [size]="20"></svg>
           </div>
 
           <div>
             <span
-              class="inline-flex rounded-full bg-red-50 px-3 py-1.5 text-sm font-extrabold text-red-500"
+              class="inline-flex rounded-full bg-red-50 px-3 py-1.5 text-sm font-extrabold text-red-500 dark:bg-red-400/15 dark:text-red-300"
             >
               Archive
             </span>
 
-            <h2 class="mt-3 text-xl font-black text-[#221C16]">Archive event?</h2>
+            <h2 class="mt-3 text-xl font-black text-[#221C16] dark:text-(--admin-text)">
+              Archive event?
+            </h2>
 
-            <p class="mt-2 text-sm leading-6 text-[#7E7064]">
+            <p class="mt-2 text-sm leading-6 text-[#7E7064] dark:text-(--admin-text-muted)">
               Are you sure you want to archive
-              <span class="font-extrabold text-[#221C16]"> {{ event.title }} </span>?
+              <span class="font-extrabold text-[#221C16] dark:text-(--admin-text)">
+                {{ event.title }} </span
+              >?
             </p>
           </div>
         </div>
@@ -569,7 +621,8 @@
           type="button"
           (click)="closeArchiveModal()"
           [disabled]="isArchiving()"
-          class="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#EEE3D9] text-[#8B7B6D] transition hover:bg-[#F7F1EB] disabled:cursor-not-allowed disabled:opacity-50"
+          aria-label="Close archive dialog"
+          class="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#EEE3D9] text-[#8B7B6D] transition hover:bg-[#F7F1EB] disabled:cursor-not-allowed disabled:opacity-50 dark:border-(--admin-border) dark:text-(--admin-text-muted) dark:hover:bg-(--admin-surface-muted)"
         >
           <svg lucideX [size]="18"></svg>
         </button>
@@ -580,7 +633,7 @@
           type="button"
           (click)="closeArchiveModal()"
           [disabled]="isArchiving()"
-          class="cursor-pointer rounded-full border border-[#E6D9CC] bg-white px-5 py-3 text-base font-bold text-[#5E5146] transition hover:bg-[#FAF5F0] disabled:cursor-not-allowed disabled:opacity-50"
+          class="cursor-pointer rounded-full border border-[#E6D9CC] bg-white px-5 py-3 text-base font-bold text-[#5E5146] transition hover:bg-[#FAF5F0] disabled:cursor-not-allowed disabled:opacity-50 dark:border-(--admin-border) dark:bg-(--admin-surface-raised) dark:text-(--admin-text) dark:hover:bg-(--admin-surface-muted)"
         >
           Cancel
         </button>
@@ -601,31 +654,33 @@
 <!-- Reactivate Modal -->
 @if (eventToReactivate(); as event) {
   <div
-    class="fixed inset-0 z-50 flex items-center justify-center bg-[#221C16]/45 px-4 backdrop-blur-[3px]"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-[#221C16]/45 px-4 backdrop-blur-[3px] dark:bg-black/70"
   >
     <div
-      class="w-full max-w-md rounded-3xl border border-[#DDEADF] bg-white p-6 shadow-[0_24px_70px_rgba(34,28,22,0.25)]"
+      class="w-full max-w-md rounded-3xl border border-[#DDEADF] bg-white p-6 shadow-[0_24px_70px_rgba(34,28,22,0.25)] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_24px_70px_rgba(0,0,0,0.35)]"
     >
       <div class="flex items-start justify-between gap-4">
         <div class="flex gap-3">
           <div
-            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#CFE7D6] bg-[#EAF7EE] text-[#4F8F61]"
+            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#CFE7D6] bg-[#EAF7EE] text-[#4F8F61] dark:border-green-400/30 dark:bg-green-400/15 dark:text-green-300"
           >
             <svg lucideRotateCcw [size]="20"></svg>
           </div>
 
           <div>
             <span
-              class="inline-flex rounded-full bg-[#EAF7EE] px-3 py-1.5 text-sm font-extrabold text-[#4F8F61]"
+              class="inline-flex rounded-full bg-[#EAF7EE] px-3 py-1.5 text-sm font-extrabold text-[#4F8F61] dark:bg-green-400/15 dark:text-green-300"
             >
               Reactivate
             </span>
 
-            <h2 class="mt-3 text-xl font-black text-[#221C16]">Reactivate event?</h2>
+            <h2 class="mt-3 text-xl font-black text-[#221C16] dark:text-(--admin-text)">
+              Reactivate event?
+            </h2>
 
-            <p class="mt-2 text-sm leading-6 text-[#7E7064]">
+            <p class="mt-2 text-sm leading-6 text-[#7E7064] dark:text-(--admin-text-muted)">
               Restore
-              <span class="font-extrabold text-[#221C16]">
+              <span class="font-extrabold text-[#221C16] dark:text-(--admin-text)">
                 {{ event.title }}
               </span>
               and make it active again?
@@ -637,7 +692,8 @@
           type="button"
           (click)="closeReactivateModal()"
           [disabled]="isReactivating()"
-          class="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#EEE3D9] text-[#8B7B6D] transition hover:bg-[#F7F1EB] disabled:cursor-not-allowed disabled:opacity-50"
+          aria-label="Close reactivate dialog"
+          class="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#EEE3D9] text-[#8B7B6D] transition hover:bg-[#F7F1EB] disabled:cursor-not-allowed disabled:opacity-50 dark:border-(--admin-border) dark:text-(--admin-text-muted) dark:hover:bg-(--admin-surface-muted)"
         >
           <svg lucideX [size]="18"></svg>
         </button>
@@ -648,7 +704,7 @@
           type="button"
           (click)="closeReactivateModal()"
           [disabled]="isReactivating()"
-          class="cursor-pointer rounded-full border border-[#E6D9CC] bg-white px-5 py-3 text-base font-bold text-[#5E5146] transition hover:bg-[#FAF5F0] disabled:cursor-not-allowed disabled:opacity-50"
+          class="cursor-pointer rounded-full border border-[#E6D9CC] bg-white px-5 py-3 text-base font-bold text-[#5E5146] transition hover:bg-[#FAF5F0] disabled:cursor-not-allowed disabled:opacity-50 dark:border-(--admin-border) dark:bg-(--admin-surface-raised) dark:text-(--admin-text) dark:hover:bg-(--admin-surface-muted)"
         >
           Cancel
         </button>

@@ -1,7 +1,21 @@
-<div class="min-h-screen bg-[#FFF9F3]">
+
+<div
+  class="admin-shell min-h-screen bg-[#FFF9F3] text-[#221C16] transition-colors duration-200 dark:bg-[#221812] dark:text-[#FFF4E8]"
+  [class.dark]="themeService.isDark()"
+  [style.--admin-page-bg]="themeService.isDark() ? '#221812' : '#FFF9F3'"
+  [style.--admin-surface]="themeService.isDark() ? '#34271F' : '#FFFFFF'"
+  [style.--admin-surface-raised]="themeService.isDark() ? '#403026' : '#FFFCF8'"
+  [style.--admin-surface-muted]="themeService.isDark() ? '#493527' : '#F8F0E8'"
+  [style.--admin-text]="themeService.isDark() ? '#FFF4E8' : '#221C16'"
+  [style.--admin-text-muted]="themeService.isDark() ? '#C9B8A8' : '#8B7B6D'"
+  [style.--admin-border]="themeService.isDark() ? '#5A4031' : '#E7DDD3'"
+  [style.--admin-accent]="themeService.isDark() ? '#F0A15F' : '#C8752D'"
+>
   <app-admin-sidebar />
 
-  <main class="min-h-screen lg:ml-64">
+  <main
+    class="min-h-screen lg:ml-64"
+  >
     <router-outlet />
   </main>
 </div>

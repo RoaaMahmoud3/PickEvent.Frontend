@@ -1,8 +1,8 @@
-<section class="min-h-screen bg-[#F8F4EF] px-4 py-5 lg:px-6">
+<section class="min-h-screen bg-[#F8F4EF] px-4 py-5 lg:px-6 dark:bg-(--admin-page-bg)">
   <div class="mx-auto w-full max-w-6xl">
     <!-- HEADER -->
     <div
-      class="relative mb-5 overflow-hidden rounded-2xl bg-[#241C16] px-5 py-5 shadow-[0_14px_35px_rgba(47,35,25,0.14)] sm:px-6"
+      class="relative mb-5 overflow-hidden rounded-2xl bg-[#241C16] px-5 py-5 shadow-[0_14px_35px_rgba(47,35,25,0.14)] sm:px-6 dark:bg-[#34271F] dark:shadow-[0_14px_35px_rgba(0,0,0,0.2)]"
     >
       <div class="absolute -right-14 -top-14 h-36 w-36 rounded-full bg-[#F29A45]/18"></div>
       <div class="absolute right-20 top-8 h-16 w-16 rounded-full bg-[#F6C36B]/10"></div>
@@ -13,7 +13,8 @@
             type="button"
             (click)="goBack()"
             title="Back to bookings"
-            class="mt-0.5 inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#F1B875]/25 bg-white/8 text-[#F6C36B] transition hover:bg-white/12"
+            aria-label="Back to bookings"
+            class="mt-0.5 inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#F1B875]/25 bg-white/8 text-[#F6C36B] transition hover:bg-white/12 dark:border-orange-400/30 dark:bg-orange-400/10 dark:hover:bg-orange-400/20"
           >
             <svg lucideArrowLeft [size]="16"></svg>
           </button>
@@ -36,85 +37,105 @@
       </div>
     </div>
 
+    <!-- LOADING -->
     @if (isLoading()) {
       <div class="space-y-4">
-        <div class="animate-pulse rounded-2xl border border-[#E7DBD0] bg-white p-5">
-          <div class="h-4 w-40 rounded-full bg-[#F1EAE4]"></div>
-          <div class="mt-4 h-3 w-64 rounded-full bg-[#F1EAE4]"></div>
+        <div
+          class="animate-pulse rounded-2xl border border-[#E7DBD0] bg-white p-5 dark:border-(--admin-border) dark:bg-(--admin-surface)"
+        >
+          <div class="h-4 w-40 rounded-full bg-[#F1EAE4] dark:bg-(--admin-surface-muted)"></div>
+          <div
+            class="mt-4 h-3 w-64 max-w-full rounded-full bg-[#F1EAE4] dark:bg-(--admin-surface-muted)"
+          ></div>
         </div>
 
         <div class="grid gap-4 md:grid-cols-2">
           @for (item of [1, 2, 3, 4]; track item) {
-            <div class="animate-pulse rounded-2xl border border-[#E7DBD0] bg-white p-5">
-              <div class="h-4 w-24 rounded-full bg-[#F1EAE4]"></div>
-              <div class="mt-4 h-3 w-40 rounded-full bg-[#F1EAE4]"></div>
+            <div
+              class="animate-pulse rounded-2xl border border-[#E7DBD0] bg-white p-5 dark:border-(--admin-border) dark:bg-(--admin-surface)"
+            >
+              <div class="h-4 w-24 rounded-full bg-[#F1EAE4] dark:bg-(--admin-surface-muted)"></div>
+              <div
+                class="mt-4 h-3 w-40 rounded-full bg-[#F1EAE4] dark:bg-(--admin-surface-muted)"
+              ></div>
             </div>
           }
         </div>
       </div>
     } @else if (errorMessage()) {
-      <div class="rounded-2xl border border-red-200 bg-red-50 p-5 shadow-sm">
-        <div class="inline-flex rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-600">
+      <!-- ERROR -->
+      <div
+        class="rounded-2xl border border-red-200 bg-red-50 p-5 shadow-sm dark:border-red-400/30 dark:bg-red-400/10"
+      >
+        <div
+          class="inline-flex rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-600 dark:bg-red-400/15 dark:text-red-300"
+        >
           Something went wrong
         </div>
 
-        <p class="mt-3 text-sm font-semibold text-red-700">
+        <p class="mt-3 text-sm font-semibold text-red-700 dark:text-red-200">
           {{ errorMessage() }}
         </p>
 
         <button
           type="button"
           (click)="goBack()"
-          class="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-full border border-red-200 bg-white px-4 py-2 text-sm font-bold text-red-700 transition hover:bg-red-50"
+          class="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-full border border-red-200 bg-white px-4 py-2 text-sm font-bold text-red-700 transition hover:bg-red-50 dark:border-red-400/30 dark:bg-(--admin-surface) dark:text-red-300 dark:hover:bg-red-400/15"
         >
           <svg lucideArrowLeft [size]="15"></svg>
           Back to bookings
         </button>
       </div>
     } @else if (booking(); as booking) {
-      <!-- SUMMARY -->
+      <!-- =====================================
+           BOOKING SUMMARY
+      ====================================== -->
       <div
-        class="mb-5 overflow-hidden rounded-2xl border border-[#E5D8CC] bg-white shadow-[0_8px_22px_rgba(50,39,29,0.06)]"
+        class="mb-5 overflow-hidden rounded-2xl border border-[#E5D8CC] bg-white shadow-[0_8px_22px_rgba(50,39,29,0.06)] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_8px_22px_rgba(0,0,0,0.16)]"
       >
         <div class="h-1 bg-linear-to-r from-[#E98639] via-[#F3A85D] to-[#F6C36B]"></div>
 
         <div class="p-5">
           <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <p class="text-xs font-extrabold uppercase tracking-[0.08em] text-[#B7783F]">
+              <p
+                class="text-xs font-extrabold uppercase tracking-[0.08em] text-[#B7783F] dark:text-orange-300"
+              >
                 Booking reference
               </p>
 
-              <h2 class="mt-1 text-lg font-black text-[#2A211B]">
+              <h2 class="mt-1 text-lg font-black text-[#2A211B] dark:text-(--admin-text)">
                 {{ booking.bookingReference }}
               </h2>
 
-              <p class="mt-1 text-sm text-[#998A7E]">Booking #{{ booking.bookingId }}</p>
+              <p class="mt-1 text-sm text-[#998A7E] dark:text-(--admin-text-muted)">
+                Booking #{{ booking.bookingId }}
+              </p>
             </div>
 
             <div class="flex flex-wrap gap-2">
               @if (booking.status === 'Confirmed') {
                 <span
-                  class="inline-flex rounded-full border border-[#CFE7D6] bg-[#EAF7EE] px-3 py-1 text-xs font-extrabold text-[#4F8F61]"
+                  class="inline-flex rounded-full border border-[#CFE7D6] bg-[#EAF7EE] px-3 py-1 text-xs font-extrabold text-[#4F8F61] dark:border-green-400/30 dark:bg-green-400/15 dark:text-green-300"
                 >
                   Confirmed
                 </span>
               } @else if (booking.status === 'Pending') {
                 <span
-                  class="inline-flex rounded-full border border-[#F2D9AC] bg-[#FFF8E8] px-3 py-1 text-xs font-extrabold text-[#A97932]"
+                  class="inline-flex rounded-full border border-[#F2D9AC] bg-[#FFF8E8] px-3 py-1 text-xs font-extrabold text-[#A97932] dark:border-amber-400/30 dark:bg-amber-400/15 dark:text-amber-300"
                 >
                   Pending
                 </span>
               } @else {
                 <span
-                  class="inline-flex rounded-full border border-[#DDD5CE] bg-[#F3F0ED] px-3 py-1 text-xs font-extrabold text-[#83766B]"
+                  class="inline-flex rounded-full border border-[#DDD5CE] bg-[#F3F0ED] px-3 py-1 text-xs font-extrabold text-[#83766B] dark:border-(--admin-border) dark:bg-(--admin-surface-muted) dark:text-(--admin-text-muted)"
                 >
                   Expired
                 </span>
               }
 
               <span
-                class="inline-flex rounded-full border border-[#D9D2F2] bg-[#F5F1FD] px-3 py-1 text-xs font-extrabold text-[#7259A8]"
+                class="inline-flex rounded-full border border-[#D9D2F2] bg-[#F5F1FD] px-3 py-1 text-xs font-extrabold text-[#7259A8] dark:border-purple-400/30 dark:bg-purple-400/15 dark:text-purple-300"
               >
                 {{ booking.paymentStatus ?? 'No payment' }}
               </span>
@@ -123,94 +144,135 @@
         </div>
       </div>
 
-      <!-- MAIN INFO -->
+      <!-- =====================================
+           MAIN INFORMATION
+      ====================================== -->
       <div class="mb-5 grid gap-4 md:grid-cols-2">
         <!-- CUSTOMER -->
         <div
-          class="rounded-2xl border border-[#E5D8CC] bg-white p-5 shadow-[0_6px_18px_rgba(50,39,29,0.05)]"
+          class="rounded-2xl border border-[#E5D8CC] bg-white p-5 shadow-[0_6px_18px_rgba(50,39,29,0.05)] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_6px_18px_rgba(0,0,0,0.14)]"
         >
           <div class="mb-4 flex items-center gap-3">
             <div
-              class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFF1DF] text-[#C97839]"
+              class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFF1DF] text-[#C97839] dark:bg-orange-400/15 dark:text-orange-300"
             >
               <svg lucideUserRound [size]="17"></svg>
             </div>
 
             <div>
-              <p class="text-sm font-black text-[#2D241D]">Customer</p>
+              <p class="text-sm font-black text-[#2D241D] dark:text-(--admin-text)">Customer</p>
 
-              <p class="text-xs text-[#9A8A7C]">Booking owner information</p>
+              <p class="text-xs text-[#9A8A7C] dark:text-(--admin-text-muted)">
+                Booking owner information
+              </p>
             </div>
           </div>
 
           <div class="space-y-3">
             <div>
-              <p class="text-xs font-extrabold uppercase tracking-wide text-[#A09286]">Name</p>
+              <p
+                class="text-xs font-extrabold uppercase tracking-wide text-[#A09286] dark:text-(--admin-text-muted)"
+              >
+                Name
+              </p>
 
-              <p class="mt-1 text-sm font-bold text-[#3D332B]">
+              <p class="mt-1 text-sm font-bold text-[#3D332B] dark:text-(--admin-text)">
                 {{ booking.userFullName }}
               </p>
             </div>
 
             <div>
-              <p class="text-xs font-extrabold uppercase tracking-wide text-[#A09286]">Email</p>
+              <p
+                class="text-xs font-extrabold uppercase tracking-wide text-[#A09286] dark:text-(--admin-text-muted)"
+              >
+                Email
+              </p>
 
-              <p class="mt-1 break-all text-sm font-semibold text-[#6D6055]">
+              <p class="mt-1 break-all text-sm font-semibold text-[#6D6055] dark:text-[#D1C0B1]">
                 {{ booking.userEmail }}
               </p>
             </div>
 
             <div>
-              <p class="text-xs font-extrabold uppercase tracking-wide text-[#A09286]">User ID</p>
+              <p
+                class="text-xs font-extrabold uppercase tracking-wide text-[#A09286] dark:text-(--admin-text-muted)"
+              >
+                User ID
+              </p>
 
-              <p class="mt-1 text-sm font-bold text-[#3D332B]">#{{ booking.userId }}</p>
+              <p class="mt-1 text-sm font-bold text-[#3D332B] dark:text-(--admin-text)">
+                #{{ booking.userId }}
+              </p>
             </div>
           </div>
         </div>
 
         <!-- BOOKING INFO -->
         <div
-          class="rounded-2xl border border-[#E5D8CC] bg-white p-5 shadow-[0_6px_18px_rgba(50,39,29,0.05)]"
+          class="rounded-2xl border border-[#E5D8CC] bg-white p-5 shadow-[0_6px_18px_rgba(50,39,29,0.05)] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_6px_18px_rgba(0,0,0,0.14)]"
         >
           <div class="mb-4 flex items-center gap-3">
             <div
-              class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFF1DF] text-[#C97839]"
+              class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFF1DF] text-[#C97839] dark:bg-orange-400/15 dark:text-orange-300"
             >
               <svg lucideReceiptText [size]="17"></svg>
             </div>
 
             <div>
-              <p class="text-sm font-black text-[#2D241D]">Booking information</p>
+              <p class="text-sm font-black text-[#2D241D] dark:text-(--admin-text)">
+                Booking information
+              </p>
 
-              <p class="text-xs text-[#9A8A7C]">Date and order summary</p>
+              <p class="text-xs text-[#9A8A7C] dark:text-(--admin-text-muted)">
+                Date and order summary
+              </p>
             </div>
           </div>
 
           <div class="grid grid-cols-2 gap-3">
-            <div class="rounded-xl border border-[#F0E4D9] bg-[#FFF9F3] p-3">
-              <p class="text-xs font-extrabold uppercase tracking-wide text-[#A97948]">Total</p>
+            <div
+              class="rounded-xl border border-[#F0E4D9] bg-[#FFF9F3] p-3 dark:border-orange-400/20 dark:bg-orange-400/10"
+            >
+              <p
+                class="text-xs font-extrabold uppercase tracking-wide text-[#A97948] dark:text-orange-300"
+              >
+                Total
+              </p>
 
-              <p class="mt-1 text-base font-black text-[#2A211B]">
+              <p class="mt-1 text-base font-black text-[#2A211B] dark:text-(--admin-text)">
                 {{ booking.totalPrice }}
-                <span class="text-xs font-bold text-[#A26B3E]">
+
+                <span class="text-xs font-bold text-[#A26B3E] dark:text-orange-300">
                   {{ booking.currency }}
                 </span>
               </p>
             </div>
 
-            <div class="rounded-xl border border-[#F0E4D9] bg-[#FFF9F3] p-3">
-              <p class="text-xs font-extrabold uppercase tracking-wide text-[#A97948]">Items</p>
+            <div
+              class="rounded-xl border border-[#F0E4D9] bg-[#FFF9F3] p-3 dark:border-orange-400/20 dark:bg-orange-400/10"
+            >
+              <p
+                class="text-xs font-extrabold uppercase tracking-wide text-[#A97948] dark:text-orange-300"
+              >
+                Items
+              </p>
 
-              <p class="mt-1 text-base font-black text-[#2A211B]">
+              <p class="mt-1 text-base font-black text-[#2A211B] dark:text-(--admin-text)">
                 {{ booking.items.length }}
               </p>
             </div>
           </div>
 
           <div class="mt-4">
-            <p class="text-xs font-extrabold uppercase tracking-wide text-[#A09286]">Created</p>
+            <p
+              class="text-xs font-extrabold uppercase tracking-wide text-[#A09286] dark:text-(--admin-text-muted)"
+            >
+              Created
+            </p>
 
-            <div class="mt-1 flex items-center gap-2 text-sm font-semibold text-[#5F5248]">
+            <div
+              class="mt-1 flex items-center gap-2 text-sm font-semibold text-[#5F5248] dark:text-(--admin-text)"
+            >
               <svg lucideCalendarDays [size]="15"></svg>
 
               <span>
@@ -221,24 +283,28 @@
         </div>
       </div>
 
-      <!-- ITEMS -->
+      <!-- =====================================
+           BOOKING ITEMS
+      ====================================== -->
       <div
-        class="overflow-hidden rounded-2xl border border-[#E5D8CC] bg-white shadow-[0_8px_22px_rgba(50,39,29,0.06)]"
+        class="overflow-hidden rounded-2xl border border-[#E5D8CC] bg-white shadow-[0_8px_22px_rgba(50,39,29,0.06)] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_8px_22px_rgba(0,0,0,0.16)]"
       >
         <div class="h-1 bg-linear-to-r from-[#E98639] via-[#F3A85D] to-[#F6C36B]"></div>
 
-        <div class="border-b border-[#EFE5DC] px-5 py-4">
+        <div class="border-b border-[#EFE5DC] px-5 py-4 dark:border-(--admin-border)">
           <div class="flex items-center gap-3">
             <div
-              class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFF1DF] text-[#C97839]"
+              class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFF1DF] text-[#C97839] dark:bg-orange-400/15 dark:text-orange-300"
             >
               <svg lucideTicket [size]="17"></svg>
             </div>
 
             <div>
-              <h2 class="text-base font-black text-[#2D241D]">Booking Items</h2>
+              <h2 class="text-base font-black text-[#2D241D] dark:text-(--admin-text)">
+                Booking Items
+              </h2>
 
-              <p class="text-xs text-[#9A8A7C]">
+              <p class="text-xs text-[#9A8A7C] dark:text-(--admin-text-muted)">
                 Events and ticket packages included in this booking.
               </p>
             </div>
@@ -248,61 +314,75 @@
         <div class="space-y-3 p-4 sm:p-5">
           @for (item of booking.items; track item.bookingItemId) {
             <article
-              class="rounded-xl border border-[#EADFD5] bg-[#FFFCF9] p-3.5 transition hover:border-[#E8C39F] hover:bg-[#FFF9F3]"
+              class="rounded-xl border border-[#EADFD5] bg-[#FFFCF9] p-3.5 transition hover:border-[#E8C39F] hover:bg-[#FFF9F3] dark:border-(--admin-border) dark:bg-(--admin-surface-raised) dark:hover:border-[#A47750] dark:hover:bg-(--admin-surface-muted)"
             >
               <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                 <div class="min-w-0">
                   <div class="flex items-start gap-3">
                     <div
-                      class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FFF1DF] text-[#C97839]"
+                      class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FFF1DF] text-[#C97839] dark:bg-orange-400/15 dark:text-orange-300"
                     >
                       <svg lucidePackage [size]="16"></svg>
                     </div>
 
                     <div class="min-w-0">
-                      <p class="text-xs font-extrabold uppercase tracking-wide text-[#B7783F]">
+                      <p
+                        class="text-xs font-extrabold uppercase tracking-wide text-[#B7783F] dark:text-orange-300"
+                      >
                         Event
                       </p>
 
-                      <h3 class="mt-1 text-sm font-black text-[#2A211B]">
+                      <h3 class="mt-1 text-sm font-black text-[#2A211B] dark:text-(--admin-text)">
                         {{ item.eventTitle }}
                       </h3>
 
-                      <p class="mt-0.5 text-[11px] font-medium text-[#B0A399]">
+                      <p
+                        class="mt-0.5 text-[11px] font-medium text-[#B0A399] dark:text-(--admin-text-muted)"
+                      >
                         Event #{{ item.eventId }}
                       </p>
                     </div>
                   </div>
 
                   <div class="mt-3 grid gap-3 sm:grid-cols-2">
+                    <!-- Session -->
                     <div>
-                      <p class="text-xs font-extrabold uppercase tracking-wide text-[#A09286]">
+                      <p
+                        class="text-xs font-extrabold uppercase tracking-wide text-[#A09286] dark:text-(--admin-text-muted)"
+                      >
                         Session
                       </p>
 
                       @if (item.sessionStartDateTime) {
-                        <p class="mt-1 text-sm font-semibold text-[#5F5248]">
+                        <p
+                          class="mt-1 text-sm font-semibold text-[#5F5248] dark:text-(--admin-text)"
+                        >
                           {{ item.sessionStartDateTime | date: 'dd MMM yyyy, h:mm a' }}
                         </p>
                       } @else {
-                        <p class="mt-1 text-sm text-[#A09286]">No session</p>
+                        <p class="mt-1 text-sm text-[#A09286] dark:text-(--admin-text-muted)">
+                          No session
+                        </p>
                       }
                     </div>
 
+                    <!-- Ticket Package -->
                     <div>
-                      <p class="text-xs font-extrabold uppercase tracking-wide text-[#A09286]">
+                      <p
+                        class="text-xs font-extrabold uppercase tracking-wide text-[#A09286] dark:text-(--admin-text-muted)"
+                      >
                         Ticket package
                       </p>
 
                       @if (item.ticketPackageName) {
                         <span
-                          class="mt-1 inline-flex rounded-full border border-[#E8D9CC] bg-white px-2.5 py-1 text-xs font-bold text-[#5F5248]"
+                          class="mt-1 inline-flex rounded-full border border-[#E8D9CC] bg-white px-2.5 py-1 text-xs font-bold text-[#5F5248] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:text-(--admin-text)"
                         >
                           {{ item.ticketPackageName }}
                         </span>
                       } @else {
                         <span
-                          class="mt-1 inline-flex rounded-full border border-[#E8DED5] bg-[#F6F2EE] px-2.5 py-1 text-xs font-bold text-[#8D8075]"
+                          class="mt-1 inline-flex rounded-full border border-[#E8DED5] bg-[#F6F2EE] px-2.5 py-1 text-xs font-bold text-[#8D8075] dark:border-(--admin-border) dark:bg-(--admin-surface-muted) dark:text-(--admin-text-muted)"
                         >
                           No package
                         </span>
@@ -311,33 +391,46 @@
                   </div>
                 </div>
 
+                <!-- Price and Quantity -->
                 <div class="grid shrink-0 grid-cols-3 gap-2 lg:min-w-80">
-                  <div class="rounded-xl border border-[#EFE2D7] bg-white p-3 text-center">
-                    <p class="text-[11px] font-extrabold uppercase tracking-wide text-[#A09286]">
+                  <div
+                    class="rounded-xl border border-[#EFE2D7] bg-white p-3 text-center dark:border-(--admin-border) dark:bg-(--admin-surface)"
+                  >
+                    <p
+                      class="text-[11px] font-extrabold uppercase tracking-wide text-[#A09286] dark:text-(--admin-text-muted)"
+                    >
                       Qty
                     </p>
 
-                    <p class="mt-1 text-sm font-black text-[#2A211B]">
+                    <p class="mt-1 text-sm font-black text-[#2A211B] dark:text-(--admin-text)">
                       {{ item.quantity }}
                     </p>
                   </div>
 
-                  <div class="rounded-xl border border-[#EFE2D7] bg-white p-3 text-center">
-                    <p class="text-[11px] font-extrabold uppercase tracking-wide text-[#A09286]">
+                  <div
+                    class="rounded-xl border border-[#EFE2D7] bg-white p-3 text-center dark:border-(--admin-border) dark:bg-(--admin-surface)"
+                  >
+                    <p
+                      class="text-[11px] font-extrabold uppercase tracking-wide text-[#A09286] dark:text-(--admin-text-muted)"
+                    >
                       Unit
                     </p>
 
-                    <p class="mt-1 text-sm font-black text-[#2A211B]">
+                    <p class="mt-1 text-sm font-black text-[#2A211B] dark:text-(--admin-text)">
                       {{ item.unitPrice }}
                     </p>
                   </div>
 
-                  <div class="rounded-xl border border-[#F0D2B5] bg-[#FFF3E5] p-3 text-center">
-                    <p class="text-[11px] font-extrabold uppercase tracking-wide text-[#B7783F]">
+                  <div
+                    class="rounded-xl border border-[#F0D2B5] bg-[#FFF3E5] p-3 text-center dark:border-orange-400/30 dark:bg-orange-400/15"
+                  >
+                    <p
+                      class="text-[11px] font-extrabold uppercase tracking-wide text-[#B7783F] dark:text-orange-300"
+                    >
                       Total
                     </p>
 
-                    <p class="mt-1 text-sm font-black text-[#B9692D]">
+                    <p class="mt-1 text-sm font-black text-[#B9692D] dark:text-orange-200">
                       {{ item.itemTotal }}
                     </p>
                   </div>
@@ -347,12 +440,14 @@
           } @empty {
             <div class="py-10 text-center">
               <div
-                class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#FFF1DF] text-[#C97839]"
+                class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#FFF1DF] text-[#C97839] dark:bg-orange-400/15 dark:text-orange-300"
               >
                 <svg lucideTicket [size]="20"></svg>
               </div>
 
-              <p class="mt-3 text-sm font-bold text-[#4E4137]">No booking items found</p>
+              <p class="mt-3 text-sm font-bold text-[#4E4137] dark:text-(--admin-text)">
+                No booking items found
+              </p>
             </div>
           }
         </div>

@@ -1,18 +1,19 @@
+
 <a
   routerLink="/chatbot"
   aria-label="Open PickEvent Assistant"
-  class="fixed right-8 top-1/2 z-50 flex h-18 w-18 -translate-y-1/2 cursor-pointer flex-col items-center justify-center rounded-full border border-orange-200 bg-[#FFF9F2] shadow-md transition duration-300 hover:scale-105 hover:shadow-lg"
+  class="fixed right-8 top-1/2 z-50 flex h-18 w-18 -translate-y-1/2 cursor-pointer flex-col items-center justify-center rounded-full border border-orange-200 bg-[#FFF9F2] shadow-md transition-all duration-300 hover:scale-105 hover:shadow-lg dark:border-[#B97D9E] dark:bg-[#70435F] dark:shadow-[0_6px_24px_rgba(112,67,95,0.4)] dark:hover:border-[#E3A5C3] dark:hover:bg-[#835170] dark:hover:shadow-[0_0_26px_rgba(192,119,164,0.35)]"
 >
   <div class="relative flex items-center justify-center">
     <svg
       lucideBot
       [size]="30"
       [strokeWidth]="2"
-      class="text-orange-600"
+      class="text-orange-600 dark:text-[#FFB36B]"
     ></svg>
 
     <span
-      class="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-orange-500 text-white shadow-sm"
+      class="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-orange-500 text-white shadow-sm dark:border dark:border-[#FFD0A1] dark:bg-[#F97316]"
     >
       <svg
         lucideMessageSquareMore
@@ -22,7 +23,9 @@
     </span>
   </div>
 
-  <span class="mt-1 text-[9px] font-semibold leading-none text-orange-700">
+  <span
+    class="mt-1 text-[10px] font-bold leading-none text-orange-700 dark:text-[#FFB36B]"
+  >
     Assistant
   </span>
 </a>

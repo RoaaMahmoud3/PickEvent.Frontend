@@ -6,6 +6,8 @@ import {
   LucideGrid2X2,
   LucideLogOut,
   LucideMenu,
+  LucideMoonStar,
+  LucideSunMedium,
   LucideTags,
   LucideTicket,
   LucideUsers,
@@ -13,6 +15,7 @@ import {
 } from '@lucide/angular';
 
 import { AuthService } from '../../../features/auth/services/auth.service';
+import { ThemeService } from '../../../core/services/theme.service';
 
 @Component({
   selector: 'app-admin-sidebar',
@@ -27,6 +30,8 @@ import { AuthService } from '../../../features/auth/services/auth.service';
     LucideUsers,
     LucideLogOut,
     LucideMenu,
+    LucideMoonStar,
+    LucideSunMedium,
     LucideX,
   ],
   templateUrl: './admin-sidebar.component.html',
@@ -35,6 +40,8 @@ import { AuthService } from '../../../features/auth/services/auth.service';
 export class AdminSidebarComponent {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+
+  readonly themeService = inject(ThemeService);
 
   readonly isMenuOpen = signal(false);
   readonly adminName = this.authService.getUserFullName() ?? 'Admin';
@@ -47,12 +54,17 @@ export class AdminSidebarComponent {
     this.isMenuOpen.set(false);
   }
 
+  toggleTheme(): void {
+    this.themeService.toggleTheme();
+  }
+
   logout(): void {
     this.authService.logout().subscribe({
       next: () => {
         this.authService.clearTokens();
         this.router.navigate(['/login']);
       },
+
       error: (error) => {
         console.error('Logout failed:', error);
 

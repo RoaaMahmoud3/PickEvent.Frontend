@@ -1,32 +1,36 @@
-<section class="min-h-screen bg-[#F8F4EF] px-4 py-5 lg:px-6">
+<section class="min-h-screen bg-[#F8F4EF] px-4 py-5 dark:bg-(--admin-page-bg) lg:px-6">
   <div class="mx-auto w-full max-w-4xl">
     <!-- Header -->
     <div class="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <!-- Left: navigation + page title -->
       <div class="flex min-w-0 items-center gap-3">
         <button
           type="button"
           (click)="goBack()"
-          class="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#EADACB] bg-white text-[#6B5B4E] shadow-sm transition hover:-translate-y-0.5 hover:border-[#E6B27D] hover:bg-[#FFF5EA] hover:text-[#C8752D]"
+          aria-label="Go back"
+          class="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#EADACB] bg-white text-[#6B5B4E] shadow-sm transition hover:-translate-y-0.5 hover:border-[#E6B27D] hover:bg-[#FFF5EA] hover:text-[#C8752D] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:text-(--admin-text) dark:hover:border-[#F0A15F] dark:hover:bg-(--admin-surface-muted) dark:hover:text-orange-300"
         >
           <svg lucideArrowLeft [size]="18"></svg>
         </button>
 
         <div class="min-w-0">
           <div
-            class="mb-1.5 inline-flex items-center gap-2 rounded-full border border-[#F2D3AE] bg-[#FFF1DF] px-3 py-1.5 text-sm font-bold text-[#BD6B24] shadow-sm"
+            class="mb-1.5 inline-flex items-center gap-2 rounded-full border border-[#F2D3AE] bg-[#FFF1DF] px-3 py-1.5 text-sm font-bold text-[#BD6B24] shadow-sm dark:border-orange-400/30 dark:bg-orange-400/15 dark:text-orange-300"
           >
             <span class="h-2 w-2 rounded-full bg-[#F29A45]"></span>
             Event setup
           </div>
 
-          <h1 class="text-3xl font-black tracking-tight text-[#221C16]">Booking Configuration</h1>
+          <h1 class="text-3xl font-black tracking-tight text-[#221C16] dark:text-(--admin-text)">
+            Booking Configuration
+          </h1>
 
-          <p class="mt-1 text-base text-[#857568]">Configure how customers book this event.</p>
+          <p class="mt-1 text-base text-[#857568] dark:text-(--admin-text-muted)">
+            Configure how customers book this event.
+          </p>
         </div>
       </div>
 
-      <!-- Right: help + primary action -->
+      <!-- Help and primary action -->
       <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
         <app-admin-help title="Booking Configuration Guide" [sections]="helpSections" />
 
@@ -49,29 +53,42 @@
       </div>
     </div>
 
+    <!-- Loading -->
     @if (isLoading()) {
       <div class="space-y-4">
-        <div class="h-40 animate-pulse rounded-2xl border border-[#EADFD4] bg-white"></div>
-        <div class="h-52 animate-pulse rounded-2xl border border-[#EADFD4] bg-white"></div>
-        <div class="h-44 animate-pulse rounded-2xl border border-[#EADFD4] bg-white"></div>
+        <div
+          class="h-40 animate-pulse rounded-2xl border border-[#EADFD4] bg-white dark:border-(--admin-border) dark:bg-(--admin-surface)"
+        ></div>
+
+        <div
+          class="h-52 animate-pulse rounded-2xl border border-[#EADFD4] bg-white dark:border-(--admin-border) dark:bg-(--admin-surface)"
+        ></div>
+
+        <div
+          class="h-44 animate-pulse rounded-2xl border border-[#EADFD4] bg-white dark:border-(--admin-border) dark:bg-(--admin-surface)"
+        ></div>
       </div>
     } @else {
       <form [formGroup]="form" class="space-y-4">
-        <!-- Booking setup -->
+        <!-- =====================================
+             BOOKING SETUP
+        ====================================== -->
         <section
-          class="rounded-2xl border border-[#F0DCC9] bg-white p-5 shadow-[0_6px_18px_rgba(50,39,29,0.05)]"
+          class="rounded-2xl border border-[#F0DCC9] bg-white p-5 shadow-[0_6px_18px_rgba(50,39,29,0.05)] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_6px_20px_rgba(0,0,0,0.16)]"
         >
           <div class="mb-5 flex items-center gap-3">
             <div
-              class="flex h-10 w-10 items-center justify-center rounded-xl border border-[#F4D7BC] bg-[#FFF0E2] text-[#C96F2C]"
+              class="flex h-10 w-10 items-center justify-center rounded-xl border border-[#F4D7BC] bg-[#FFF0E2] text-[#C96F2C] dark:border-orange-400/30 dark:bg-orange-400/15 dark:text-orange-300"
             >
               <svg lucideCalendarClock [size]="19"></svg>
             </div>
 
             <div>
-              <h2 class="text-lg font-extrabold text-[#221C16]">Booking setup</h2>
+              <h2 class="text-lg font-extrabold text-[#221C16] dark:text-(--admin-text)">
+                Booking setup
+              </h2>
 
-              <p class="mt-1 text-sm text-[#8B7B6D]">
+              <p class="mt-1 text-sm text-[#8B7B6D] dark:text-(--admin-text-muted)">
                 Choose the booking model and pricing structure.
               </p>
             </div>
@@ -79,11 +96,13 @@
 
           <div class="grid gap-5 sm:grid-cols-2">
             <div>
-              <label class="mb-2 block text-base font-bold text-[#5F5146]"> Booking model </label>
+              <label class="mb-2 block text-base font-bold text-[#5F5146] dark:text-[#E8D8C8]">
+                Booking model
+              </label>
 
               <select
                 formControlName="bookingModel"
-                class="w-full rounded-xl border border-[#E4D8CD] bg-[#FFFDFB] px-4 py-3 text-base text-[#312820] outline-none transition focus:border-[#F0A15F] focus:ring-2 focus:ring-[#F0A15F]/15"
+                class="w-full rounded-xl border border-[#E4D8CD] bg-[#FFFDFB] px-4 py-3 text-base text-[#312820] outline-none transition focus:border-[#F0A15F] focus:ring-2 focus:ring-[#F0A15F]/15 dark:scheme-dark dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:focus:border-[#F0A15F] dark:focus:bg-[#382A21] dark:focus:ring-[#F0A15F]/15"
               >
                 <option value="">Not specified</option>
 
@@ -96,11 +115,13 @@
             </div>
 
             <div>
-              <label class="mb-2 block text-base font-bold text-[#5F5146]"> Pricing type </label>
+              <label class="mb-2 block text-base font-bold text-[#5F5146] dark:text-[#E8D8C8]">
+                Pricing type
+              </label>
 
               <select
                 formControlName="pricingType"
-                class="w-full rounded-xl border border-[#E4D8CD] bg-[#FFFDFB] px-4 py-3 text-base text-[#312820] outline-none transition focus:border-[#F0A15F] focus:ring-2 focus:ring-[#F0A15F]/15"
+                class="w-full rounded-xl border border-[#E4D8CD] bg-[#FFFDFB] px-4 py-3 text-base text-[#312820] outline-none transition focus:border-[#F0A15F] focus:ring-2 focus:ring-[#F0A15F]/15 dark:scheme-dark dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:focus:border-[#F0A15F] dark:focus:bg-[#382A21] dark:focus:ring-[#F0A15F]/15"
               >
                 <option value="">Not specified</option>
 
@@ -114,19 +135,23 @@
           </div>
         </section>
 
-        <!-- Timing -->
+        <!-- =====================================
+             TIMING
+        ====================================== -->
         <section
-          class="rounded-2xl border border-[#D8E5F1] bg-white p-5 shadow-[0_6px_18px_rgba(50,39,29,0.05)]"
+          class="rounded-2xl border border-[#D8E5F1] bg-white p-5 shadow-[0_6px_18px_rgba(50,39,29,0.05)] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_6px_20px_rgba(0,0,0,0.16)]"
         >
           <div class="mb-5">
-            <h2 class="text-lg font-extrabold text-[#221C16]">Timing</h2>
+            <h2 class="text-lg font-extrabold text-[#221C16] dark:text-(--admin-text)">Timing</h2>
 
-            <p class="mt-1 text-sm text-[#8B7B6D]">Configure duration and time slot behaviour.</p>
+            <p class="mt-1 text-sm text-[#8B7B6D] dark:text-(--admin-text-muted)">
+              Configure duration and time slot behaviour.
+            </p>
           </div>
 
           <div class="grid gap-5 sm:grid-cols-2">
             <div>
-              <label class="mb-2 block text-base font-bold text-[#5F5146]">
+              <label class="mb-2 block text-base font-bold text-[#5F5146] dark:text-[#E8D8C8]">
                 Duration minutes
               </label>
 
@@ -135,18 +160,18 @@
                 min="1"
                 formControlName="durationMinutes"
                 placeholder="e.g. 60"
-                class="w-full rounded-xl border border-[#D9E4EF] bg-[#FCFEFF] px-4 py-3 text-base text-[#312820] outline-none transition focus:border-[#7AA7CF] focus:ring-2 focus:ring-[#7AA7CF]/15"
+                class="w-full rounded-xl border border-[#D9E4EF] bg-[#FCFEFF] px-4 py-3 text-base text-[#312820] outline-none transition focus:border-[#7AA7CF] focus:ring-2 focus:ring-[#7AA7CF]/15 dark:scheme-dark dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:placeholder:text-[#A99686] dark:focus:border-[#F0A15F] dark:focus:bg-[#382A21] dark:focus:ring-[#F0A15F]/15"
               />
 
               @if (form.controls.durationMinutes.touched && form.controls.durationMinutes.invalid) {
-                <p class="mt-2 text-sm font-semibold text-red-600">
+                <p class="mt-2 text-sm font-semibold text-red-600 dark:text-red-300">
                   Duration must be greater than 0.
                 </p>
               }
             </div>
 
             <div>
-              <label class="mb-2 block text-base font-bold text-[#5F5146]">
+              <label class="mb-2 block text-base font-bold text-[#5F5146] dark:text-[#E8D8C8]">
                 Slot interval minutes
               </label>
 
@@ -155,27 +180,28 @@
                 min="1"
                 formControlName="slotIntervalMinutes"
                 placeholder="e.g. 30"
-                class="w-full rounded-xl border border-[#D9E4EF] bg-[#FCFEFF] px-4 py-3 text-base text-[#312820] outline-none transition focus:border-[#7AA7CF] focus:ring-2 focus:ring-[#7AA7CF]/15"
+                class="w-full rounded-xl border border-[#D9E4EF] bg-[#FCFEFF] px-4 py-3 text-base text-[#312820] outline-none transition focus:border-[#7AA7CF] focus:ring-2 focus:ring-[#7AA7CF]/15 dark:scheme-dark dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:placeholder:text-[#A99686] dark:focus:border-[#F0A15F] dark:focus:bg-[#382A21] dark:focus:ring-[#F0A15F]/15"
               />
 
               @if (
                 form.controls.slotIntervalMinutes.touched &&
                 form.controls.slotIntervalMinutes.invalid
               ) {
-                <p class="mt-2 text-sm font-semibold text-red-600">
+                <p class="mt-2 text-sm font-semibold text-red-600 dark:text-red-300">
                   Slot interval must be greater than 0.
                 </p>
               }
             </div>
           </div>
 
+          <!-- Requires Time Slot -->
           <div
-            class="mt-4 flex items-center justify-between gap-4 rounded-xl border border-[#DDE8F2] bg-[#F4F9FD] px-4 py-4"
+            class="mt-4 flex items-center justify-between gap-4 rounded-xl border border-[#DDE8F2] bg-[#F4F9FD] px-4 py-4 dark:border-sky-400/25 dark:bg-sky-400/10"
           >
             <div>
-              <p class="text-base font-bold text-[#2F536D]">Requires time slot</p>
+              <p class="text-base font-bold text-[#2F536D] dark:text-sky-200">Requires time slot</p>
 
-              <p class="mt-1 text-sm text-[#6F8798]">
+              <p class="mt-1 text-sm text-[#6F8798] dark:text-(--admin-text-muted)">
                 Enable if customers must choose a specific time.
               </p>
             </div>
@@ -184,72 +210,84 @@
               <input type="checkbox" formControlName="requiresTimeSlot" class="peer sr-only" />
 
               <div
-                class="h-6 w-11 rounded-full bg-[#D7DEE4] transition after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow-sm after:transition-all peer-checked:bg-[#F0A15F] peer-checked:after:translate-x-5"
+                class="h-6 w-11 rounded-full bg-[#D7DEE4] transition after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow-sm after:transition-all peer-checked:bg-[#F0A15F] peer-checked:after:translate-x-5 dark:bg-[#604737] dark:peer-checked:bg-[#F0A15F]"
               ></div>
             </label>
           </div>
         </section>
 
-        <!-- People -->
+        <!-- =====================================
+             PEOPLE & CAPACITY
+        ====================================== -->
         <section
-          class="rounded-2xl border border-[#DCEADC] bg-white p-5 shadow-[0_6px_18px_rgba(50,39,29,0.05)]"
+          class="rounded-2xl border border-[#DCEADC] bg-white p-5 shadow-[0_6px_18px_rgba(50,39,29,0.05)] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_6px_20px_rgba(0,0,0,0.16)]"
         >
           <div class="mb-5">
-            <h2 class="text-lg font-extrabold text-[#221C16]">People & capacity</h2>
+            <h2 class="text-lg font-extrabold text-[#221C16] dark:text-(--admin-text)">
+              People & capacity
+            </h2>
 
-            <p class="mt-1 text-sm text-[#8B7B6D]">Optional limits for a booking.</p>
+            <p class="mt-1 text-sm text-[#8B7B6D] dark:text-(--admin-text-muted)">
+              Optional limits for a booking.
+            </p>
           </div>
 
           <div class="grid gap-5 sm:grid-cols-3">
             <div>
-              <label class="mb-2 block text-base font-bold text-[#5F5146]"> Minimum people </label>
+              <label class="mb-2 block text-base font-bold text-[#5F5146] dark:text-[#E8D8C8]">
+                Minimum people
+              </label>
 
               <input
                 type="number"
                 min="1"
                 formControlName="minPeople"
                 placeholder="e.g. 1"
-                class="w-full rounded-xl border border-[#DDE8DC] bg-[#FCFEFC] px-4 py-3 text-base text-[#312820] outline-none transition focus:border-[#79A77B] focus:ring-2 focus:ring-[#79A77B]/15"
+                class="w-full rounded-xl border border-[#DDE8DC] bg-[#FCFEFC] px-4 py-3 text-base text-[#312820] outline-none transition focus:border-[#79A77B] focus:ring-2 focus:ring-[#79A77B]/15 dark:scheme-dark dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:placeholder:text-[#A99686] dark:focus:border-[#F0A15F] dark:focus:bg-[#382A21] dark:focus:ring-[#F0A15F]/15"
               />
 
               @if (form.controls.minPeople.touched && form.controls.minPeople.invalid) {
-                <p class="mt-2 text-sm font-semibold text-red-600">
+                <p class="mt-2 text-sm font-semibold text-red-600 dark:text-red-300">
                   Minimum people must be greater than 0.
                 </p>
               }
             </div>
 
             <div>
-              <label class="mb-2 block text-base font-bold text-[#5F5146]"> Maximum people </label>
+              <label class="mb-2 block text-base font-bold text-[#5F5146] dark:text-[#E8D8C8]">
+                Maximum people
+              </label>
 
               <input
                 type="number"
                 min="1"
                 formControlName="maxPeople"
                 placeholder="e.g. 10"
-                class="w-full rounded-xl border border-[#DDE8DC] bg-[#FCFEFC] px-4 py-3 text-base text-[#312820] outline-none transition focus:border-[#79A77B] focus:ring-2 focus:ring-[#79A77B]/15"
+                class="w-full rounded-xl border border-[#DDE8DC] bg-[#FCFEFC] px-4 py-3 text-base text-[#312820] outline-none transition focus:border-[#79A77B] focus:ring-2 focus:ring-[#79A77B]/15 dark:scheme-dark dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:placeholder:text-[#A99686] dark:focus:border-[#F0A15F] dark:focus:bg-[#382A21] dark:focus:ring-[#F0A15F]/15"
               />
 
               @if (form.controls.maxPeople.touched && form.controls.maxPeople.invalid) {
-                <p class="mt-2 text-sm font-semibold text-red-600">
+                <p class="mt-2 text-sm font-semibold text-red-600 dark:text-red-300">
                   Maximum people must be greater than 0.
                 </p>
               }
             </div>
 
             <div>
-              <label class="mb-2 block text-base font-bold text-[#5F5146]"> People included </label>
+              <label class="mb-2 block text-base font-bold text-[#5F5146] dark:text-[#E8D8C8]">
+                People included
+              </label>
 
               <input
                 type="number"
                 min="1"
                 formControlName="peopleIncluded"
                 placeholder="e.g. 2"
-                class="w-full rounded-xl border border-[#DDE8DC] bg-[#FCFEFC] px-4 py-3 text-base text-[#312820] outline-none transition focus:border-[#79A77B] focus:ring-2 focus:ring-[#79A77B]/15"
+                class="w-full rounded-xl border border-[#DDE8DC] bg-[#FCFEFC] px-4 py-3 text-base text-[#312820] outline-none transition focus:border-[#79A77B] focus:ring-2 focus:ring-[#79A77B]/15 dark:scheme-dark dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:placeholder:text-[#A99686] dark:focus:border-[#F0A15F] dark:focus:bg-[#382A21] dark:focus:ring-[#F0A15F]/15"
               />
 
               @if (form.controls.peopleIncluded.touched && form.controls.peopleIncluded.invalid) {
-                <p class="mt-2 text-sm font-semibold text-red-600">
+                <p class="mt-2 text-sm font-semibold text-red-600 dark:text-red-300">
                   People included must be greater than 0.
                 </p>
               }
@@ -258,28 +296,33 @@
 
           @if (peopleRangeError()) {
             <p
-              class="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600"
+              class="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-300"
             >
               Maximum people cannot be lower than minimum people.
             </p>
           }
         </section>
 
-        <!-- Advanced details -->
+        <!-- =====================================
+             ADVANCED DETAILS
+        ====================================== -->
         <section
-          class="rounded-2xl border border-[#E5DCEF] bg-white p-5 shadow-[0_6px_18px_rgba(50,39,29,0.05)]"
+          class="rounded-2xl border border-[#E5DCEF] bg-white p-5 shadow-[0_6px_18px_rgba(50,39,29,0.05)] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_6px_20px_rgba(0,0,0,0.16)]"
         >
           <div class="mb-5">
-            <h2 class="text-lg font-extrabold text-[#221C16]">Advanced details</h2>
+            <h2 class="text-lg font-extrabold text-[#221C16] dark:text-(--admin-text)">
+              Advanced details
+            </h2>
 
-            <p class="mt-1 text-sm text-[#8B7B6D]">
+            <p class="mt-1 text-sm text-[#8B7B6D] dark:text-(--admin-text-muted)">
               Optional JSON data for opening hours and additional booking details.
             </p>
           </div>
 
           <div class="grid gap-5 lg:grid-cols-2">
+            <!-- Opening Hours -->
             <div>
-              <label class="mb-2 block text-base font-bold text-[#5F5146]">
+              <label class="mb-2 block text-base font-bold text-[#5F5146] dark:text-[#E8D8C8]">
                 Opening hours JSON
               </label>
 
@@ -287,44 +330,47 @@
                 rows="6"
                 formControlName="openingHoursJson"
                 placeholder='{"mon":"9:00 AM - 6:00 PM","fri":"closed"}'
-                class="w-full resize-y rounded-xl border border-[#E2D9EA] bg-[#FDFBFF] px-4 py-3 font-mono text-base text-[#312820] outline-none transition focus:border-[#9270B6] focus:ring-2 focus:ring-[#9270B6]/15"
+                class="w-full resize-y rounded-xl border border-[#E2D9EA] bg-[#FDFBFF] px-4 py-3 font-mono text-base text-[#312820] outline-none transition focus:border-[#9270B6] focus:ring-2 focus:ring-[#9270B6]/15 dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:placeholder:text-[#A99686] dark:focus:border-[#F0A15F] dark:focus:bg-[#382A21] dark:focus:ring-[#F0A15F]/15"
               ></textarea>
 
               @if (
                 form.controls.openingHoursJson.touched &&
                 form.controls.openingHoursJson.hasError('invalidJson')
               ) {
-                <p class="mt-2 text-sm font-semibold text-red-600">
+                <p class="mt-2 text-sm font-semibold text-red-600 dark:text-red-300">
                   Opening hours must contain valid JSON.
                 </p>
               }
 
-              <p class="mt-2 text-sm text-[#9A8B9E]">
+              <p class="mt-2 text-sm text-[#9A8B9E] dark:text-(--admin-text-muted)">
                 Example:
                 <span class="font-mono"> &#123;"mon":"9:00 AM - 6:00 PM"&#125; </span>
               </p>
             </div>
 
+            <!-- Details JSON -->
             <div>
-              <label class="mb-2 block text-base font-bold text-[#5F5146]"> Details JSON </label>
+              <label class="mb-2 block text-base font-bold text-[#5F5146] dark:text-[#E8D8C8]">
+                Details JSON
+              </label>
 
               <textarea
                 rows="6"
                 formControlName="detailsJson"
                 placeholder='{"notes":"Arrive 10 minutes early"}'
-                class="w-full resize-y rounded-xl border border-[#E2D9EA] bg-[#FDFBFF] px-4 py-3 font-mono text-base text-[#312820] outline-none transition focus:border-[#9270B6] focus:ring-2 focus:ring-[#9270B6]/15"
+                class="w-full resize-y rounded-xl border border-[#E2D9EA] bg-[#FDFBFF] px-4 py-3 font-mono text-base text-[#312820] outline-none transition focus:border-[#9270B6] focus:ring-2 focus:ring-[#9270B6]/15 dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:placeholder:text-[#A99686] dark:focus:border-[#F0A15F] dark:focus:bg-[#382A21] dark:focus:ring-[#F0A15F]/15"
               ></textarea>
 
               @if (
                 form.controls.detailsJson.touched &&
                 form.controls.detailsJson.hasError('invalidJson')
               ) {
-                <p class="mt-2 text-sm font-semibold text-red-600">
+                <p class="mt-2 text-sm font-semibold text-red-600 dark:text-red-300">
                   Details must contain valid JSON.
                 </p>
               }
 
-              <p class="mt-2 text-sm text-[#9A8B9E]">
+              <p class="mt-2 text-sm text-[#9A8B9E] dark:text-(--admin-text-muted)">
                 Use this for additional booking configuration that does not belong to the main
                 fields.
               </p>
@@ -332,12 +378,14 @@
           </div>
         </section>
 
-        <!-- Bottom actions -->
+        <!-- =====================================
+             BOTTOM ACTIONS
+        ====================================== -->
         <div class="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
           <button
             type="button"
             (click)="goBack()"
-            class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-[#E4D7CC] bg-white px-5 py-3 text-base font-bold text-[#65564A] shadow-sm transition hover:bg-[#FFF8F1]"
+            class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-[#E4D7CC] bg-white px-5 py-3 text-base font-bold text-[#65564A] shadow-sm transition hover:bg-[#FFF8F1] dark:border-(--admin-border) dark:bg-(--admin-surface-raised) dark:text-(--admin-text) dark:hover:bg-(--admin-surface-muted)"
           >
             <svg lucideArrowLeft [size]="18"></svg>
             Back

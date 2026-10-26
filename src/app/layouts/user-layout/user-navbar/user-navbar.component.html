@@ -1,6 +1,10 @@
 <nav class="navbar">
   <div class="navbar-brand">
-    <img src="/images/ProjectName.png" alt="PickEvent" class="navbar-logo" />
+    @if (themeService.isDark()) {
+      <img src="/images/ProjectNameDark.png" alt="PickEvent" class="navbar-logo scale-115" />
+    } @else {
+      <img src="/images/ProjectName.png" alt="PickEvent" class="navbar-logo" />
+    }
   </div>
 
   <!-- Mobile hamburger -->
