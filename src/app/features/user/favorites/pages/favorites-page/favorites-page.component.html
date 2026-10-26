@@ -1,19 +1,32 @@
 <section class="mx-auto w-full max-w-7xl px-5 py-10 sm:px-8 lg:px-10">
+  <!-- Header -->
   <div class="mb-8">
-    <p class="text-sm font-bold uppercase tracking-[0.2em] text-orange-300">Your Picks</p>
+    <p class="text-sm font-bold uppercase tracking-[0.2em] text-orange-300 dark:text-orange-300">
+      Your Picks
+    </p>
 
-    <h1 class="mt-2 text-4xl font-extrabold text-[#FFF4E6]">Favorites</h1>
+    <h1 class="mt-2 text-4xl font-extrabold text-[#FFF4E6] dark:text-(--theme-text)">Favorites</h1>
 
-    <p class="mt-2 text-sm text-orange-100/80">Events you saved for later.</p>
+    <p class="mt-2 text-sm text-orange-100/80 dark:text-(--theme-text-muted)">
+      Events you saved for later.
+    </p>
   </div>
 
+  <!-- Empty State -->
   @if (favorites().length === 0) {
-    <div class="rounded-3xl bg-[#FFF4E6] p-10 text-center shadow-lg">
-      <h2 class="text-xl font-extrabold text-[#17233C]">No favorites yet</h2>
+    <div
+      class="rounded-3xl bg-[#FFF4E6] p-10 text-center shadow-lg dark:border dark:border-(--theme-border) dark:bg-(--theme-surface)"
+    >
+      <h2 class="text-xl font-extrabold text-[#17233C] dark:text-(--theme-text)">
+        No favorites yet
+      </h2>
 
-      <p class="mt-2 text-sm text-slate-500">Save events you like and they will appear here.</p>
+      <p class="mt-2 text-sm text-slate-500 dark:text-(--theme-text-muted)">
+        Save events you like and they will appear here.
+      </p>
     </div>
   } @else {
+    <!-- Favorites Grid -->
     <div class="grid items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3">
       @for (favorite of favorites(); track favorite.eventId) {
         <app-favorite-item

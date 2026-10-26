@@ -1,7 +1,13 @@
-/* You can add global styles to this file, and also import other style files */
-/* @import url('https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&display=swap'); */
+
 @import url('https://fonts.googleapis.com/css2?family=Lora:wght@400;500;600;700&display=swap');
 @import 'tailwindcss';
+
+/* Tailwind CSS v4 */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* =========================================
+   GLOBAL THEME — LIGHT MODE
+========================================= */
 
 :root {
   --orange-1: #FF7A3D;
@@ -9,10 +15,129 @@
   --orange-3: #F97316;
   --orange-4: #EA580C;
   --orange-soft: #FFD8B8;
+
+  --theme-page-bg: #ffffff;
+  --theme-surface: #ffffff;
+  --theme-surface-raised: #fffaf6;
+  --theme-surface-muted: #fff4e8;
+
+  --theme-text: #2a2824;
+  --theme-text-muted: #7d756d;
+
+  --theme-border: #efe2d6;
+  --theme-accent: #F97316;
 }
+
+/* =========================================
+   GLOBAL THEME — USER DARK MODE
+========================================= */
+
+.user-shell.dark {
+  color-scheme: dark;
+
+  --theme-page-bg: #090B1B;
+  --theme-surface: #171A28;
+  --theme-surface-raised: #1D2132;
+  --theme-surface-muted: #23273A;
+
+  --theme-text: #FFF8F6;
+  --theme-text-muted: #C4C1D2;
+
+  --theme-border: #393D52;
+  --theme-accent: #F97316;
+
+  --orange-soft: #191822;
+
+  color: var(--theme-text);
+  background-color: #090B1B;
+}
+
+/* =========================================
+   USER NAVBAR — DARK MODE
+
+   Preserves the existing navbar design,
+   layout, curved notch and active indicator.
+========================================= */
+
+.user-shell.dark .navbar .nav-item {
+  color: var(--theme-text);
+}
+
+.user-shell.dark .navbar .nav-item--active .nav-label {
+  color: var(--orange-3);
+}
+
+.user-shell.dark .navbar .nav-item:hover {
+  color: var(--orange-2);
+}
+
+.user-shell.dark .navbar .active-indicator {
+  background: linear-gradient(
+    135deg,
+    var(--orange-2),
+    var(--orange-3)
+  );
+
+  box-shadow:
+    0 4px 14px rgba(249, 115, 22, 0.30),
+    0 0 24px rgba(249, 115, 22, 0.16);
+}
+
+.user-shell.dark .navbar .navbar-divider {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.user-shell.dark .navbar .nav-badge {
+  border-color: var(--orange-soft);
+}
+
+.user-shell.dark .navbar .mobile-menu-button {
+  color: var(--theme-text);
+}
+
+.user-shell.dark .navbar .theme-icon-wrap {
+  background: rgba(249, 115, 22, 0.12);
+}
+
+.user-shell.dark .navbar .theme-icon--sun {
+  color: #FFA84D;
+}
+
+.user-shell.dark .navbar .theme-icon--moon {
+  color: #FF9B62;
+}
+
+.user-shell.dark .navbar .nav-item--theme:hover .theme-icon-wrap {
+  background: rgba(249, 115, 22, 0.20);
+
+  box-shadow:
+    0 0 0 5px rgba(249, 115, 22, 0.05),
+    0 0 20px rgba(249, 115, 22, 0.24);
+}
+
+@media (max-width: 1000px) {
+  .user-shell.dark .navbar {
+    background: var(--orange-soft);
+  }
+}
+
+/* =========================================
+   USER ACCESSIBILITY
+========================================= */
+
+.user-shell.dark button:focus-visible,
+.user-shell.dark input:focus-visible,
+.user-shell.dark select:focus-visible,
+.user-shell.dark a:focus-visible {
+  outline: 2px solid var(--orange-2);
+  outline-offset: 3px;
+}
+
+/* =========================================
+   GLOBAL TYPOGRAPHY
+========================================= */
 
 html,
 body {
-  /* font-family: 'Libre Baskerville', serif; */
   font-family: 'Lora', serif;
 }

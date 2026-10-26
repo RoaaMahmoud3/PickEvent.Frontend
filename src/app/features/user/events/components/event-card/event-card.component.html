@@ -1,4 +1,6 @@
-<article class="flex h-full w-full max-w-sm flex-col overflow-hidden rounded-3xl bg-white shadow-lg">
+<article
+  class="flex h-full w-full max-w-sm flex-col overflow-hidden rounded-3xl bg-white shadow-lg transition-colors duration-300 dark:border dark:border-(--theme-border) dark:bg-(--theme-surface)"
+>
   <!-- Image -->
   <div class="relative h-64 overflow-hidden">
     <img
@@ -12,9 +14,10 @@
     <button
       type="button"
       (click)="toggleFavorite()"
-      class="absolute right-4 top-4 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/90 shadow-sm transition hover:scale-105"
+      class="absolute right-4 top-4 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/90 shadow-sm transition hover:scale-105 dark:border dark:border-white/15 dark:bg-(--theme-page-bg)/90"
       [class.text-orange-500]="event().isFavorite"
       [class.text-slate-800]="!event().isFavorite"
+      [class.dark:text-(--theme-text)]="!event().isFavorite"
       [attr.aria-label]="event().isFavorite ? 'Remove from favorites' : 'Add to favorites'"
     >
       <svg lucideHeart [size]="20" [class.fill-orange-500]="event().isFavorite"></svg>
@@ -24,18 +27,21 @@
   <!-- Content -->
   <div class="flex flex-1 flex-col p-5">
     <!-- Category -->
-    <p class="mb-2 text-sm font-bold text-(--orange-4)">
+    <p class="mb-2 text-sm font-bold text-(--orange-4) dark:text-orange-300">
       {{ event().category.name }}
     </p>
 
     <!-- Title -->
-    <h3 class="mb-3 min-h-14 text-xl font-bold leading-snug text-slate-900">
+    <h3
+      class="mb-3 min-h-14 text-xl font-bold leading-snug text-slate-900 dark:text-(--theme-text)"
+    >
       {{ event().title }}
     </h3>
 
     <!-- Venue -->
-    <div class="mb-4 flex items-center gap-2 text-sm text-slate-500">
+    <div class="mb-4 flex items-center gap-2 text-sm text-slate-500 dark:text-(--theme-text-muted)">
       <svg lucideMapPin [size]="18" class="text-red-500"></svg>
+
       <span>{{ event().venue }}</span>
     </div>
 
@@ -44,12 +50,14 @@
       <div class="flex items-center gap-2">
         <svg lucideStar [size]="18" class="fill-amber-400 text-amber-400"></svg>
 
-        <span class="font-semibold text-slate-800">
+        <span class="font-semibold text-slate-800 dark:text-(--theme-text)">
           {{ event().averageRating ?? 0 }}
         </span>
       </div>
 
-      <span class="rounded-full bg-orange-50 px-4 py-2 text-sm font-bold text-orange-700">
+      <span
+        class="rounded-full bg-orange-50 px-4 py-2 text-sm font-bold text-orange-700 dark:bg-(--theme-surface-muted) dark:text-orange-200"
+      >
         {{ event().currency }} {{ event().price }}
       </span>
     </div>

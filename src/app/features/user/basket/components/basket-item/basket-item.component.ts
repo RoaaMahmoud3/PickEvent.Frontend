@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, input, output } from '@angular/core';
-
+import { LucideTrash2 } from '@lucide/angular';
 import { BasketItemResponse } from '../../models/basket.model';
 
 import { getImageUrl, handleImageError  } from '../../../../../shared/helpers/image-url.helper';
@@ -8,7 +8,7 @@ import { getImageUrl, handleImageError  } from '../../../../../shared/helpers/im
 @Component({
   selector: 'app-basket-item',
   standalone: true,
-  imports: [DatePipe],
+  imports: [DatePipe, LucideTrash2],
   templateUrl: './basket-item.component.html',
   styleUrl: './basket-item.component.css',
 })

@@ -9,6 +9,7 @@
     class="mobile-menu-button"
     (click)="toggleMenu()"
     aria-label="Toggle navigation menu"
+    [attr.aria-expanded]="isMenuOpen"
   >
     @if (isMenuOpen) {
       <svg lucideX [size]="24"></svg>
@@ -17,8 +18,9 @@
     }
   </button>
 
+  <!-- Main Navigation -->
   <div class="nav-zone" [class.nav-zone--open]="isMenuOpen" [style.--active-center]="activeCenter">
-    <!-- Desktop movable notch -->
+    <!-- Original desktop movable notch -->
     <svg
       class="nav-zone-surface"
       viewBox="0 0 800 100"
@@ -56,7 +58,7 @@
       />
     </svg>
 
-    <!-- Desktop floating active icon -->
+    <!-- Original floating active icon -->
     <div class="active-indicator">
       @switch (activeIndex()) {
         @case (0) {
@@ -82,7 +84,9 @@
         @case (5) {
           <svg lucideHeart [size]="22"></svg>
 
-          <span class="active-badge"> {{ favoriteCount() }} </span>
+          <span class="active-badge">
+            {{ favoriteCount() }}
+          </span>
         }
 
         @case (6) {
@@ -96,7 +100,9 @@
         @case (7) {
           <svg lucideBell [size]="22"></svg>
 
-          <span class="active-badge"> {{ notificationCount() }} </span>
+          <span class="active-badge">
+            {{ notificationCount() }}
+          </span>
         }
       }
     </div>
@@ -110,7 +116,7 @@
     >
       <svg class="nav-icon" lucideCompass [size]="20"></svg>
 
-      <span class="nav-label"> Explore </span>
+      <span class="nav-label">Explore</span>
     </a>
 
     <!-- Events -->
@@ -122,7 +128,7 @@
     >
       <svg class="nav-icon" lucideCalendarDays [size]="20"></svg>
 
-      <span class="nav-label"> Events </span>
+      <span class="nav-label">Events</span>
     </a>
 
     <!-- Categories -->
@@ -134,7 +140,7 @@
     >
       <svg class="nav-icon" lucideLayoutGrid [size]="20"></svg>
 
-      <span class="nav-label"> Categories </span>
+      <span class="nav-label">Categories</span>
     </a>
 
     <!-- For You -->
@@ -146,7 +152,7 @@
     >
       <svg class="nav-icon" lucideSparkles [size]="20"></svg>
 
-      <span class="nav-label"> For You </span>
+      <span class="nav-label">For You</span>
     </a>
 
     <!-- My Bookings -->
@@ -158,7 +164,7 @@
     >
       <svg class="nav-icon" lucideTicket [size]="20"></svg>
 
-      <span class="nav-label"> My Bookings </span>
+      <span class="nav-label">My Bookings</span>
     </a>
 
     <!-- Favorites -->
@@ -171,10 +177,12 @@
       <span class="nav-icon-wrap">
         <svg class="nav-icon" lucideHeart [size]="20"></svg>
 
-        <span class="nav-badge"> {{ favoriteCount() }}</span>
+        <span class="nav-badge">
+          {{ favoriteCount() }}
+        </span>
       </span>
 
-      <span class="nav-label"> Favorites </span>
+      <span class="nav-label">Favorites</span>
     </a>
 
     <!-- Basket -->
@@ -192,7 +200,7 @@
         </span>
       </span>
 
-      <span class="nav-label"> Basket </span>
+      <span class="nav-label">Basket</span>
     </a>
 
     <!-- Notifications -->
@@ -210,7 +218,7 @@
         </span>
       </span>
 
-      <span class="nav-label"> Notifications </span>
+      <span class="nav-label">Notifications</span>
     </a>
   </div>
 
@@ -218,10 +226,39 @@
   <div class="navbar-actions" [class.navbar-actions--open]="isMenuOpen">
     <div class="navbar-divider"></div>
 
+    <!-- Theme toggle - same action pattern as Logout -->
+    <button
+      type="button"
+      class="nav-item nav-item--theme"
+      (click)="toggleTheme()"
+      [attr.aria-label]="themeService.isDark() ? 'Switch to light mode' : 'Switch to dark mode'"
+      [attr.aria-pressed]="themeService.isDark()"
+      [attr.title]="themeService.isDark() ? 'Switch to light mode' : 'Switch to dark mode'"
+    >
+      <span class="theme-icon-wrap">
+        @if (themeService.isDark()) {
+          <svg
+            lucideSunMedium
+            [size]="22"
+            [strokeWidth]="1.9"
+            class="theme-icon theme-icon--sun"
+          ></svg>
+        } @else {
+          <svg
+            lucideMoonStar
+            [size]="22"
+            [strokeWidth]="1.9"
+            class="theme-icon theme-icon--moon"
+          ></svg>
+        }
+      </span>
+    </button>
+
+    <!-- Logout -->
     <button type="button" class="nav-item nav-item--logout" (click)="logout()">
       <svg lucideLogOut [size]="20"></svg>
 
-      <span class="nav-label"> Logout </span>
+      <span class="nav-label">Logout</span>
     </button>
   </div>
 </nav>

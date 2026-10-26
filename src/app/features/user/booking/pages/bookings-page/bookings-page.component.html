@@ -3,34 +3,61 @@
   <div class="mb-9">
     <p class="text-sm font-bold uppercase tracking-[0.18em] text-orange-300">Your Activity</p>
 
-    <h1 class="mt-2 text-3xl font-extrabold text-[#FFF7ED] sm:text-4xl">My Bookings</h1>
+    <h1 class="mt-2 text-3xl font-extrabold text-[#FFF7ED] sm:text-4xl dark:text-(--theme-text)">
+      My Bookings
+    </h1>
 
-    <p class="mt-2 text-sm text-[#F8DDD7] sm:text-base">
+    <p class="mt-2 text-sm text-[#F8DDD7] sm:text-base dark:text-(--theme-text-muted)">
       View your bookings, payment status and booking details.
     </p>
   </div>
 
   @if (bookings().length === 0) {
-    <div class="rounded-3xl border border-white/70 bg-[#FFF4E6] px-6 py-16 text-center shadow-lg">
+    <!-- Empty State -->
+    <div
+      class="rounded-3xl border border-white/70 bg-[#FFF4E6] px-6 py-16 text-center shadow-lg dark:border-(--theme-border) dark:bg-(--theme-surface) dark:shadow-xl"
+    >
       <div
-        class="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-white bg-[#F8D9C6] text-3xl shadow-sm"
+        class="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-white bg-[#F8D9C6] text-orange-600 shadow-sm dark:border-(--theme-border) dark:bg-(--theme-surface-muted) dark:text-orange-300"
       >
-        🎟️
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="30"
+          height="30"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path
+            d="M2 9a3 3 0 0 0 0 6v3a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-3a3 3 0 0 0 0-6V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v3Z"
+          />
+          <path d="M13 5v2" />
+          <path d="M13 17v2" />
+          <path d="M13 11v2" />
+        </svg>
       </div>
 
-      <h2 class="mt-5 text-xl font-bold text-slate-900">No bookings yet</h2>
+      <h2 class="mt-5 text-xl font-bold text-slate-900 dark:text-(--theme-text)">
+        No bookings yet
+      </h2>
 
-      <p class="mt-2 text-sm text-slate-500">
+      <p class="mt-2 text-sm text-slate-500 dark:text-(--theme-text-muted)">
         Your bookings will appear here after you complete a booking.
       </p>
     </div>
   } @else {
+    <!-- Bookings List -->
     <div class="flex flex-col gap-5">
       @for (booking of bookings(); track booking.bookingId) {
         <app-booking-item [booking]="booking" />
       }
     </div>
 
+    <!-- Pagination -->
     <app-pagination
       [currentPage]="currentPage()"
       [totalPages]="totalPages()"

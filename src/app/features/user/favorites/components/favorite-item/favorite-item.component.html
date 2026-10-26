@@ -1,4 +1,6 @@
-<article class="flex h-full w-full flex-col overflow-hidden rounded-3xl bg-[#FFF4E6] shadow-lg transition hover:-translate-y-1">
+<article
+  class="flex h-full w-full flex-col overflow-hidden rounded-3xl bg-[#FFF4E6] shadow-lg transition hover:-translate-y-1 dark:border dark:border-(--theme-border) dark:bg-(--theme-surface) dark:shadow-xl"
+>
   <!-- Image -->
   <div class="relative h-56 overflow-hidden">
     <img
@@ -12,21 +14,29 @@
     <button
       type="button"
       (click)="removeFavorite()"
-      class="absolute right-4 top-4 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/90 text-orange-500 shadow-sm transition hover:scale-105"
+      class="absolute right-4 top-4 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/90 text-orange-500 shadow-sm transition hover:scale-105 dark:border dark:border-white/15 dark:bg-(--theme-page-bg)/90 dark:text-orange-400"
       aria-label="Remove from favorites"
     >
-      <svg lucideHeart [size]="20" class="fill-orange-500 text-orange-500"></svg>
+      <svg
+        lucideHeart
+        [size]="20"
+        class="fill-orange-500 text-orange-500 dark:fill-orange-400 dark:text-orange-400"
+      ></svg>
     </button>
   </div>
 
   <!-- Content -->
   <div class="flex flex-1 flex-col p-5">
-    <h3 class="min-h-14 text-lg font-extrabold leading-snug text-[#17233C]">
+    <!-- Title -->
+    <h3
+      class="min-h-14 text-lg font-extrabold leading-snug text-[#17233C] dark:text-(--theme-text)"
+    >
       {{ favorite().title }}
     </h3>
 
+    <!-- Price + Availability -->
     <div class="mt-auto flex items-center justify-between pt-4">
-      <p class="font-bold text-orange-600">
+      <p class="font-bold text-orange-600 dark:text-orange-300">
         {{ favorite().price }}
         {{ favorite().currency }}
       </p>
@@ -37,6 +47,10 @@
         [class.text-green-700]="favorite().isAvailable"
         [class.bg-red-100]="!favorite().isAvailable"
         [class.text-red-600]="!favorite().isAvailable"
+        [class.dark:bg-green-500/15]="favorite().isAvailable"
+        [class.dark:text-green-300]="favorite().isAvailable"
+        [class.dark:bg-red-500/15]="!favorite().isAvailable"
+        [class.dark:text-red-300]="!favorite().isAvailable"
       >
         {{ favorite().isAvailable ? 'Available' : 'Unavailable' }}
       </span>

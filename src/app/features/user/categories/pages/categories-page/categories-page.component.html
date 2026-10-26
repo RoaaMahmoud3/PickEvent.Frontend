@@ -1,18 +1,29 @@
 <section class="min-h-screen">
   <div class="mx-auto w-full max-w-7xl px-6 py-10">
+    <!-- Header -->
     <div class="mb-8">
-      <p class="text-sm font-bold uppercase tracking-[0.22em] text-orange-600">Explore</p>
+      <p class="text-sm font-bold uppercase tracking-[0.22em] text-orange-600 dark:text-orange-300">
+        Explore
+      </p>
 
-      <h1 class="mt-2 text-4xl font-extrabold text-slate-900">Categories</h1>
+      <h1 class="mt-2 text-4xl font-extrabold text-slate-900 dark:text-(--theme-text)">
+        Categories
+      </h1>
 
-      <p class="mt-2 text-slate-700">Find your next experience by what excites you.</p>
+      <p class="mt-2 text-slate-700 dark:text-(--theme-text-muted)">
+        Find your next experience by what excites you.
+      </p>
     </div>
 
+    <!-- Empty State -->
     @if (categories().length === 0) {
-      <div class="rounded-2xl bg-white/70 p-6 text-slate-700 shadow-sm">
+      <div
+        class="rounded-2xl bg-white/70 p-6 text-slate-700 shadow-sm dark:border dark:border-(--theme-border) dark:bg-(--theme-surface) dark:text-(--theme-text-muted)"
+      >
         No categories available.
       </div>
     } @else {
+      <!-- Categories Grid -->
       <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         @for (category of categories(); track category.id) {
           <app-category-item [category]="category"></app-category-item>

@@ -1,17 +1,26 @@
 <article
-  class="flex cursor-pointer gap-4 rounded-2xl border p-5 transition hover:shadow-sm"
+  class="flex cursor-pointer gap-4 rounded-2xl border p-5 transition hover:shadow-sm dark:hover:shadow-lg"
   [class.border-orange-200]="!notification().isRead"
   [class.bg-orange-50]="!notification().isRead"
   [class.border-slate-200]="notification().isRead"
   [class.bg-white]="notification().isRead"
+  [class.dark:border-orange-500/50]="!notification().isRead"
+  [class.dark:bg-(--theme-surface-muted)]="!notification().isRead"
+  [class.dark:border-(--theme-border)]="notification().isRead"
+  [class.dark:bg-(--theme-surface)]="notification().isRead"
   (click)="onNotificationClick()"
 >
+  <!-- Notification Icon -->
   <div
     class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
     [class.bg-orange-100]="!notification().isRead"
     [class.text-orange-600]="!notification().isRead"
     [class.bg-slate-100]="notification().isRead"
     [class.text-slate-500]="notification().isRead"
+    [class.dark:bg-orange-500/15]="!notification().isRead"
+    [class.dark:text-orange-300]="!notification().isRead"
+    [class.dark:bg-(--theme-surface-raised)]="notification().isRead"
+    [class.dark:text-(--theme-text-muted)]="notification().isRead"
   >
     @switch (notification().type) {
       @case ('BookingConfirmed') {
@@ -36,25 +45,30 @@
     }
   </div>
 
+  <!-- Notification Content -->
   <div class="min-w-0 flex-1">
     <div class="flex items-start justify-between gap-4">
       <div>
-        <h3 class="font-bold text-slate-900">
+        <h3 class="font-bold text-slate-900 dark:text-(--theme-text)">
           {{ notification().title }}
         </h3>
 
-        <p class="mt-1 text-sm leading-6 text-slate-600">
+        <p class="mt-1 text-sm leading-6 text-slate-600 dark:text-(--theme-text-muted)">
           {{ notification().message }}
         </p>
       </div>
 
+      <!-- Unread Indicator -->
       @if (!notification().isRead) {
-        <span class="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-orange-500"></span>
+        <span
+          class="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-orange-500 dark:bg-orange-400 dark:shadow-[0_0_10px_rgba(251,146,60,0.35)]"
+        ></span>
       }
     </div>
 
+    <!-- Date + Action -->
     <div class="mt-3 flex items-center justify-between gap-4">
-      <p class="text-xs text-slate-400">
+      <p class="text-xs text-slate-400 dark:text-(--theme-text-muted)">
         {{ notification().createdAt | date: 'dd MMM yyyy • h:mm a' }}
       </p>
 
@@ -62,7 +76,7 @@
         <button
           type="button"
           (click)="onMarkRead($event)"
-          class="flex cursor-pointer items-center gap-1 text-xs font-bold text-orange-600 hover:text-orange-700"
+          class="flex cursor-pointer items-center gap-1 text-xs font-bold text-orange-600 transition hover:text-orange-700 dark:text-orange-300 dark:hover:text-orange-200"
         >
           <svg lucideCircleCheckBig [size]="16"></svg>
           Mark as read

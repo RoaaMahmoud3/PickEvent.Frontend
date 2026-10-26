@@ -4,13 +4,63 @@
 }
 
 .user-shell {
+  display: flow-root;
   min-height: 100vh;
   background: var(--page-bg, #ffffff);
-
-  /* Prevent navbar margin from escaping outside the shell */
-  display: flow-root;
 }
 
 .user-content {
   min-height: 100vh;
+}
+
+/* DARK MODE */
+
+.user-shell.dark {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+
+  background: #090b1b;
+  color: var(--theme-text);
+}
+
+/* AMBIENT BACKGROUND */
+
+.user-shell > app-ambient-background {
+  display: none;
+}
+
+.user-shell.dark > app-ambient-background {
+  display: block;
+  position: fixed;
+  inset: 0;
+
+  width: 100%;
+  height: 100dvh;
+
+  z-index: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* NAVBAR ABOVE PAGE CONTENT */
+
+.user-shell.dark > app-user-navbar {
+  position: relative;
+  z-index: 50;
+}
+
+/* PAGE CONTENT */
+
+.user-shell.dark > .user-content {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+}
+
+/* CHATBOT */
+
+.user-shell.dark > app-chatbot-badge {
+  position: relative;
+  z-index: 40;
 }

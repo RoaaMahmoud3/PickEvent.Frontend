@@ -7,9 +7,11 @@
       </p>
 
       <div class="mt-1 flex items-center gap-2">
-        <h2 class="text-2xl font-extrabold text-slate-900">Reviews</h2>
+        <h2 class="text-2xl font-extrabold text-slate-900 dark:text-(--theme-text)">Reviews</h2>
 
-        <span class="rounded-full bg-orange-50 px-2.5 py-1 text-xs font-bold text-orange-500">
+        <span
+          class="rounded-full bg-orange-50 px-2.5 py-1 text-xs font-bold text-orange-500 dark:bg-(--theme-surface-muted) dark:text-orange-300"
+        >
           {{ totalCount() }}
         </span>
       </div>
@@ -32,19 +34,23 @@
   <div class="mt-5">
     @if (isLoading()) {
       <div
-        class="rounded-2xl bg-amber-50 px-5 py-8 text-center shadow-[0_0_0_1px_rgba(249,115,22,0.08),0_10px_28px_rgba(249,115,22,0.14)]"
+        class="rounded-2xl bg-amber-50 px-5 py-8 text-center shadow-[0_0_0_1px_rgba(249,115,22,0.08),0_10px_28px_rgba(249,115,22,0.14)] dark:border dark:border-(--theme-border) dark:bg-(--theme-surface) dark:shadow-xl"
       >
-        <p class="text-sm font-medium text-slate-500">Loading reviews...</p>
+        <p class="text-sm font-medium text-slate-500 dark:text-(--theme-text-muted)">
+          Loading reviews...
+        </p>
       </div>
     } @else if (reviews().length === 0) {
       <div
-        class="rounded-2xl border border-dashed border-orange-200 bg-amber-50 px-5 py-8 text-center"
+        class="rounded-2xl border border-dashed border-orange-200 bg-amber-50 px-5 py-8 text-center dark:border-(--theme-border) dark:bg-(--theme-surface)"
       >
         <p class="text-2xl">⭐</p>
 
-        <h3 class="mt-2 font-bold text-slate-900">No reviews yet</h3>
+        <h3 class="mt-2 font-bold text-slate-900 dark:text-(--theme-text)">No reviews yet</h3>
 
-        <p class="mt-1 text-sm text-slate-500">Be the first to share your experience.</p>
+        <p class="mt-1 text-sm text-slate-500 dark:text-(--theme-text-muted)">
+          Be the first to share your experience.
+        </p>
       </div>
     } @else {
       <div class="relative px-12 sm:px-14">
@@ -53,7 +59,7 @@
           type="button"
           (click)="scrollReviews('left')"
           aria-label="Previous reviews"
-          class="absolute left-0 top-1/2 z-10 flex h-14 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-orange-200 bg-white text-xl font-bold text-orange-500 shadow-sm transition hover:bg-orange-50 hover:shadow-md active:scale-95"
+          class="absolute left-0 top-1/2 z-10 flex h-14 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-orange-200 bg-white text-xl font-bold text-orange-500 shadow-sm transition-all duration-200 hover:border-(--orange-3) hover:bg-(--orange-3) hover:text-white hover:shadow-md active:scale-95 dark:border-(--theme-border) dark:bg-(--theme-surface-raised) dark:text-orange-300 dark:hover:border-(--orange-3) dark:hover:bg-(--orange-3) dark:hover:text-white dark:hover:shadow-lg dark:hover:shadow-orange-500/30"
         >
           ‹
         </button>
@@ -80,7 +86,7 @@
           type="button"
           (click)="scrollReviews('right')"
           aria-label="Next reviews"
-          class="absolute right-0 top-1/2 z-10 flex h-14 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-orange-200 bg-white text-xl font-bold text-orange-500 shadow-sm transition hover:bg-orange-50 hover:shadow-md active:scale-95"
+          class="absolute right-0 top-1/2 z-10 flex h-14 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-orange-200 bg-white text-xl font-bold text-orange-500 shadow-sm transition-all duration-200 hover:border-(--orange-3) hover:bg-(--orange-3) hover:text-white hover:shadow-md active:scale-95 dark:border-(--theme-border) dark:bg-(--theme-surface-raised) dark:text-orange-300 dark:hover:border-(--orange-3) dark:hover:bg-(--orange-3) dark:hover:text-white dark:hover:shadow-lg dark:hover:shadow-orange-500/30"
         >
           ›
         </button>
@@ -100,13 +106,14 @@
   </div>
 </section>
 
+<!-- Delete Review Modal -->
 @if (showDeleteModal()) {
   <div
-    class="fixed inset-0 z-100 flex items-center justify-center bg-black/40 px-4"
+    class="fixed inset-0 z-100 flex items-center justify-center bg-black/40 px-4 dark:bg-black/70"
     (click)="closeDeleteModal()"
   >
     <div
-      class="w-full max-w-md rounded-3xl border border-orange-100 bg-amber-50 p-6 shadow-2xl"
+      class="w-full max-w-md rounded-3xl border border-orange-100 bg-amber-50 p-6 shadow-2xl dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
       role="dialog"
       aria-modal="true"
       aria-labelledby="delete-review-title"
@@ -114,16 +121,19 @@
     >
       <div class="text-center">
         <div
-          class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-rose-100 text-xl text-rose-500"
+          class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-rose-100 text-xl text-rose-500 dark:bg-rose-500/15 dark:text-rose-400"
         >
           !
         </div>
 
-        <h3 id="delete-review-title" class="mt-4 text-xl font-extrabold text-slate-900">
+        <h3
+          id="delete-review-title"
+          class="mt-4 text-xl font-extrabold text-slate-900 dark:text-(--theme-text)"
+        >
           Delete your review?
         </h3>
 
-        <p class="mt-2 text-sm leading-6 text-slate-500">
+        <p class="mt-2 text-sm leading-6 text-slate-500 dark:text-(--theme-text-muted)">
           Are you sure you want to delete your review? This action cannot be undone.
         </p>
       </div>
@@ -133,7 +143,7 @@
           type="button"
           (click)="closeDeleteModal()"
           [disabled]="isDeleting()"
-          class="cursor-pointer rounded-xl border border-orange-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-orange-50 disabled:cursor-not-allowed disabled:opacity-50"
+          class="cursor-pointer rounded-xl border border-orange-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-orange-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-(--theme-border) dark:bg-(--theme-surface-muted) dark:text-(--theme-text) dark:hover:bg-(--theme-surface)"
         >
           Cancel
         </button>

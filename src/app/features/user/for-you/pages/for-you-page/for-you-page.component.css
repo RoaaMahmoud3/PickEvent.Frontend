@@ -693,6 +693,357 @@
 }
 
 /* =========================================
+   DARK MODE
+   Scoped to the user layout only
+========================================= */
+
+:host-context(.dark) .for-you-page {
+  background: transparent;
+  color: var(--theme-text);
+}
+
+/* Background glow */
+
+:host-context(.dark) .page-glow-one {
+  background: rgba(240, 122, 36, 0.055);
+}
+
+:host-context(.dark) .page-glow-two {
+  background: rgba(148, 94, 176, 0.055);
+}
+
+/* Hero */
+
+:host-context(.dark) .discovery-hero {
+  border-color: var(--theme-border);
+
+  background:
+    radial-gradient(
+      circle at 12% 12%,
+      rgba(240, 122, 36, 0.12),
+      transparent 36%
+    ),
+    radial-gradient(
+      circle at 86% 18%,
+      rgba(132, 82, 159, 0.12),
+      transparent 34%
+    ),
+    linear-gradient(
+      135deg,
+      #171a28 0%,
+      #1d2132 58%,
+      #232036 100%
+    );
+
+  box-shadow:
+    0 18px 50px rgba(0, 0, 0, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+:host-context(.dark) .hero-label {
+  color: #ffad72;
+}
+
+:host-context(.dark) .hero-copy h1 {
+  color: var(--theme-text);
+}
+
+:host-context(.dark) .hero-copy h1 span {
+  color: #ff9b58;
+}
+
+:host-context(.dark) .hero-copy > p {
+  color: var(--theme-text-muted);
+}
+
+:host-context(.dark) .pick-count {
+  border-color: var(--theme-border);
+  background: var(--theme-surface-muted);
+  color: var(--theme-text);
+  box-shadow: none;
+}
+
+:host-context(.dark) .featured-pick {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: var(--theme-surface-muted);
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.3);
+}
+
+:host-context(.dark) .featured-label {
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(23, 26, 40, 0.94);
+  color: #ffad72;
+}
+
+/* Mood Section */
+
+:host-context(.dark) .mood-section {
+  border-color: var(--theme-border);
+  background: rgba(23, 26, 40, 0.94);
+
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+:host-context(.dark) .section-kicker {
+  color: #ffad72;
+}
+
+:host-context(.dark) .mood-heading h2 {
+  color: var(--theme-text);
+}
+
+:host-context(.dark) .mood-heading p {
+  color: var(--theme-text-muted);
+}
+
+/* Desktop Mood Chips */
+
+:host-context(.dark) .mood-chip {
+  border-color: var(--theme-border);
+  background: var(--theme-surface-raised);
+  color: var(--theme-text);
+
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+:host-context(.dark) .mood-chip:hover:not(:disabled) {
+  border-color: var(--mood);
+  background: var(--theme-surface-muted);
+}
+
+:host-context(.dark) .mood-chip-icon {
+  background: color-mix(
+    in srgb,
+    var(--mood) 19%,
+    var(--theme-surface-raised)
+  );
+  color: color-mix(in srgb, var(--mood) 65%, white);
+}
+
+:host-context(.dark) .mood-chip-active,
+:host-context(.dark) .mood-chip-active:hover:not(:disabled) {
+  border-color: var(--mood);
+  background: var(--mood);
+  color: #fff;
+}
+
+:host-context(.dark) .mood-chip-active .mood-chip-icon {
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--mood);
+}
+
+/* Mobile Mood Dropdown */
+
+:host-context(.dark) .mood-mobile-control {
+  border-color: var(--theme-border);
+  background: var(--theme-surface-raised);
+
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18);
+}
+
+:host-context(.dark) .mood-select-icon {
+  background: color-mix(
+    in srgb,
+    var(--mood) 18%,
+    var(--theme-surface-raised)
+  );
+  color: color-mix(in srgb, var(--mood) 65%, white);
+}
+
+:host-context(.dark) .mood-select-caption {
+  color: var(--theme-text-muted);
+}
+
+:host-context(.dark) .mood-select-value {
+  color: var(--theme-text);
+}
+
+:host-context(.dark) .mood-chevron {
+  color: var(--theme-text-muted);
+}
+
+:host-context(.dark) .mood-clear {
+  border-color: var(--theme-border);
+  background: var(--theme-surface-muted);
+  color: #ffad72;
+}
+
+:host-context(.dark) .mood-clear:hover:not(:disabled) {
+  background: rgba(240, 122, 36, 0.18);
+  color: #ffbf94;
+}
+
+:host-context(.dark) .mood-mobile-options {
+  border-color: var(--theme-border);
+  background: var(--theme-surface-raised);
+
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.25);
+}
+
+:host-context(.dark) .mood-mobile-option {
+  color: var(--theme-text);
+}
+
+:host-context(.dark) .mood-mobile-option:hover {
+  background: color-mix(
+    in srgb,
+    var(--mood) 17%,
+    var(--theme-surface-raised)
+  );
+  color: var(--theme-text);
+}
+
+:host-context(.dark) .mood-mobile-option-active {
+  border-color: color-mix(
+    in srgb,
+    var(--mood) 45%,
+    var(--theme-border)
+  );
+
+  background: color-mix(
+    in srgb,
+    var(--mood) 22%,
+    var(--theme-surface-raised)
+  );
+
+  color: var(--theme-text);
+}
+
+:host-context(.dark) .mood-option-check {
+  color: #ffad72;
+}
+
+/* Loading */
+
+:host-context(.dark) .loading-card {
+  border-color: var(--theme-border);
+  background: var(--theme-surface);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+}
+
+:host-context(.dark) .loading-card .animate-pulse,
+:host-context(.dark) .mt-12 > .mb-7 .animate-pulse {
+  background-color: var(--theme-surface-muted);
+}
+
+/* Empty and Error States */
+
+:host-context(.dark) .state-card {
+  border-color: var(--theme-border);
+  background: var(--theme-surface);
+
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.2);
+}
+
+:host-context(.dark) .state-card h3 {
+  color: var(--theme-text);
+}
+
+:host-context(.dark) .state-card p.text-slate-400 {
+  color: var(--theme-text-muted);
+}
+
+:host-context(.dark) .state-card button {
+  background: #f07a24;
+  color: #fff;
+}
+
+:host-context(.dark) .state-card button:hover {
+  background: #df6b21;
+}
+
+/* Refresh Status */
+
+:host-context(.dark) .refresh-status {
+  border-color: var(--theme-border);
+  background: var(--theme-surface);
+
+  box-shadow: 0 7px 18px rgba(0, 0, 0, 0.18);
+}
+
+:host-context(.dark) .refresh-status p.text-\[\#17233C\] {
+  color: var(--theme-text);
+}
+
+:host-context(.dark) .refresh-status p.text-slate-400 {
+  color: var(--theme-text-muted);
+}
+
+:host-context(.dark) .refresh-status span.bg-\[\#FFF0E2\] {
+  background: var(--theme-surface-muted);
+  color: #ffad72;
+}
+
+/* Results Header */
+
+:host-context(.dark) .mt-12 h2.text-\[\#17233C\] {
+  color: var(--theme-text);
+}
+
+:host-context(.dark) .mt-12 p.text-slate-400 {
+  color: var(--theme-text-muted);
+}
+
+:host-context(.dark) .results-count {
+  border-color: var(--theme-border);
+  background: var(--theme-surface-raised);
+  color: var(--theme-text);
+}
+
+/* Recommendation Cards */
+
+:host-context(.dark) .group\/card:hover .event-card-wrapper {
+  filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.26));
+}
+
+:host-context(.dark) .card-accent {
+  background: linear-gradient(
+    90deg,
+    rgba(240, 122, 36, 0.16),
+    rgba(144, 89, 181, 0.13)
+  );
+}
+
+/* Why This Button */
+
+:host-context(.dark) .why-button {
+  border-color: rgba(255, 173, 114, 0.38);
+  background: rgba(23, 26, 40, 0.96);
+  color: #ffad72;
+
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.25);
+}
+
+:host-context(.dark) .why-button:hover {
+  background: var(--theme-surface-muted);
+  color: #ffc398;
+}
+
+:host-context(.dark) .reason-open .why-button {
+  border-color: #f07a24;
+  background: #f07a24;
+  color: #fff;
+}
+
+/* Bottom Note */
+
+:host-context(.dark) .mt-12 > div.border {
+  border-color: var(--theme-border);
+  background: var(--theme-surface);
+}
+
+:host-context(.dark) .mt-12 > div.border > span {
+  background: var(--theme-surface-muted);
+  color: #ffad72;
+}
+
+:host-context(.dark) .mt-12 > div.border > p {
+  color: var(--theme-text-muted);
+}
+
+/* =========================================
    RESPONSIVE
 ========================================= */
 

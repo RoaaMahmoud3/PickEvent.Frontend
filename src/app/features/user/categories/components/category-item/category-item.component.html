@@ -1,4 +1,7 @@
-<article class="group relative h-80 overflow-hidden rounded-3xl shadow-xl transition duration-300 hover:-translate-y-2">
+<article
+  class="group relative h-80 overflow-hidden rounded-3xl shadow-xl transition duration-300 hover:-translate-y-2 dark:border dark:border-white/10 dark:shadow-2xl dark:shadow-black/30"
+>
+  <!-- Category Image -->
   <img
     [src]="getImageUrl(category().imageUrl)"
     [alt]="category().name"
@@ -6,8 +9,10 @@
     class="h-full w-full object-cover transition duration-500 group-hover:scale-110"
   />
 
+  <!-- Image Overlay -->
   <div class="absolute inset-0 bg-linear-to-t from-black/85 via-black/35 to-transparent"></div>
 
+  <!-- Category Content -->
   <div class="absolute inset-x-0 bottom-0 p-6 text-white">
     <h2 class="text-2xl font-extrabold leading-tight">
       {{ category().name }}
@@ -19,13 +24,14 @@
       </p>
     }
 
+    <!-- Explore Action -->
     <a
       [routerLink]="['/events']"
       [queryParams]="{ categoryId: category().id }"
-      class="mt-4 inline-flex items-center gap-2 text-sm font-bold text-orange-300 transition group-hover:gap-3"
+      class="mt-4 inline-flex items-center gap-2 text-sm font-bold text-orange-300 transition group-hover:gap-3 dark:text-orange-300 dark:hover:text-orange-200"
     >
       <span>Explore Events</span>
-      <span>→</span>
+      <span aria-hidden="true">→</span>
     </a>
   </div>
 </article>

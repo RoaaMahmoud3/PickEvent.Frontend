@@ -1,14 +1,19 @@
 import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+
 import { ActivatedRoute, NavigationEnd, Router, RouterOutlet } from '@angular/router';
+
 import { filter, Subscription } from 'rxjs';
 
+import { ThemeService } from '../../core/services/theme.service';
 import { UserNavbarComponent } from './user-navbar/user-navbar.component';
+import { AmbientBackgroundComponent } from '../../shared/components/ambient-background/ambient-background.component';
+
 import { ChatbotBadgeComponent } from '../../features/user/chatbot/components/chatbot-badge/chatbot-badge.component';
 
 @Component({
   selector: 'app-user-layout',
   standalone: true,
-  imports: [RouterOutlet, UserNavbarComponent, ChatbotBadgeComponent],
+  imports: [RouterOutlet, UserNavbarComponent, ChatbotBadgeComponent, AmbientBackgroundComponent],
   templateUrl: './user-layout.component.html',
   styleUrl: './user-layout.component.css',
 })
@@ -16,9 +21,10 @@ export class UserLayoutComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly activatedRoute = inject(ActivatedRoute);
 
-  pageBackground = signal('#ffffff');
-  isChatbotPage = signal(false);
-  previousUserRoute = signal('/events');
+  readonly themeService = inject(ThemeService);
+
+  readonly pageBackground = signal('#ffffff');
+  readonly isChatbotPage = signal(false);
 
   private routerSubscription?: Subscription;
 
@@ -37,15 +43,9 @@ export class UserLayoutComponent implements OnInit, OnDestroy {
   }
 
   private updateLayoutState(currentUrl: string): void {
+    this.isChatbotPage.set(currentUrl.split('?')[0].split('#')[0] === '/chatbot');
+
     this.updatePageBackground();
-
-    const isChatbot = currentUrl === '/chatbot';
-
-    if (!isChatbot) {
-      this.previousUserRoute.set(currentUrl);
-    }
-
-    this.isChatbotPage.set(isChatbot);
   }
 
   private updatePageBackground(): void {

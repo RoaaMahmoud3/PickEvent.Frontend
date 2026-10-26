@@ -1,14 +1,14 @@
-<section class="min-h-screen ">
+<section class="min-h-screen dark:text-(--theme-text)">
   <div class="mx-auto w-full max-w-7xl px-6">
     <!-- Page heading -->
     <div class="py-14 text-center">
-      <h1 class="text-4xl font-extrabold leading-tight text-slate-900">
+      <h1 class="text-4xl font-extrabold leading-tight text-slate-900 dark:text-(--theme-text)">
         Find Your Next
         <span class="text-(--orange-3)">Event</span>
       </h1>
 
       <span
-        class="mt-4 inline-flex rounded-full bg-orange-100 px-4 py-1.5 text-sm font-bold text-(--orange-4)"
+        class="mt-4 inline-flex rounded-full bg-orange-100 px-4 py-1.5 text-sm font-bold text-(--orange-4) dark:bg-(--theme-surface-muted) dark:text-orange-300"
       >
         Discover What's Happening
       </span>
@@ -16,20 +16,24 @@
 
     <!-- Discovery Panel -->
     <div
-      class="relative z-20 mb-8 rounded-3xl border-3 border-orange-100 bg-white/70 px-6 py-5 shadow-md backdrop-blur-sm"
+      class="relative z-20 mb-8 rounded-3xl border-3 border-orange-100 bg-white/70 px-6 py-5 shadow-md backdrop-blur-sm dark:border-(--theme-border) dark:bg-(--theme-surface)/95 dark:shadow-xl"
     >
       <!-- Decorative shape -->
       <div
-        class="pointer-events-none absolute right-0 top-0 h-24 w-24 rounded-bl-full bg-orange-100/70"
+        class="pointer-events-none absolute right-0 top-0 h-24 w-24 rounded-bl-full bg-orange-100/70 dark:bg-purple-500/10"
       ></div>
 
       <div class="relative z-10">
         <!-- Header -->
         <div class="mb-4 flex items-center justify-between gap-4">
           <div>
-            <p class="text-sm font-bold uppercase tracking-[0.2em] text-(--orange-4)">Explore</p>
+            <p
+              class="text-sm font-bold uppercase tracking-[0.2em] text-(--orange-4) dark:text-orange-300"
+            >
+              Explore
+            </p>
 
-            <h2 class="mt-1 text-2xl font-bold text-slate-900">
+            <h2 class="mt-1 text-2xl font-bold text-slate-900 dark:text-(--theme-text)">
               Find something that fits your mood
             </h2>
           </div>
@@ -48,12 +52,12 @@
 
             @if (sortOpen()) {
               <div
-                class="absolute right-0 top-full z-50 mt-1 w-56 rounded-2xl border-3 border-orange-100 bg-white p-1.5 shadow-xl"
+                class="absolute right-0 top-full z-50 mt-1 w-56 rounded-2xl border-3 border-orange-100 bg-white p-1.5 shadow-xl dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
               >
                 <button
                   type="button"
                   (click)="selectSort('newest')"
-                  class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-(--orange-4)"
+                  class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-(--orange-4) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted) dark:hover:text-orange-300"
                 >
                   Newest
                 </button>
@@ -61,7 +65,7 @@
                 <button
                   type="button"
                   (click)="selectSort('oldest')"
-                  class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-(--orange-4)"
+                  class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-(--orange-4) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted) dark:hover:text-orange-300"
                 >
                   Oldest
                 </button>
@@ -69,7 +73,7 @@
                 <button
                   type="button"
                   (click)="selectSort('titleAsc')"
-                  class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-(--orange-4)"
+                  class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-(--orange-4) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted) dark:hover:text-orange-300"
                 >
                   Title A–Z
                 </button>
@@ -77,7 +81,7 @@
                 <button
                   type="button"
                   (click)="selectSort('titleDesc')"
-                  class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-(--orange-4)"
+                  class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-(--orange-4) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted) dark:hover:text-orange-300"
                 >
                   Title Z–A
                 </button>
@@ -85,7 +89,7 @@
                 <button
                   type="button"
                   (click)="selectSort('priceAsc')"
-                  class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-(--orange-4)"
+                  class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-(--orange-4) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted) dark:hover:text-orange-300"
                 >
                   Price Low–High
                 </button>
@@ -93,7 +97,7 @@
                 <button
                   type="button"
                   (click)="selectSort('priceDesc')"
-                  class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-(--orange-4)"
+                  class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-(--orange-4) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted) dark:hover:text-orange-300"
                 >
                   Price High–Low
                 </button>
@@ -104,12 +108,12 @@
 
         <!-- Search -->
         <div
-          class="mb-4 flex items-center gap-3 rounded-2xl border border-orange-100 bg-white px-5 py-3.5 shadow-sm transition focus-within:border-(--orange-3)"
+          class="mb-4 flex items-center gap-3 rounded-2xl border border-orange-100 bg-white px-5 py-3.5 shadow-sm transition focus-within:border-(--orange-3) dark:border-(--theme-border) dark:bg-(--theme-page-bg) dark:focus-within:border-(--orange-3)"
         >
           <button
             type="button"
             (click)="searchEvents()"
-            class="flex cursor-pointer items-center justify-center text-lg text-(--orange-4) transition hover:scale-110"
+            class="flex cursor-pointer items-center justify-center text-lg text-(--orange-4) transition hover:scale-110 dark:text-orange-300"
             aria-label="Search events"
           >
             ⌕
@@ -121,7 +125,7 @@
             [value]="searchTerm()"
             (input)="onSearchInput($any($event.target).value)"
             (keydown.enter)="searchEvents()"
-            class="w-full bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400"
+            class="w-full bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400 dark:text-(--theme-text) dark:placeholder:text-(--theme-text-muted)"
           />
         </div>
 
@@ -132,38 +136,36 @@
             <button
               type="button"
               (click)="toggleCategory()"
-              class="flex cursor-pointer items-center gap-2 rounded-full border border-orange-200 bg-[#FFF8F2] px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:bg-orange-50 hover:text-(--orange-4)"
+              class="flex cursor-pointer items-center gap-2 rounded-full border border-orange-200 bg-[#FFF8F2] px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:bg-orange-50 hover:text-(--orange-4) dark:border-(--theme-border) dark:bg-(--theme-surface-muted) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-raised) dark:hover:text-orange-300"
             >
               <span>🎨</span>
-
-              <span>
-                {{ selectedCategoryName() }}
-              </span>
+              <span>{{ selectedCategoryName() }}</span>
 
               @if (selectedCategoryId() !== null) {
                 <span
                   (click)="$event.stopPropagation(); clearCategory()"
-                  class="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-base leading-none text-(--orange-4) transition hover:bg-orange-200"
+                  class="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-base leading-none text-(--orange-4) transition hover:bg-orange-200 dark:text-orange-300 dark:hover:bg-(--theme-surface-raised)"
                 >
                   ×
                 </span>
               } @else {
-                <span class="text-slate-400">⌄</span>
+                <span class="text-slate-400 dark:text-(--theme-text-muted)">⌄</span>
               }
             </button>
 
             @if (categoryOpen()) {
               <div
-                class="absolute left-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border-3 border-orange-100 bg-white p-1.5 shadow-xl"
+                class="absolute left-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border-3 border-orange-100 bg-white p-1.5 shadow-xl dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
               >
                 <div class="max-h-64 overflow-y-auto">
                   <button
                     type="button"
                     (click)="clearCategory()"
-                    class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold transition"
+                    class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold transition hover:bg-orange-50 dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted)"
                     [class.bg-orange-50]="selectedCategoryId() === null"
                     [class.text-(--orange-4)]="selectedCategoryId() === null"
                     [class.text-slate-700]="selectedCategoryId() !== null"
+                    [class.dark:bg-(--theme-surface-muted)]="selectedCategoryId() === null"
                   >
                     All Categories
                   </button>
@@ -172,10 +174,11 @@
                     <button
                       type="button"
                       (click)="selectCategory(category.id)"
-                      class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold transition hover:bg-orange-50 hover:text-(--orange-4)"
+                      class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold transition hover:bg-orange-50 hover:text-(--orange-4) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted) dark:hover:text-orange-300"
                       [class.bg-orange-50]="selectedCategoryId() === category.id"
                       [class.text-(--orange-4)]="selectedCategoryId() === category.id"
                       [class.text-slate-700]="selectedCategoryId() !== category.id"
+                      [class.dark:bg-(--theme-surface-muted)]="selectedCategoryId() === category.id"
                     >
                       {{ category.name }}
                     </button>
@@ -190,37 +193,35 @@
             <button
               type="button"
               (click)="toggleCity()"
-              class="flex cursor-pointer items-center gap-2 rounded-full border border-orange-200 bg-[#FFF8F2] px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:bg-orange-50 hover:text-(--orange-4)"
+              class="flex cursor-pointer items-center gap-2 rounded-full border border-orange-200 bg-[#FFF8F2] px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:bg-orange-50 hover:text-(--orange-4) dark:border-(--theme-border) dark:bg-(--theme-surface-muted) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-raised) dark:hover:text-orange-300"
             >
               <span>📍</span>
-
-              <span>
-                {{ selectedCityName() }}
-              </span>
+              <span>{{ selectedCityName() }}</span>
 
               @if (selectedCityId() !== null) {
                 <span
                   (click)="$event.stopPropagation(); clearCity()"
-                  class="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-base leading-none text-(--orange-4) transition hover:bg-orange-200"
+                  class="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-base leading-none text-(--orange-4) transition hover:bg-orange-200 dark:text-orange-300 dark:hover:bg-(--theme-surface-raised)"
                 >
                   ×
                 </span>
               } @else {
-                <span class="text-slate-400">⌄</span>
+                <span class="text-slate-400 dark:text-(--theme-text-muted)">⌄</span>
               }
             </button>
 
             @if (cityOpen()) {
               <div
-                class="absolute left-0 top-full z-50 mt-2 w-48 overflow-hidden rounded-2xl border-3 border-orange-100 bg-white p-1.5 shadow-xl"
+                class="absolute left-0 top-full z-50 mt-2 w-48 overflow-hidden rounded-2xl border-3 border-orange-100 bg-white p-1.5 shadow-xl dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
               >
                 <button
                   type="button"
                   (click)="clearCity()"
-                  class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold transition"
+                  class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold transition hover:bg-orange-50 dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted)"
                   [class.bg-orange-50]="selectedCityId() === null"
                   [class.text-(--orange-4)]="selectedCityId() === null"
                   [class.text-slate-700]="selectedCityId() !== null"
+                  [class.dark:bg-(--theme-surface-muted)]="selectedCityId() === null"
                 >
                   All Cities
                 </button>
@@ -229,10 +230,11 @@
                   <button
                     type="button"
                     (click)="selectCity(city.id)"
-                    class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold transition hover:bg-orange-50 hover:text-(--orange-4)"
+                    class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold transition hover:bg-orange-50 hover:text-(--orange-4) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted) dark:hover:text-orange-300"
                     [class.bg-orange-50]="selectedCityId() === city.id"
                     [class.text-(--orange-4)]="selectedCityId() === city.id"
                     [class.text-slate-700]="selectedCityId() !== city.id"
+                    [class.dark:bg-(--theme-surface-muted)]="selectedCityId() === city.id"
                   >
                     {{ city.name }}
                   </button>
@@ -246,31 +248,30 @@
             <button
               type="button"
               (click)="toggleDate()"
-              class="flex cursor-pointer items-center gap-2 rounded-full border border-orange-200 bg-[#FFF8F2] px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:bg-orange-50 hover:text-(--orange-4)"
+              class="flex cursor-pointer items-center gap-2 rounded-full border border-orange-200 bg-[#FFF8F2] px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:bg-orange-50 hover:text-(--orange-4) dark:border-(--theme-border) dark:bg-(--theme-surface-muted) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-raised) dark:hover:text-orange-300"
             >
               <span>📅</span>
-
-              <span>
-                {{ selectedDate() ?? 'Date' }}
-              </span>
+              <span>{{ selectedDate() ?? 'Date' }}</span>
 
               @if (selectedDate()) {
                 <span
                   (click)="$event.stopPropagation(); clearDate()"
-                  class="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-base leading-none text-(--orange-4) transition hover:bg-orange-200"
+                  class="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-base leading-none text-(--orange-4) transition hover:bg-orange-200 dark:text-orange-300 dark:hover:bg-(--theme-surface-raised)"
                 >
                   ×
                 </span>
               } @else {
-                <span class="text-slate-400">⌄</span>
+                <span class="text-slate-400 dark:text-(--theme-text-muted)">⌄</span>
               }
             </button>
 
             @if (dateOpen()) {
               <div
-                class="absolute left-0 top-full z-50 mt-2 w-64 rounded-2xl border-3 border-orange-100 bg-white p-4 shadow-xl"
+                class="absolute left-0 top-full z-50 mt-2 w-64 rounded-2xl border-3 border-orange-100 bg-white p-4 shadow-xl dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
               >
-                <p class="mb-3 text-xs font-bold uppercase tracking-[0.15em] text-(--orange-4)">
+                <p
+                  class="mb-3 text-xs font-bold uppercase tracking-[0.15em] text-(--orange-4) dark:text-orange-300"
+                >
                   Choose Date
                 </p>
 
@@ -278,7 +279,7 @@
                   type="date"
                   [value]="selectedDate() ?? ''"
                   (change)="selectDate($any($event.target).value)"
-                  class="w-full cursor-pointer rounded-xl border border-orange-200 bg-[#FFF8F2] px-4 py-2.5 text-sm font-semibold text-slate-700 outline-none transition focus:border-(--orange-3)"
+                  class="w-full cursor-pointer rounded-xl border border-orange-200 bg-[#FFF8F2] px-4 py-2.5 text-sm font-semibold text-slate-700 outline-none transition focus:border-(--orange-3) dark:scheme-dark dark:border-(--theme-border) dark:bg-(--theme-page-bg) dark:text-(--theme-text)"
                 />
               </div>
             }
@@ -289,30 +290,32 @@
             <button
               type="button"
               (click)="togglePrice()"
-              class="flex cursor-pointer items-center gap-2 rounded-full border border-orange-200 bg-[#FFF8F2] px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:bg-orange-50 hover:text-(--orange-4)"
+              class="flex cursor-pointer items-center gap-2 rounded-full border border-orange-200 bg-[#FFF8F2] px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:bg-orange-50 hover:text-(--orange-4) dark:border-(--theme-border) dark:bg-(--theme-surface-muted) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-raised) dark:hover:text-orange-300"
             >
               <span>EGP</span>
 
               @if (maxPrice() !== null) {
-                <span> Up to {{ maxPrice() }} </span>
+                <span>Up to {{ maxPrice() }}</span>
 
                 <span
                   (click)="$event.stopPropagation(); clearPrice()"
-                  class="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-base leading-none text-(--orange-4) transition hover:bg-orange-200"
+                  class="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-base leading-none text-(--orange-4) transition hover:bg-orange-200 dark:text-orange-300 dark:hover:bg-(--theme-surface-raised)"
                 >
                   ×
                 </span>
               } @else {
                 <span>Price</span>
-                <span class="text-slate-400">⌄</span>
+                <span class="text-slate-400 dark:text-(--theme-text-muted)">⌄</span>
               }
             </button>
 
             @if (priceOpen()) {
               <div
-                class="absolute left-0 top-full z-50 mt-2 w-64 rounded-2xl border-3 border-orange-100 bg-white p-4 shadow-xl"
+                class="absolute left-0 top-full z-50 mt-2 w-64 rounded-2xl border-3 border-orange-100 bg-white p-4 shadow-xl dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
               >
-                <p class="mb-3 text-xs font-bold uppercase tracking-[0.15em] text-(--orange-4)">
+                <p
+                  class="mb-3 text-xs font-bold uppercase tracking-[0.15em] text-(--orange-4) dark:text-orange-300"
+                >
                   Maximum Price
                 </p>
 
@@ -324,7 +327,7 @@
                     placeholder="e.g. 500"
                     [value]="maxPrice() ?? ''"
                     (keydown.enter)="applyMaxPrice(priceInput.value)"
-                    class="min-w-0 flex-1 rounded-xl border border-orange-200 bg-[#FFF8F2] px-4 py-2.5 text-sm font-semibold text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-(--orange-3)"
+                    class="min-w-0 flex-1 rounded-xl border border-orange-200 bg-[#FFF8F2] px-4 py-2.5 text-sm font-semibold text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-(--orange-3) dark:border-(--theme-border) dark:bg-(--theme-page-bg) dark:text-(--theme-text) dark:placeholder:text-(--theme-text-muted)"
                   />
 
                   <button
@@ -343,33 +346,28 @@
           <button
             type="button"
             (click)="toggleFreeOnly()"
-            class="flex cursor-pointer items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold shadow-sm transition hover:-translate-y-0.5"
-            [class.bg-(--orange-4)]="freeOnly()"
-            [class.text-white]="freeOnly()"
-            [class.bg-[#FFF8F2]]="!freeOnly()"
-            [class.text-slate-700]="!freeOnly()"
-            [class.border]="!freeOnly()"
-            [class.border-orange-200]="!freeOnly()"
+            [attr.data-active]="freeOnly()"
+            class="flex cursor-pointer items-center gap-2 rounded-full border border-orange-200 bg-[#FFF8F2] px-5 py-2.5 text-sm font-bold text-slate-700 shadow-sm transition hover:-translate-y-0.5 data-[active=true]:border-(--orange-4) data-[active=true]:bg-(--orange-4) data-[active=true]:text-white dark:border-(--theme-border) dark:bg-(--theme-surface-muted) dark:text-(--theme-text) dark:data-[active=true]:border-(--orange-4) dark:data-[active=true]:bg-(--orange-4) dark:data-[active=true]:text-white"
           >
             <span>✦</span>
             <span>Free only</span>
 
             @if (freeOnly()) {
-              <span class="ml-1 text-base leading-none"> × </span>
+              <span class="ml-1 text-base leading-none">×</span>
             }
           </button>
 
           <!-- Applied Sort -->
           @if (sortApplied()) {
             <div
-              class="flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-4 py-2.5 text-sm font-bold text-(--orange-4)"
+              class="flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-4 py-2.5 text-sm font-bold text-(--orange-4) dark:border-(--theme-border) dark:bg-(--theme-surface-muted) dark:text-orange-300"
             >
-              <span> Sort: {{ sortLabels[sort()] }} </span>
+              <span>Sort: {{ sortLabels[sort()] }}</span>
 
               <button
                 type="button"
                 (click)="clearSort()"
-                class="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-lg leading-none transition hover:bg-orange-200"
+                class="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-lg leading-none transition hover:bg-orange-200 dark:hover:bg-(--theme-surface-raised)"
                 aria-label="Clear sort"
               >
                 ×
@@ -383,14 +381,16 @@
     <!-- Results controls -->
     <div class="mb-6 flex items-center justify-end">
       <div
-        class="flex items-center gap-3 rounded-3xl border border-orange-200 bg-white/80 px-4 py-2.5 shadow-sm"
+        class="flex items-center gap-3 rounded-3xl border border-orange-200 bg-white/80 px-4 py-2.5 shadow-sm dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
       >
-        <span class="text-sm font-semibold text-slate-600"> Show </span>
+        <span class="text-sm font-semibold text-slate-600 dark:text-(--theme-text-muted)">
+          Show
+        </span>
 
         <select
           [value]="pageSize()"
           (change)="changePageSize($any($event.target).value)"
-          class="cursor-pointer rounded-xl border border-orange-200 bg-[#FFF8F2] px-3 py-2 text-sm font-bold text-slate-700 outline-none transition focus:border-(--orange-3)"
+          class="cursor-pointer rounded-xl border border-orange-200 bg-[#FFF8F2] px-3 py-2 text-sm font-bold text-slate-700 outline-none transition focus:border-(--orange-3) dark:scheme-dark dark:border-(--theme-border) dark:bg-(--theme-surface-muted) dark:text-(--theme-text)"
           aria-label="Events per page"
         >
           <option value="10">10</option>
@@ -398,15 +398,20 @@
           <option value="50">50</option>
         </select>
 
-        <span class="text-sm font-semibold text-slate-600"> per page </span>
+        <span class="text-sm font-semibold text-slate-600 dark:text-(--theme-text-muted)">
+          per page
+        </span>
       </div>
     </div>
+
     <!-- No Results -->
     @if (events().length === 0) {
       <div class="py-16 text-center">
-        <p class="text-xl font-bold text-slate-800">No events found</p>
+        <p class="text-xl font-bold text-slate-800 dark:text-(--theme-text)">No events found</p>
 
-        <p class="mt-2 text-sm text-slate-500">Try changing your search or filters.</p>
+        <p class="mt-2 text-sm text-slate-500 dark:text-(--theme-text-muted)">
+          Try changing your search or filters.
+        </p>
       </div>
     }
 
@@ -416,7 +421,7 @@
         class="relative z-0 grid grid-cols-1 items-stretch gap-8 pb-8 sm:grid-cols-2 lg:grid-cols-3"
       >
         @for (event of events(); track event.id) {
-          <app-event-card [event]="event"  (favoriteToggle)="toggleFavorite($event)"/>
+          <app-event-card [event]="event" (favoriteToggle)="toggleFavorite($event)" />
         }
       </div>
 

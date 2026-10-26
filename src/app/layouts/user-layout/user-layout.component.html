@@ -1,4 +1,10 @@
-<div class="user-shell" [style.--page-bg]="pageBackground()">
+<div
+  class="user-shell"
+  [class.dark]="themeService.isDark()"
+  [style.--page-bg]="themeService.isDark() ? null : pageBackground()"
+>
+  <app-ambient-background />
+
   <app-user-navbar />
 
   <main class="user-content">

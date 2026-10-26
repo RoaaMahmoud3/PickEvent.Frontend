@@ -4,7 +4,7 @@
     @if (heroEvents().length > 0) {
       @if (heroEvents()[activeHeroIndex()]; as event) {
         <section
-          class="relative overflow-hidden rounded-[34px] bg-linear-to-br from-[#F07A24] to-[#B93445] shadow-xl"
+          class="relative overflow-hidden rounded-[34px] bg-linear-to-br from-[#F07A24] to-[#B93445] shadow-xl dark:from-[#A94728] dark:via-[#842D44] dark:to-[#4C284D] dark:shadow-2xl dark:shadow-black/30"
         >
           <div class="grid min-h-100 lg:grid-cols-[1.15fr_0.85fr]">
             <!-- Image -->
@@ -25,7 +25,7 @@
 
               <a
                 [routerLink]="['/events', event.id]"
-                class="mt-7 inline-flex w-fit items-center gap-2 rounded-2xl bg-white px-6 py-3 font-bold text-[#B93445] shadow-md transition hover:-translate-y-0.5 hover:shadow-lg"
+                class="mt-7 inline-flex w-fit items-center gap-2 rounded-2xl bg-white px-6 py-3 font-bold text-[#B93445] shadow-md transition hover:-translate-y-0.5 hover:shadow-lg dark:bg-(--theme-surface-raised) dark:text-orange-200 dark:hover:bg-(--theme-surface-muted)"
               >
                 View Event
                 <svg lucideChevronRight [size]="18"></svg>
@@ -52,17 +52,25 @@
     }
 
     <!-- For You -->
-    <section class="mt-10 rounded-4xl bg-[#FFF4E6] p-6 shadow-lg sm:p-8">
+    <section
+      class="mt-10 rounded-4xl bg-[#FFF4E6] p-6 shadow-lg sm:p-8 dark:border dark:border-(--theme-border) dark:bg-(--theme-surface) dark:shadow-xl dark:shadow-black/20"
+    >
       <div class="mb-6 flex items-center justify-between gap-4">
         <div>
-          <p class="text-sm font-bold uppercase tracking-[0.18em] text-[#F07A24]">Picked for you</p>
+          <p
+            class="text-sm font-bold uppercase tracking-[0.18em] text-[#F07A24] dark:text-orange-300"
+          >
+            Picked for you
+          </p>
 
-          <h2 class="mt-1 text-3xl font-extrabold text-[#17233C]">For You</h2>
+          <h2 class="mt-1 text-3xl font-extrabold text-[#17233C] dark:text-(--theme-text)">
+            For You
+          </h2>
         </div>
 
         <a
           routerLink="/for-you"
-          class="inline-flex items-center gap-1 font-bold text-[#C75E13] transition hover:text-[#F07A24]"
+          class="inline-flex items-center gap-1 font-bold text-[#C75E13] transition hover:text-[#F07A24] dark:text-orange-300 dark:hover:text-orange-200"
         >
           See More
           <svg lucideChevronRight [size]="18"></svg>
@@ -93,7 +101,8 @@
                 [class.w-7]="activeRecommendedPage() === i"
                 [class.bg-[#F07A24]]="activeRecommendedPage() === i"
                 [class.bg-[#E7CDB5]]="activeRecommendedPage() !== i"
-                class="h-2.5 w-2.5 cursor-pointer rounded-full transition-all"
+                class="h-2.5 w-2.5 cursor-pointer rounded-full transition-all dark:!bg-orange-300/30"
+                [class.dark:!bg-orange-400]="activeRecommendedPage() === i"
                 [attr.aria-label]="'Go to For You slide ' + (i + 1)"
               ></button>
             }
@@ -103,19 +112,25 @@
     </section>
 
     <!-- Explore Events -->
-    <section class="mt-10 rounded-4xl bg-[#FAD5B5] p-6 shadow-lg sm:p-8">
+    <section
+      class="mt-10 rounded-4xl bg-[#FAD5B5] p-6 shadow-lg sm:p-8 dark:border dark:border-(--theme-border) dark:bg-(--theme-surface-raised) dark:shadow-xl dark:shadow-black/20"
+    >
       <div class="mb-6 flex items-center justify-between gap-4">
         <div>
-          <p class="text-sm font-bold uppercase tracking-[0.18em] text-[#B93445]">
+          <p
+            class="text-sm font-bold uppercase tracking-[0.18em] text-[#B93445] dark:text-rose-300"
+          >
             What’s happening
           </p>
 
-          <h2 class="mt-1 text-3xl font-extrabold text-[#17233C]">Explore Events</h2>
+          <h2 class="mt-1 text-3xl font-extrabold text-[#17233C] dark:text-(--theme-text)">
+            Explore Events
+          </h2>
         </div>
 
         <a
           routerLink="/events"
-          class="inline-flex items-center gap-1 font-bold text-[#B93445] transition hover:text-[#F07A24]"
+          class="inline-flex items-center gap-1 font-bold text-[#B93445] transition hover:text-[#F07A24] dark:text-rose-300 dark:hover:text-orange-200"
         >
           See More
           <svg lucideChevronRight [size]="18"></svg>
@@ -140,7 +155,8 @@
                 [class.w-7]="activeExplorePage() === i"
                 [class.bg-[#B93445]]="activeExplorePage() === i"
                 [class.bg-[#D9A9A1]]="activeExplorePage() !== i"
-                class="h-2.5 w-2.5 cursor-pointer rounded-full transition-all"
+                class="h-2.5 w-2.5 cursor-pointer rounded-full transition-all dark:!bg-rose-300/30"
+                [class.dark:!bg-rose-400]="activeExplorePage() === i"
                 [attr.aria-label]="'Go to Explore slide ' + (i + 1)"
               ></button>
             }
@@ -150,17 +166,25 @@
     </section>
 
     <!-- Categories -->
-    <section class="mt-10 rounded-4xl bg-[#DDE6C8] p-6 shadow-lg sm:p-8">
+    <section
+      class="mt-10 rounded-4xl bg-[#DDE6C8] p-6 shadow-lg sm:p-8 dark:border dark:border-(--theme-border) dark:bg-(--theme-surface) dark:shadow-xl dark:shadow-black/20"
+    >
       <div class="mb-6 flex items-center justify-between gap-4">
         <div>
-          <p class="text-sm font-bold uppercase tracking-[0.18em] text-[#647A44]">Find your vibe</p>
+          <p
+            class="text-sm font-bold uppercase tracking-[0.18em] text-[#647A44] dark:text-emerald-300"
+          >
+            Find your vibe
+          </p>
 
-          <h2 class="mt-1 text-3xl font-extrabold text-[#17233C]">Browse Categories</h2>
+          <h2 class="mt-1 text-3xl font-extrabold text-[#17233C] dark:text-(--theme-text)">
+            Browse Categories
+          </h2>
         </div>
 
         <a
           routerLink="/categories"
-          class="inline-flex items-center gap-1 font-bold text-[#647A44] transition hover:text-[#F07A24]"
+          class="inline-flex items-center gap-1 font-bold text-[#647A44] transition hover:text-[#F07A24] dark:text-emerald-300 dark:hover:text-orange-200"
         >
           See More
           <svg lucideChevronRight [size]="18"></svg>
@@ -173,7 +197,7 @@
             <a
               [routerLink]="['/events']"
               [queryParams]="{ categoryId: category.id }"
-              class="group relative min-h-44 overflow-hidden rounded-[26px] bg-[#17233C] shadow-md transition hover:-translate-y-1 hover:shadow-xl"
+              class="group relative min-h-44 overflow-hidden rounded-[26px] bg-[#17233C] shadow-md transition hover:-translate-y-1 hover:shadow-xl dark:border dark:border-white/10 dark:shadow-black/30"
             >
               @if (category.imageUrl) {
                 <img

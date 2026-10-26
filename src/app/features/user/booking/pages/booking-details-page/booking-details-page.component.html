@@ -1,28 +1,35 @@
 <section class="mx-auto w-full max-w-7xl px-5 py-10 sm:px-8 lg:px-10">
   @if (booking(); as booking) {
+    <!-- Back -->
     <a
       routerLink="/bookings"
-      class="mb-6 inline-flex items-center gap-2 text-sm font-bold text-[#FFF4E6] transition hover:text-orange-200"
+      class="mb-6 inline-flex items-center gap-2 text-sm font-bold text-[#FFF4E6] transition hover:text-orange-200 dark:text-(--theme-text-muted) dark:hover:text-orange-300"
     >
       ← My Bookings
     </a>
 
-    <div class="rounded-[30px] border border-white/70 bg-[#FFF4E6] p-6 shadow-lg sm:p-8">
+    <!-- Booking Summary -->
+    <div
+      class="rounded-[30px] border border-white/70 bg-[#FFF4E6] p-6 shadow-lg sm:p-8 dark:border-(--theme-border) dark:bg-(--theme-surface) dark:shadow-xl"
+    >
       <div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <p class="text-xl font-extrabold text-orange-600">
+          <p class="text-xl font-extrabold text-orange-600 dark:text-orange-300">
             {{ booking.bookingReference }}
           </p>
 
-          <p class="mt-2 text-sm text-slate-500">
+          <p class="mt-2 text-sm text-slate-500 dark:text-(--theme-text-muted)">
             Created
             {{ booking.createdAt | date: 'medium' }}
           </p>
         </div>
 
+        <!-- Booking / Payment Status -->
         <div class="flex flex-wrap gap-4">
           <div class="flex items-center gap-2">
-            <span class="text-xs font-semibold text-slate-500">Booking:</span>
+            <span class="text-xs font-semibold text-slate-500 dark:text-(--theme-text-muted)">
+              Booking:
+            </span>
 
             <span class="rounded-full px-3 py-1 text-xs font-bold" [class]="bookingStatusClass">
               {{ booking.status }}
@@ -31,7 +38,9 @@
 
           @if (booking.paymentStatus) {
             <div class="flex items-center gap-2">
-              <span class="text-xs font-semibold text-slate-500">Payment:</span>
+              <span class="text-xs font-semibold text-slate-500 dark:text-(--theme-text-muted)">
+                Payment:
+              </span>
 
               <span class="rounded-full px-3 py-1 text-xs font-bold" [class]="paymentStatusClass">
                 {{ booking.paymentStatus }}
@@ -41,17 +50,25 @@
         </div>
       </div>
 
-      <div class="mt-6 flex items-end justify-between border-t border-orange-200/70 pt-5">
-        <span class="font-semibold text-slate-500">Booking Total</span>
+      <!-- Total -->
+      <div
+        class="mt-6 flex items-end justify-between border-t border-orange-200/70 pt-5 dark:border-(--theme-border)"
+      >
+        <span class="font-semibold text-slate-500 dark:text-(--theme-text-muted)">
+          Booking Total
+        </span>
 
-        <span class="text-2xl font-extrabold text-orange-600">
+        <span class="text-2xl font-extrabold text-orange-600 dark:text-orange-300">
           {{ booking.totalPrice | number: '1.2-2' }}
           {{ booking.currency }}
         </span>
       </div>
 
+      <!-- Retry Payment -->
       @if (canRetryPayment) {
-        <div class="mt-6 flex justify-end border-t border-orange-200/70 pt-5">
+        <div
+          class="mt-6 flex justify-end border-t border-orange-200/70 pt-5 dark:border-(--theme-border)"
+        >
           <button
             type="button"
             (click)="retryPayment()"
@@ -68,22 +85,28 @@
       }
     </div>
 
+    <!-- Booking Items -->
     <div class="mt-8">
-      <h2 class="mb-4 text-2xl font-extrabold text-[#FFF4E6]">Booking Items</h2>
+      <h2 class="mb-4 text-2xl font-extrabold text-[#FFF4E6] dark:text-(--theme-text)">
+        Booking Items
+      </h2>
 
       <div class="flex flex-col gap-4">
         @for (item of booking.items; track item.bookingItemId) {
-          <article class="rounded-[28px] border border-white/70 bg-[#FFF4E6] p-6 shadow-lg">
+          <article
+            class="rounded-[28px] border border-white/70 bg-[#FFF4E6] p-6 shadow-lg dark:border-(--theme-border) dark:bg-(--theme-surface) dark:shadow-xl"
+          >
             <div class="flex flex-col gap-6 lg:flex-row lg:justify-between">
+              <!-- Event Details -->
               <div class="min-w-0 flex-1">
-                <div class="border-b border-orange-200/70 pb-4">
-                  <h3 class="text-xl font-extrabold text-[#17233C]">
+                <div class="border-b border-orange-200/70 pb-4 dark:border-(--theme-border)">
+                  <h3 class="text-xl font-extrabold text-[#17233C] dark:text-(--theme-text)">
                     {{ item.eventTitle }}
                   </h3>
 
                   @if (item.ticketPackageName) {
                     <p
-                      class="mt-2 inline-flex rounded-full bg-orange-100 px-3 py-1 text-xs font-bold text-orange-700"
+                      class="mt-2 inline-flex rounded-full bg-orange-100 px-3 py-1 text-xs font-bold text-orange-700 dark:bg-(--theme-surface-muted) dark:text-orange-300"
                     >
                       {{ item.ticketPackageName }}
                     </p>
@@ -91,25 +114,32 @@
                 </div>
 
                 <div class="mt-5 grid gap-5 sm:grid-cols-2">
+                  <!-- Session -->
                   @if (item.sessionStartDateTime) {
                     <div class="flex items-start gap-3">
                       <div
-                        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100 text-orange-600"
+                        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100 text-orange-600 dark:bg-(--theme-surface-muted) dark:text-orange-300"
                       >
                         <svg lucideCalendarDays [size]="19"></svg>
                       </div>
 
                       <div>
-                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                        <p
+                          class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-(--theme-text-muted)"
+                        >
                           Session
                         </p>
 
-                        <p class="mt-1 text-sm font-semibold text-[#17233C]">
+                        <p
+                          class="mt-1 text-sm font-semibold text-[#17233C] dark:text-(--theme-text)"
+                        >
                           {{ item.sessionStartDateTime | date: 'MMM d, y' }}
                         </p>
 
                         @if (item.requiresTimeSlot) {
-                          <p class="mt-1 text-sm font-semibold text-[#17233C]">
+                          <p
+                            class="mt-1 text-sm font-semibold text-[#17233C] dark:text-(--theme-text)"
+                          >
                             {{ item.sessionStartDateTime | date: 'h:mm a' }}
 
                             @if (item.sessionEndDateTime) {
@@ -122,20 +152,25 @@
                     </div>
                   }
 
+                  <!-- Location -->
                   @if (item.venue || item.hall) {
                     <div class="flex items-start gap-3">
                       <div
-                        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100 text-orange-600"
+                        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100 text-orange-600 dark:bg-(--theme-surface-muted) dark:text-orange-300"
                       >
                         <svg lucideMapPin [size]="19"></svg>
                       </div>
 
                       <div>
-                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                        <p
+                          class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-(--theme-text-muted)"
+                        >
                           Location
                         </p>
 
-                        <p class="mt-1 text-sm font-semibold text-[#17233C]">
+                        <p
+                          class="mt-1 text-sm font-semibold text-[#17233C] dark:text-(--theme-text)"
+                        >
                           {{ item.venue }}
 
                           @if (item.hall) {
@@ -146,37 +181,45 @@
                     </div>
                   }
 
+                  <!-- Quantity -->
                   <div class="flex items-start gap-3">
                     <div
-                      class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100 text-orange-600"
+                      class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100 text-orange-600 dark:bg-(--theme-surface-muted) dark:text-orange-300"
                     >
                       <svg lucideUsers [size]="19"></svg>
                     </div>
 
                     <div>
-                      <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      <p
+                        class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-(--theme-text-muted)"
+                      >
                         Quantity
                       </p>
 
-                      <p class="mt-1 text-lg font-extrabold text-[#17233C]">
+                      <p
+                        class="mt-1 text-lg font-extrabold text-[#17233C] dark:text-(--theme-text)"
+                      >
                         {{ item.quantity }}
                       </p>
                     </div>
                   </div>
 
+                  <!-- Unit Price -->
                   <div class="flex items-start gap-3">
                     <div
-                      class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100 text-orange-600"
+                      class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100 text-orange-600 dark:bg-(--theme-surface-muted) dark:text-orange-300"
                     >
                       <svg lucideTicket [size]="19"></svg>
                     </div>
 
                     <div>
-                      <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      <p
+                        class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-(--theme-text-muted)"
+                      >
                         Unit Price
                       </p>
 
-                      <p class="mt-1 text-sm font-bold text-[#17233C]">
+                      <p class="mt-1 text-sm font-bold text-[#17233C] dark:text-(--theme-text)">
                         {{ item.unitPrice | number: '1.2-2' }}
                         {{ booking.currency }}
                       </p>
@@ -185,15 +228,18 @@
                 </div>
               </div>
 
+              <!-- Item Total + QR Code -->
               <div
-                class="flex shrink-0 flex-col border-t border-orange-200/70 pt-5 lg:w-56 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0"
+                class="flex shrink-0 flex-col border-t border-orange-200/70 pt-5 lg:w-56 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0 dark:border-(--theme-border)"
               >
                 <div>
-                  <p class="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  <p
+                    class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-(--theme-text-muted)"
+                  >
                     Item Total
                   </p>
 
-                  <p class="mt-2 text-2xl font-extrabold text-orange-600">
+                  <p class="mt-2 text-2xl font-extrabold text-orange-600 dark:text-orange-300">
                     {{ item.itemTotal | number: '1.2-2' }}
                     {{ booking.currency }}
                   </p>
@@ -202,11 +248,14 @@
                 @if (
                   booking.status.toLowerCase() === 'confirmed' && qrCodes()[item.bookingItemId]
                 ) {
-                  <div class="mt-5 border-t border-orange-200/70 pt-5">
-                    <p class="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  <div class="mt-5 border-t border-orange-200/70 pt-5 dark:border-(--theme-border)">
+                    <p
+                      class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-(--theme-text-muted)"
+                    >
                       Your QR Code
                     </p>
 
+                    <!-- QR background intentionally stays white for scanning -->
                     <div class="mt-3 flex justify-center rounded-2xl bg-white p-3">
                       <img
                         [src]="qrCodes()[item.bookingItemId]"
@@ -215,7 +264,9 @@
                       />
                     </div>
 
-                    <p class="mt-2 text-center text-[11px] font-semibold text-slate-500">
+                    <p
+                      class="mt-2 text-center text-[11px] font-semibold text-slate-500 dark:text-(--theme-text-muted)"
+                    >
                       {{ booking.bookingReference }}
                     </p>
                   </div>

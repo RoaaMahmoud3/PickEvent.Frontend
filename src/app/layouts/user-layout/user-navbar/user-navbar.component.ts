@@ -1,5 +1,7 @@
 import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
+
 import { filter, Subscription } from 'rxjs';
 
 import {
@@ -14,12 +16,19 @@ import {
   LucideLogOut,
   LucideMenu,
   LucideX,
+  LucideMoonStar,
+  LucideSunMedium,
 } from '@lucide/angular';
 
 import { AuthService } from '../../../features/auth/services/auth.service';
+
 import { BasketService } from '../../../features/user/basket/services/basket.service';
+
 import { FavoritesService } from '../../../features/user/favorites/services/favorites.service';
+
 import { NotificationsService } from '../../../features/user/notifications/services/notifications.service';
+
+import { ThemeService } from '../../../core/services/theme.service';
 
 @Component({
   selector: 'app-user-navbar',
@@ -37,6 +46,8 @@ import { NotificationsService } from '../../../features/user/notifications/servi
     LucideLogOut,
     LucideMenu,
     LucideX,
+    LucideMoonStar,
+    LucideSunMedium,
   ],
   templateUrl: './user-navbar.component.html',
   styleUrl: './user-navbar.component.css',
@@ -48,9 +59,12 @@ export class UserNavbarComponent implements OnInit, OnDestroy {
   private readonly favoritesService = inject(FavoritesService);
   private readonly notificationsService = inject(NotificationsService);
 
+  readonly themeService = inject(ThemeService);
+
   basketItemCount = this.basketService.itemCount;
   favoriteCount = this.favoritesService.favoriteCount;
   notificationCount = this.notificationsService.unreadCount;
+
   activeIndex = signal<number>(0);
 
   isMenuOpen = false;
@@ -68,15 +82,19 @@ export class UserNavbarComponent implements OnInit, OnDestroy {
     this.syncActiveItem();
 
     this.routerSubscription = this.router.events
-  .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
-  .subscribe(() => {
-    this.syncActiveItem();
-    this.notificationsService.loadUnreadCount();
-  });
+      .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
+      .subscribe(() => {
+        this.syncActiveItem();
+        this.notificationsService.loadUnreadCount();
+      });
   }
 
   ngOnDestroy(): void {
     this.routerSubscription?.unsubscribe();
+  }
+
+  toggleTheme(): void {
+    this.themeService.toggleTheme();
   }
 
   logout(): void {
@@ -119,6 +137,7 @@ export class UserNavbarComponent implements OnInit, OnDestroy {
       this.activeIndex.set(0);
       return;
     }
+
     if (url === '/events' || url.startsWith('/events/')) {
       this.activeIndex.set(1);
       return;
@@ -128,6 +147,7 @@ export class UserNavbarComponent implements OnInit, OnDestroy {
       this.activeIndex.set(2);
       return;
     }
+
     if (url === '/for-you' || url.startsWith('/for-you/')) {
       this.activeIndex.set(3);
       return;
@@ -147,6 +167,7 @@ export class UserNavbarComponent implements OnInit, OnDestroy {
       this.activeIndex.set(6);
       return;
     }
+
     if (url === '/notifications' || url.startsWith('/notifications/')) {
       this.activeIndex.set(7);
       return;

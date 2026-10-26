@@ -1,22 +1,21 @@
-<section
-  class="flex min-h-[60vh] items-center justify-center px-6"
->
+<section class="flex min-h-[60vh] items-center justify-center px-6">
   <div
-    class="rounded-3xl bg-white px-10 py-12 text-center shadow-lg"
+    class="w-full max-w-md rounded-3xl bg-white px-10 py-12 text-center shadow-lg dark:border dark:border-(--theme-border) dark:bg-(--theme-surface) dark:shadow-xl"
   >
+    <!-- Loading Spinner -->
     <div
-      class="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-orange-100 border-t-orange-500"
+      class="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-orange-100 border-t-orange-500 dark:border-(--theme-surface-muted) dark:border-t-orange-400"
+      role="status"
+      aria-label="Checking payment status"
     ></div>
 
-    <h1
-      class="mt-5 text-xl font-bold text-slate-900"
-    >
+    <!-- Heading -->
+    <h1 class="mt-5 text-xl font-bold text-slate-900 dark:text-(--theme-text)">
       Checking your payment...
     </h1>
 
-    <p
-      class="mt-2 text-sm text-slate-500"
-    >
+    <!-- Description -->
+    <p class="mt-2 text-sm text-slate-500 dark:text-(--theme-text-muted)">
       Please wait while we confirm your booking.
     </p>
   </div>

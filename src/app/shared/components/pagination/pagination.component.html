@@ -1,7 +1,7 @@
 @if (totalPages() > 1) {
   <div class="flex justify-center py-10">
     <nav
-      class="inline-flex items-center gap-1 rounded-full border border-orange-200 bg-white/40 px-2 py-2 shadow-md backdrop-blur-sm"
+      class="inline-flex items-center gap-1 rounded-full border border-orange-200 bg-white/40 px-2 py-2 shadow-md backdrop-blur-sm dark:border-(--theme-border) dark:bg-(--theme-surface-raised)/90"
       aria-label="Pagination"
     >
       <!-- Previous -->
@@ -9,7 +9,7 @@
         type="button"
         (click)="goToPage(currentPage() - 1)"
         [disabled]="currentPage() === 1"
-        class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-red-400 transition hover:bg-orange-50 hover:text-(--orange-4) disabled:cursor-not-allowed disabled:opacity-40"
+        class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-transparent text-red-400 transition-all duration-200 hover:bg-(--orange-3) hover:text-white hover:shadow-md hover:shadow-orange-400/30 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-red-400 disabled:hover:shadow-none dark:text-orange-300 dark:hover:bg-(--orange-3) dark:hover:text-white dark:hover:shadow-lg dark:hover:shadow-orange-500/30 dark:disabled:hover:bg-transparent dark:disabled:hover:text-orange-300 dark:disabled:hover:shadow-none"
         aria-label="Previous page"
       >
         &#10094;
@@ -18,19 +18,26 @@
       <!-- Page numbers -->
       @for (page of pages(); track $index) {
         @if (page === '...') {
-          <span class="px-2 text-sm font-semibold text-slate-500">...</span>
+          <span class="px-2 text-sm font-semibold text-slate-500 dark:text-(--theme-text-muted)">
+            ...
+          </span>
         } @else {
           <button
             type="button"
             (click)="goToPage(page)"
-            class="relative min-w-8 cursor-pointer px-2 py-2 text-sm font-semibold transition"
+            class="relative min-w-8 cursor-pointer rounded-full px-2 py-2 text-sm font-semibold transition-colors duration-200 hover:bg-orange-50 dark:hover:bg-(--theme-surface-muted)"
             [class.text-slate-700]="page !== currentPage()"
             [class.text-(--orange-4)]="page === currentPage()"
+            [class.dark:text-(--theme-text)]="page !== currentPage()"
+            [class.dark:text-(--orange-2)]="page === currentPage()"
+            [attr.aria-current]="page === currentPage() ? 'page' : null"
           >
             {{ page }}
 
             @if (page === currentPage()) {
-              <span class="absolute bottom-0 left-1/2 h-0.5 w-5 -translate-x-1/2 rounded-full bg-(--orange-4)"></span>
+              <span
+                class="absolute bottom-0 left-1/2 h-0.5 w-5 -translate-x-1/2 rounded-full bg-(--orange-4)"
+              ></span>
             }
           </button>
         }
@@ -41,7 +48,7 @@
         type="button"
         (click)="goToPage(currentPage() + 1)"
         [disabled]="currentPage() === totalPages()"
-        class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-red-400 transition hover:bg-orange-50 hover:text-(--orange-4) disabled:cursor-not-allowed disabled:opacity-40"
+        class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-transparent text-red-400 transition-all duration-200 hover:bg-(--orange-3) hover:text-white hover:shadow-md hover:shadow-orange-400/30 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-red-400 disabled:hover:shadow-none dark:text-orange-300 dark:hover:bg-(--orange-3) dark:hover:text-white dark:hover:shadow-lg dark:hover:shadow-orange-500/30 dark:disabled:hover:bg-transparent dark:disabled:hover:text-orange-300 dark:disabled:hover:shadow-none"
         aria-label="Next page"
       >
         &#10095;

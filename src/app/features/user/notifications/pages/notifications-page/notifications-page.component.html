@@ -1,16 +1,19 @@
 <section class="min-h-screen">
   <div class="mx-auto w-full max-w-4xl px-6 py-14">
+    <!-- Header -->
     <div class="mb-8 flex items-end justify-between gap-6">
       <div>
-        <p class="text-sm font-bold uppercase tracking-[0.2em] text-(--orange-4)">
+        <p
+          class="text-sm font-bold uppercase tracking-[0.2em] text-(--orange-4) dark:text-orange-300"
+        >
           Stay Updated
         </p>
 
-        <h1 class="mt-2 text-4xl font-extrabold text-slate-900">
+        <h1 class="mt-2 text-4xl font-extrabold text-slate-900 dark:text-(--theme-text)">
           Notifications
         </h1>
 
-        <p class="mt-2 text-sm text-slate-500">
+        <p class="mt-2 text-sm text-slate-500 dark:text-(--theme-text-muted)">
           Booking updates, reminders and important event changes.
         </p>
       </div>
@@ -26,29 +29,34 @@
       }
     </div>
 
+    <!-- Empty State -->
     @if (notifications().length === 0) {
-      <div class="rounded-3xl bg-white px-6 py-16 text-center shadow-sm">
-        <p class="text-xl font-bold text-slate-800">
+      <div
+        class="rounded-3xl bg-white px-6 py-16 text-center shadow-sm dark:border dark:border-(--theme-border) dark:bg-(--theme-surface)"
+      >
+        <p class="text-xl font-bold text-slate-800 dark:text-(--theme-text)">
           No notifications yet
         </p>
 
-        <p class="mt-2 text-sm text-slate-500">
+        <p class="mt-2 text-sm text-slate-500 dark:text-(--theme-text-muted)">
           Your booking updates and event reminders will appear here.
         </p>
       </div>
     }
 
+    <!-- Notifications -->
     @if (notifications().length > 0) {
       <div class="space-y-4">
         @for (notification of notifications(); track notification.id) {
           <app-notification-item
-  [notification]="notification"
-  (markRead)="markAsRead($event)"
-  (notificationClick)="openNotification($event)"
-/>
+            [notification]="notification"
+            (markRead)="markAsRead($event)"
+            (notificationClick)="openNotification($event)"
+          />
         }
       </div>
 
+      <!-- Pagination -->
       @if (totalPages() > 1) {
         <div class="mt-10">
           <app-pagination
