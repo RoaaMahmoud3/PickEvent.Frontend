@@ -21,13 +21,9 @@ import {
 } from '@lucide/angular';
 
 import { AuthService } from '../../../features/auth/services/auth.service';
-
 import { BasketService } from '../../../features/user/basket/services/basket.service';
-
 import { FavoritesService } from '../../../features/user/favorites/services/favorites.service';
-
 import { NotificationsService } from '../../../features/user/notifications/services/notifications.service';
-
 import { ThemeService } from '../../../core/services/theme.service';
 
 @Component({
@@ -61,11 +57,12 @@ export class UserNavbarComponent implements OnInit, OnDestroy {
 
   readonly themeService = inject(ThemeService);
 
-  basketItemCount = this.basketService.itemCount;
-  favoriteCount = this.favoritesService.favoriteCount;
-  notificationCount = this.notificationsService.unreadCount;
+  readonly basketItemCount = this.basketService.itemCount;
+  readonly favoriteCount = this.favoritesService.favoriteCount;
+  readonly notificationCount = this.notificationsService.unreadCount;
 
-  activeIndex = signal<number>(0);
+  readonly activeIndex = signal<number>(-1);
+  readonly calendarActive = signal(false);
 
   isMenuOpen = false;
 
@@ -101,20 +98,25 @@ export class UserNavbarComponent implements OnInit, OnDestroy {
     this.authService.logout().subscribe({
       next: () => {
         this.authService.clearTokens();
-        this.router.navigate(['/login']);
+        void this.router.navigate(['/login']);
       },
-
       error: (error) => {
         console.error('Logout failed:', error);
-
         this.authService.clearTokens();
-        this.router.navigate(['/login']);
+        void this.router.navigate(['/login']);
       },
     });
   }
 
   setActive(index: number): void {
     this.activeIndex.set(index);
+    this.calendarActive.set(false);
+    this.isMenuOpen = false;
+  }
+
+  openCalendar(): void {
+    this.activeIndex.set(-1);
+    this.calendarActive.set(true);
     this.isMenuOpen = false;
   }
 
@@ -123,54 +125,42 @@ export class UserNavbarComponent implements OnInit, OnDestroy {
   }
 
   get activeCenter(): string {
-    return `${6.25 + this.activeIndex() * 12.5}%`;
+    return `${6.25 + Math.max(0, this.activeIndex()) * 12.5}%`;
   }
 
   get notchTranslate(): number {
-    return this.activeIndex() * 100;
+    return Math.max(0, this.activeIndex()) * 100;
   }
 
   private syncActiveItem(): void {
-    const url = this.router.url.split('?')[0];
+    const url = this.router.url.split(/[?#]/)[0];
 
-    if (url === '/explore' || url.startsWith('/explore/')) {
-      this.activeIndex.set(0);
+    if (url === '/my-calendar' || url.startsWith('/my-calendar/')) {
+      this.calendarActive.set(true);
+      this.activeIndex.set(-1);
       return;
     }
 
-    if (url === '/events' || url.startsWith('/events/')) {
-      this.activeIndex.set(1);
-      return;
+    this.calendarActive.set(false);
+
+    const pages: Array<[string, number]> = [
+      ['/explore', 0],
+      ['/events', 1],
+      ['/categories', 2],
+      ['/for-you', 3],
+      ['/bookings', 4],
+      ['/favorites', 5],
+      ['/basket', 6],
+      ['/notifications', 7],
+    ];
+
+    for (const [path, index] of pages) {
+      if (url === path || url.startsWith(path + '/')) {
+        this.activeIndex.set(index);
+        return;
+      }
     }
 
-    if (url === '/categories' || url.startsWith('/categories/')) {
-      this.activeIndex.set(2);
-      return;
-    }
-
-    if (url === '/for-you' || url.startsWith('/for-you/')) {
-      this.activeIndex.set(3);
-      return;
-    }
-
-    if (url === '/bookings' || url.startsWith('/bookings/')) {
-      this.activeIndex.set(4);
-      return;
-    }
-
-    if (url === '/favorites' || url.startsWith('/favorites/')) {
-      this.activeIndex.set(5);
-      return;
-    }
-
-    if (url === '/basket' || url.startsWith('/basket/')) {
-      this.activeIndex.set(6);
-      return;
-    }
-
-    if (url === '/notifications' || url.startsWith('/notifications/')) {
-      this.activeIndex.set(7);
-      return;
-    }
+    this.activeIndex.set(-1);
   }
 }

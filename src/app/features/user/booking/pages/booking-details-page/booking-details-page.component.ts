@@ -15,8 +15,9 @@ import { BookingDetailsResponse, BookingItemDetailsResponse } from '../../models
 
 import { BookingService } from '../../services/booking.service';
 import { PaymentService } from '../../../payment/services/payment.service';
-
 import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
+import { CalendarDateService } from '../../../calendar/services/calendar-date.service';
+import { CalendarSelectionService } from '../../../calendar/services/calendar-selection.service';
 
 @Component({
   selector: 'app-booking-details-page',
@@ -30,13 +31,17 @@ export class BookingDetailsPageComponent implements OnInit {
   private readonly bookingService = inject(BookingService);
   private readonly paymentService = inject(PaymentService);
   private readonly feedback = inject(UiFeedbackService);
+  private readonly dates = inject(CalendarDateService);
 
-  booking = signal<BookingDetailsResponse | null>(null);
-  qrCodes = signal<Record<number, string>>({});
+  readonly calendar = inject(CalendarSelectionService);
 
-  isRetryingPayment = signal(false);
+  readonly booking = signal<BookingDetailsResponse | null>(null);
+  readonly qrCodes = signal<Record<number, string>>({});
+  readonly isRetryingPayment = signal(false);
 
   ngOnInit(): void {
+    this.calendar.refresh();
+
     const bookingId = Number(this.route.snapshot.paramMap.get('bookingId'));
 
     if (!bookingId) {
@@ -53,18 +58,60 @@ export class BookingDetailsPageComponent implements OnInit {
         this.booking.set(response);
 
         if (response.status.toLowerCase() === 'confirmed') {
-          this.generateQrCodes(response);
+          void this.generateQrCodes(response);
         } else {
           this.qrCodes.set({});
         }
       },
-
       error: (error) => {
-        console.error('Failed to load booking details', error);
-
+        console.error('Failed to load booking', error);
         this.feedback.error('Could not load your booking details.', 'Booking');
       },
     });
+  }
+
+  // Calendar availability depends on booking confirmation,
+  // not whether the event has a session or time slot.
+  canAdd(_item: BookingItemDetailsResponse): boolean {
+    return this.booking()?.status.toLowerCase() === 'confirmed';
+  }
+
+  isAdded(item: BookingItemDetailsResponse): boolean {
+    const booking = this.booking();
+
+    return booking ? this.calendar.isSaved(booking.bookingId, item.bookingItemId) : false;
+  }
+
+  toggleCalendar(item: BookingItemDetailsResponse): void {
+    const booking = this.booking();
+
+    if (!booking || !this.canAdd(item)) {
+      return;
+    }
+
+    const wasAdded = this.isAdded(item);
+
+    const success = wasAdded
+      ? this.calendar.remove(booking.bookingId, item.bookingItemId)
+      : this.calendar.add(booking.bookingId, item.bookingItemId);
+
+    if (!success) {
+      this.feedback.error('Could not update your calendar.', 'Calendar');
+      return;
+    }
+
+    this.feedback.success(
+      wasAdded ? 'Removed from My Calendar.' : 'Added to My Calendar.',
+      'Calendar',
+    );
+  }
+
+  sessionDate(value: string | null): string {
+    return this.dates.formatDate(value);
+  }
+
+  sessionTime(value: string | null): string {
+    return this.dates.formatTime(value);
   }
 
   retryPayment(): void {
@@ -82,16 +129,11 @@ export class BookingDetailsPageComponent implements OnInit {
 
         window.location.href = payment.checkoutUrl;
       },
-
       error: (error) => {
         console.error('Failed to retry payment', error);
-
         this.isRetryingPayment.set(false);
 
-        this.feedback.error(
-          'Could not restart the payment process. Please try again.',
-          'Payment',
-        );
+        this.feedback.error('Could not restart the payment process. Please try again.', 'Payment');
       },
     });
   }
@@ -101,9 +143,7 @@ export class BookingDetailsPageComponent implements OnInit {
       const codes: Record<number, string> = {};
 
       for (const item of booking.items) {
-        const value = this.getQrValue(booking, item);
-
-        codes[item.bookingItemId] = await QRCode.toDataURL(value, {
+        codes[item.bookingItemId] = await QRCode.toDataURL(this.getQrValue(booking, item), {
           width: 180,
           margin: 1,
         });
@@ -112,7 +152,6 @@ export class BookingDetailsPageComponent implements OnInit {
       this.qrCodes.set(codes);
     } catch (error) {
       console.error('Failed to generate QR codes', error);
-
       this.feedback.error('Could not generate the booking QR code.', 'Booking');
     }
   }
@@ -122,15 +161,15 @@ export class BookingDetailsPageComponent implements OnInit {
   }
 
   get canRetryPayment(): boolean {
-  const booking = this.booking();
-  const paymentStatus = booking?.paymentStatus?.toLowerCase();
+    const booking = this.booking();
+    const paymentStatus = booking?.paymentStatus?.toLowerCase();
 
-  return (
-    booking?.status.toLowerCase() === 'pending' &&
-    booking.totalPrice > 0 &&
-    (!paymentStatus || paymentStatus === 'pending' || paymentStatus === 'failed')
-  );
-}
+    return (
+      booking?.status.toLowerCase() === 'pending' &&
+      booking.totalPrice > 0 &&
+      (!paymentStatus || paymentStatus === 'pending' || paymentStatus === 'failed')
+    );
+  }
 
   get bookingStatusClass(): string {
     return getBookingStatusClass(this.booking()?.status);

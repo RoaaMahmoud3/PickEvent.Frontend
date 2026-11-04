@@ -29,7 +29,6 @@ export const USER_ROUTES: Routes = [
             (m) => m.PaymentReturnComponent,
           ),
       },
-
       {
         path: '',
         canActivate: [interestsGuard],
@@ -81,6 +80,17 @@ export const USER_ROUTES: Routes = [
               pageBackground: '#AF1C2F',
             },
             loadChildren: () => import('./booking/booking.routes').then((m) => m.BOOKING_ROUTES),
+          },
+          {
+            path: 'my-calendar',
+            title: 'My Calendar | PickEvent',
+            data: {
+              pageBackground: '#F7F0E7',
+            },
+            loadComponent: () =>
+              import('./calendar/pages/my-calendar-page/my-calendar-page.component').then(
+                (m) => m.MyCalendarPageComponent,
+              ),
           },
           {
             path: 'favorites',
