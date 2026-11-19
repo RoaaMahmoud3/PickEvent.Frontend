@@ -3,14 +3,36 @@
   [class.dark]="themeService.isDark()"
   [style.--page-bg]="themeService.isDark() ? null : pageBackground()"
 >
+  <!-- BACKGROUND -->
   <app-ambient-background />
 
+  <!-- NAVBAR -->
   <app-user-navbar />
 
+  <!-- PAGE CONTENT -->
   <main class="user-content">
     <router-outlet />
   </main>
 
+  <!-- SCROLL TO TOP -->
+  @if (showScrollToTop()) {
+    <button
+      type="button"
+      (click)="scrollToTop()"
+      aria-label="Scroll to top"
+      title="Back to top"
+      class="group fixed bottom-28 right-6 z-30 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-orange-200 bg-white text-orange-500 shadow-lg shadow-orange-500/10 transition-all duration-300 ease-out hover:-translate-y-1 hover:border-orange-400 hover:bg-orange-50 hover:text-orange-600 hover:shadow-xl hover:shadow-orange-500/20 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 motion-reduce:transform-none dark:border-orange-500/30 dark:bg-[#33271F] dark:text-orange-400 dark:hover:border-orange-400 dark:hover:bg-[#493326] dark:hover:text-orange-300 sm:right-8"
+    >
+      <svg
+        lucideArrowUp
+        [size]="20"
+        [strokeWidth]="2.5"
+        class="transition-transform duration-300 ease-out group-hover:-translate-y-0.5 motion-reduce:transform-none"
+      ></svg>
+    </button>
+  }
+
+  <!-- CHATBOT -->
   @if (!isChatbotPage()) {
     <app-chatbot-badge />
   }

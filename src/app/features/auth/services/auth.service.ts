@@ -30,10 +30,20 @@ export interface VerifyPasswordResetCodeResponse {
   token: string;
 }
 
-@Injectable({ providedIn: 'root' })
+@Injectable({
+  providedIn: 'root',
+})
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly cookieService = inject(CookieService);
+
+  // Identifies a login session within this running app.
+  // Changes on login/logout, not on token refresh.
+  private sessionVersion = 0;
+
+  getSessionVersion(): number {
+    return this.sessionVersion;
+  }
 
   saveTokens(
     accessToken: string,
@@ -44,7 +54,9 @@ export class AuthService {
     const expires = rememberMe ? 7 : undefined;
 
     this.cookieService.set('accessToken', accessToken, expires, '/');
+
     this.cookieService.set('refreshToken', refreshToken, expires, '/');
+
     this.cookieService.set('accessTokenExpiresAt', accessTokenExpiresAt, expires, '/');
 
     if (rememberMe) {
@@ -93,9 +105,10 @@ export class AuthService {
 
     try {
       const payload = JSON.parse(atob(token.split('.')[1]));
+
       const userId = Number(payload.sub);
 
-      return Number.isInteger(userId) ? userId : null;
+      return Number.isInteger(userId) && userId > 0 ? userId : null;
     } catch {
       return null;
     }
@@ -103,11 +116,13 @@ export class AuthService {
 
   saveUserFullName(fullName: string, rememberMe: boolean): void {
     const expires = rememberMe ? 7 : undefined;
+
     this.cookieService.set('userFullName', fullName, expires, '/');
   }
 
   getUserFullName(): string | null {
     const fullName = this.cookieService.get('userFullName');
+
     return fullName || null;
   }
 
@@ -126,6 +141,8 @@ export class AuthService {
       .post<RefreshTokenResponse>(`${environment.apiBaseUrl}/auth/refresh`, { refreshToken })
       .pipe(
         tap((response) => {
+          // Token refresh belongs to the same login session.
+          // Do not change sessionVersion.
           this.saveTokens(
             response.accessToken,
             response.refreshToken,
@@ -137,6 +154,9 @@ export class AuthService {
   }
 
   clearTokens(): void {
+    // Invalidate cached page state from this login.
+    this.sessionVersion++;
+
     this.cookieService.delete('accessToken', '/');
     this.cookieService.delete('refreshToken', '/');
     this.cookieService.delete('accessTokenExpiresAt', '/');
@@ -154,7 +174,13 @@ export class AuthService {
   }
 
   login(payload: { email: string; password: string }): Observable<LoginResponse> {
-    return this.http.post<LoginResponse>(`${environment.apiBaseUrl}/auth/login`, payload);
+    return this.http.post<LoginResponse>(`${environment.apiBaseUrl}/auth/login`, payload).pipe(
+      tap(() => {
+        // Every successful login begins a new session.
+        // This includes logging back into the same account.
+        this.sessionVersion++;
+      }),
+    );
   }
 
   forgotPassword(email: string): Observable<void> {

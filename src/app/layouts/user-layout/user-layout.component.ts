@@ -1,4 +1,6 @@
-import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, inject, signal } from '@angular/core';
+
+import { DOCUMENT } from '@angular/common';
 
 import { ActivatedRoute, NavigationEnd, Router, RouterOutlet } from '@angular/router';
 
@@ -7,39 +9,72 @@ import { filter, Subscription } from 'rxjs';
 import { ThemeService } from '../../core/services/theme.service';
 import { UserNavbarComponent } from './user-navbar/user-navbar.component';
 import { AmbientBackgroundComponent } from '../../shared/components/ambient-background/ambient-background.component';
-
 import { ChatbotBadgeComponent } from '../../features/user/chatbot/components/chatbot-badge/chatbot-badge.component';
+
+import { LucideArrowUp } from '@lucide/angular';
 
 @Component({
   selector: 'app-user-layout',
   standalone: true,
-  imports: [RouterOutlet, UserNavbarComponent, ChatbotBadgeComponent, AmbientBackgroundComponent],
+  imports: [
+    RouterOutlet,
+    UserNavbarComponent,
+    ChatbotBadgeComponent,
+    AmbientBackgroundComponent,
+    LucideArrowUp,
+  ],
   templateUrl: './user-layout.component.html',
   styleUrl: './user-layout.component.css',
 })
 export class UserLayoutComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly activatedRoute = inject(ActivatedRoute);
+  private readonly document = inject(DOCUMENT);
 
   readonly themeService = inject(ThemeService);
 
   readonly pageBackground = signal('#ffffff');
   readonly isChatbotPage = signal(false);
 
+  // Show the button only after scrolling down.
+  readonly showScrollToTop = signal(false);
+
   private routerSubscription?: Subscription;
 
   ngOnInit(): void {
     this.updateLayoutState(this.router.url);
+    this.updateScrollToTopVisibility();
 
     this.routerSubscription = this.router.events
       .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
       .subscribe((event) => {
         this.updateLayoutState(event.urlAfterRedirects);
+
+        // Re-check after route navigation.
+        this.updateScrollToTopVisibility();
       });
   }
 
   ngOnDestroy(): void {
     this.routerSubscription?.unsubscribe();
+  }
+
+  @HostListener('window:scroll')
+  onWindowScroll(): void {
+    this.updateScrollToTopVisibility();
+  }
+
+  private updateScrollToTopVisibility(): void {
+    const scrollY = this.document.defaultView?.scrollY ?? 0;
+
+    this.showScrollToTop.set(scrollY > 350);
+  }
+
+  scrollToTop(): void {
+    this.document.defaultView?.scrollTo({
+      top: 0,
+      behavior: 'smooth',
+    });
   }
 
   private updateLayoutState(currentUrl: string): void {
