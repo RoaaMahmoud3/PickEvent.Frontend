@@ -1,9 +1,37 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, OnDestroy, OnInit, inject, signal } from '@angular/core';
+
 import { Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+
+import { AuthService } from '../../../../auth/services/auth.service';
+
 import { PaginationComponent } from '../../../../../shared/components/pagination/pagination.component';
+
 import { NotificationItemComponent } from '../../components/notification-item/notification-item.component';
+
 import { NotificationResponse } from '../../models/notification.model';
+
 import { NotificationsService } from '../../services/notifications.service';
+
+interface NotificationsPageState {
+  userId: number;
+  sessionVersion: number;
+
+  notifications: NotificationResponse[];
+
+  currentPage: number;
+  requestedPage: number;
+  totalPages: number;
+
+  resultsCurrent: boolean;
+  savedAt: number;
+}
+
+// Temporary in-memory cache.
+// No authentication tokens are stored.
+let cachedNotificationsPage: NotificationsPageState | null = null;
+
+const NOTIFICATIONS_CACHE_DURATION = 15 * 60 * 1000;
 
 @Component({
   selector: 'app-notifications-page',
@@ -12,89 +40,326 @@ import { NotificationsService } from '../../services/notifications.service';
   templateUrl: './notifications-page.component.html',
   styleUrl: './notifications-page.component.css',
 })
-export class NotificationsPageComponent implements OnInit {
+export class NotificationsPageComponent implements OnInit, OnDestroy {
   private readonly notificationsService = inject(NotificationsService);
-  private readonly router = inject(Router);
-  notifications = signal<NotificationResponse[]>([]);
-  currentPage = signal(1);
-  totalPages = signal(1);
-  pageSize = 20;
 
-  notificationCount = this.notificationsService.unreadCount;
+  private readonly authService = inject(AuthService);
+
+  private readonly router = inject(Router);
+
+  private readonly destroyRef = inject(DestroyRef);
+
+  private readonly pageUserId = this.authService.getUserId();
+
+  private readonly pageSessionVersion = this.authService.getSessionVersion();
+
+  private requestId = 0;
+
+  private requestedPage = 1;
+  private resultsCurrent = false;
+
+  private readonly updatingNotificationIds = new Set<number>();
+
+  private isMarkingAllAsRead = false;
+
+  readonly notifications = signal<NotificationResponse[]>([]);
+
+  readonly currentPage = signal(1);
+  readonly totalPages = signal(1);
+
+  readonly pageSize = 20;
+
+  readonly notificationCount = this.notificationsService.unreadCount;
+
+  // ==========================================
+  // LIFECYCLE
+  // ==========================================
 
   ngOnInit(): void {
-    this.loadNotifications();
+    // Always refresh the global unread counter.
+    this.notificationsService.loadUnreadCount();
+
+    if (this.restorePreviousState()) {
+      // Show the saved page immediately,
+      // then fetch the latest read/unread states.
+      this.loadNotifications(this.requestedPage);
+      return;
+    }
+
+    this.loadNotifications(1);
   }
 
-  loadNotifications(): void {
+  ngOnDestroy(): void {
+    this.saveCurrentState();
+
+    // Invalidate responses from this page instance.
+    this.requestId++;
+  }
+
+  // ==========================================
+  // SESSION
+  // ==========================================
+
+  private isSameSession(): boolean {
+    return (
+      this.pageUserId !== null &&
+      this.authService.getUserId() === this.pageUserId &&
+      this.authService.getSessionVersion() === this.pageSessionVersion
+    );
+  }
+
+  // ==========================================
+  // CACHE
+  // ==========================================
+
+  private restorePreviousState(): boolean {
+    const cached = cachedNotificationsPage;
+
+    if (!cached) {
+      return false;
+    }
+
+    const expired = Date.now() - cached.savedAt > NOTIFICATIONS_CACHE_DURATION;
+
+    const validSession =
+      this.isSameSession() &&
+      cached.userId === this.pageUserId &&
+      cached.sessionVersion === this.pageSessionVersion;
+
+    if (!validSession || expired) {
+      cachedNotificationsPage = null;
+      return false;
+    }
+
+    this.currentPage.set(cached.currentPage);
+    this.totalPages.set(cached.totalPages);
+
+    this.requestedPage = cached.requestedPage;
+    this.resultsCurrent = cached.resultsCurrent;
+
+    // Only restore a completed page.
+    // Never associate old notifications with
+    // a different pending page request.
+    if (cached.resultsCurrent) {
+      this.notifications.set([...cached.notifications]);
+    } else {
+      this.notifications.set([]);
+    }
+
+    return true;
+  }
+
+  private saveCurrentState(): void {
+    if (!this.isSameSession() || this.pageUserId === null) {
+      return;
+    }
+
+    cachedNotificationsPage = {
+      userId: this.pageUserId,
+      sessionVersion: this.pageSessionVersion,
+
+      notifications: this.resultsCurrent ? [...this.notifications()] : [],
+
+      currentPage: this.currentPage(),
+      requestedPage: this.requestedPage,
+      totalPages: this.totalPages(),
+
+      resultsCurrent: this.resultsCurrent,
+
+      savedAt: Date.now(),
+    };
+  }
+
+  // ==========================================
+  // LOAD NOTIFICATIONS
+  // ==========================================
+
+  loadNotifications(pageNumber: number = this.currentPage()): void {
+    if (!this.isSameSession() || !Number.isInteger(pageNumber) || pageNumber < 1) {
+      return;
+    }
+
+    const sameDisplayedPage = this.resultsCurrent && this.currentPage() === pageNumber;
+
+    this.requestedPage = pageNumber;
+
+    // Keep the visible data during a refresh
+    // of the same page.
+    if (!sameDisplayedPage) {
+      this.resultsCurrent = false;
+      this.notifications.set([]);
+    }
+
+    const activeRequest = ++this.requestId;
+
     this.notificationsService
-      .getNotifications(this.currentPage(), this.pageSize)
+      .getNotifications(pageNumber, this.pageSize)
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response) => {
+          if (activeRequest !== this.requestId || !this.isSameSession()) {
+            return;
+          }
+
           this.notifications.set(response.data);
+
+          this.currentPage.set(response.currentPage);
+
           this.totalPages.set(response.totalPages);
+
+          this.requestedPage = response.currentPage;
+
+          this.resultsCurrent = true;
+
+          this.saveCurrentState();
         },
+
         error: (error) => {
-          console.error('Failed to load notifications', error);
+          if (activeRequest !== this.requestId || !this.isSameSession()) {
+            return;
+          }
+
+          console.error('Failed to load notifications:', error);
+
+          // A failed background refresh should
+          // not erase a successfully restored page.
+          if (!sameDisplayedPage) {
+            this.resultsCurrent = false;
+          }
+
+          this.saveCurrentState();
         },
       });
   }
 
+  // ==========================================
+  // MARK ONE AS READ
+  // ==========================================
+
   markAsRead(id: number): void {
+    if (!this.isSameSession() || this.isMarkingAllAsRead || this.updatingNotificationIds.has(id)) {
+      return;
+    }
+
+    const notification = this.notifications().find((item) => item.id === id);
+
+    if (!notification || notification.isRead) {
+      return;
+    }
+
+    this.updatingNotificationIds.add(id);
+
+    // Intentionally keep this request alive
+    // if navigation occurs immediately after
+    // opening the notification.
     this.notificationsService.markAsRead(id).subscribe({
       next: () => {
-        this.notifications.update((items) =>
-          items.map((item) =>
-            item.id === id ? { ...item, isRead: true } : item,
-          ),
-        );
+        this.updatingNotificationIds.delete(id);
 
-        this.notificationCount.update((count) =>
-          Math.max(0, count - 1),
-        );
+        if (!this.isSameSession()) {
+          return;
+        }
+
+        if (!this.destroyRef.destroyed) {
+          this.notifications.update((items) =>
+            items.map((item) => (item.id === id ? { ...item, isRead: true } : item)),
+          );
+
+          this.saveCurrentState();
+        }
+
+        // Synchronise the global badge with
+        // the backend instead of guessing
+        // the unread count.
+        this.notificationsService.loadUnreadCount();
       },
+
       error: (error) => {
-        console.error('Failed to mark notification as read', error);
+        this.updatingNotificationIds.delete(id);
+
+        console.error('Failed to mark notification as read:', error);
       },
     });
   }
 
+  // ==========================================
+  // MARK ALL AS READ
+  // ==========================================
+
   markAllAsRead(): void {
-    if (this.notificationCount() === 0) return;
+    if (!this.isSameSession() || this.notificationCount() === 0 || this.isMarkingAllAsRead) {
+      return;
+    }
+
+    this.isMarkingAllAsRead = true;
 
     this.notificationsService.markAllAsRead().subscribe({
       next: () => {
-        this.notifications.update((items) =>
-          items.map((item) => ({ ...item, isRead: true })),
-        );
+        this.isMarkingAllAsRead = false;
 
-        this.notificationCount.set(0);
+        if (!this.isSameSession()) {
+          return;
+        }
+
+        if (!this.destroyRef.destroyed) {
+          this.notifications.update((items) =>
+            items.map((item) => ({
+              ...item,
+              isRead: true,
+            })),
+          );
+
+          this.saveCurrentState();
+        }
+
+        this.notificationsService.loadUnreadCount();
       },
+
       error: (error) => {
-        console.error('Failed to mark all notifications as read', error);
+        this.isMarkingAllAsRead = false;
+
+        console.error('Failed to mark all notifications as read:', error);
       },
     });
   }
 
+  // ==========================================
+  // OPEN NOTIFICATION
+  // ==========================================
+
   openNotification(notification: NotificationResponse): void {
-  if (!notification.isRead) {
-    this.markAsRead(notification.id);
+    if (!this.isSameSession()) {
+      return;
+    }
+
+    if (!notification.isRead) {
+      this.markAsRead(notification.id);
+    }
+
+    if (notification.relatedEntityType === 'Booking' && notification.relatedEntityId) {
+      void this.router.navigate(['/bookings', notification.relatedEntityId]);
+
+      return;
+    }
+
+    if (notification.type === 'SessionChanged') {
+      void this.router.navigate(['/bookings']);
+    }
   }
 
-  if (
-    notification.relatedEntityType === 'Booking' &&
-    notification.relatedEntityId
-  ) {
-    this.router.navigate(['/bookings', notification.relatedEntityId]);
-    return;
-  }
+  // ==========================================
+  // PAGINATION
+  // ==========================================
 
-  if (notification.type === 'SessionChanged') {
-    this.router.navigate(['/bookings']);
-  }
-}
   onPageChange(page: number): void {
-    this.currentPage.set(page);
-    this.loadNotifications();
+    if (!Number.isInteger(page) || page < 1 || page > this.totalPages()) {
+      return;
+    }
+
+    if (this.resultsCurrent && page === this.currentPage()) {
+      return;
+    }
+
+    this.loadNotifications(page);
   }
 }

@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
@@ -23,6 +24,7 @@ import { BookingService } from '../../../booking/services/booking.service';
 import { CalendarDateService } from '../../services/calendar-date.service';
 import { CalendarSelectionService } from '../../services/calendar-selection.service';
 import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
+import { AuthService } from '../../../../auth/services/auth.service';
 
 interface CalendarEntry {
   bookingId: number;
@@ -50,6 +52,29 @@ interface CalendarDay {
   eventCount: number;
 }
 
+interface CalendarPageState {
+  userId: number;
+  sessionVersion: number;
+
+  monthKey: string;
+  selectedKey: string;
+
+  managerPage: number;
+  loadedBookingPage: number;
+
+  savedAt: number;
+}
+
+interface CalendarRestoreOptions {
+  managerPage: number;
+  loadedBookingPage: number;
+}
+
+// Save navigation state, not booking/payment data.
+let cachedCalendarState: CalendarPageState | null = null;
+
+const CALENDAR_CACHE_DURATION = 15 * 60 * 1000;
+
 @Component({
   selector: 'app-my-calendar-page',
   standalone: true,
@@ -71,8 +96,13 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
   private readonly bookingService = inject(BookingService);
   private readonly dates = inject(CalendarDateService);
   private readonly feedback = inject(UiFeedbackService);
+  private readonly authService = inject(AuthService);
 
   readonly calendar = inject(CalendarSelectionService);
+
+  private readonly pageUserId = this.authService.getUserId();
+
+  private readonly pageSessionVersion = this.authService.getSessionVersion();
 
   readonly weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -103,6 +133,8 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
   private loadVersion = 0;
   private clock?: ReturnType<typeof setInterval>;
 
+  private destroyed = false;
+
   readonly todayKey = computed(() => this.dates.getDateKey(this.nowTimestamp()));
 
   // Only confirmed events saved by the user
@@ -118,8 +150,7 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
     );
   });
 
-  // A valid booking date is enough.
-  // A time slot is NOT required.
+  // Date-only bookings are valid calendar events.
   readonly scheduledEvents = computed(() =>
     this.savedEntries().filter((entry) => entry.dateKey !== null),
   );
@@ -172,10 +203,15 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
       return {
         key,
         number: date.getUTCDate(),
+
         inMonth: date.getUTCFullYear() === year && date.getUTCMonth() === monthIndex,
+
         isToday: key === this.todayKey(),
+
         hasUpcoming: matching.some((entry) => !this.isPast(entry)),
+
         hasPast: matching.some((entry) => this.isPast(entry)),
+
         eventCount: matching.length,
       };
     });
@@ -189,7 +225,6 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
 
   readonly selectedDateTitle = computed(() => this.formatDateKey(this.selectedKey(), true));
 
-  // All loaded confirmed event items
   readonly sortedEntries = computed(() =>
     [...this.entries()].sort((a, b) => {
       const aDate = a.dateKey ?? '9999-12-31';
@@ -229,8 +264,18 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
     () => this.managerPage() < this.managerTotalPages() || this.hasMoreBookings(),
   );
 
+  // =========================================
+  // LIFECYCLE
+  // =========================================
+
   ngOnInit(): void {
-    void this.loadCalendar();
+    this.destroyed = false;
+
+    this.nowTimestamp.set(Date.now());
+
+    const restored = this.restorePreviousState();
+
+    void this.loadCalendar(restored ?? undefined);
 
     this.clock = setInterval(() => {
       this.nowTimestamp.set(Date.now());
@@ -238,14 +283,93 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    // Save the user's navigation state before
+    // invalidating pending loading operations.
+    this.saveCurrentState();
+
+    this.destroyed = true;
     this.loadVersion++;
 
     if (this.clock) {
       clearInterval(this.clock);
+      this.clock = undefined;
     }
   }
 
-  async loadCalendar(): Promise<void> {
+  // =========================================
+  // SESSION AND NAVIGATION CACHE
+  // =========================================
+
+  private isSameSession(): boolean {
+    return (
+      this.pageUserId !== null &&
+      this.authService.getUserId() === this.pageUserId &&
+      this.authService.getSessionVersion() === this.pageSessionVersion
+    );
+  }
+
+  private saveCurrentState(): void {
+    if (!this.isSameSession() || this.pageUserId === null) {
+      return;
+    }
+
+    const month = this.currentMonth();
+
+    const monthKey = this.buildKey(month.getUTCFullYear(), month.getUTCMonth() + 1, 1);
+
+    cachedCalendarState = {
+      userId: this.pageUserId,
+
+      sessionVersion: this.pageSessionVersion,
+
+      monthKey,
+
+      selectedKey: this.selectedKey(),
+
+      managerPage: this.managerPage(),
+
+      loadedBookingPage: this.currentPage(),
+
+      savedAt: Date.now(),
+    };
+  }
+
+  private restorePreviousState(): CalendarRestoreOptions | null {
+    const cached = cachedCalendarState;
+
+    if (!cached) {
+      return null;
+    }
+
+    const expired = Date.now() - cached.savedAt > CALENDAR_CACHE_DURATION;
+
+    const valid =
+      this.isSameSession() &&
+      cached.userId === this.pageUserId &&
+      cached.sessionVersion === this.pageSessionVersion &&
+      !expired;
+
+    if (!valid) {
+      cachedCalendarState = null;
+      return null;
+    }
+
+    this.currentMonth.set(this.monthFromKey(cached.monthKey));
+
+    this.selectedKey.set(cached.selectedKey);
+
+    return {
+      managerPage: Math.max(1, cached.managerPage),
+
+      loadedBookingPage: Math.max(1, cached.loadedBookingPage),
+    };
+  }
+
+  // =========================================
+  // CALENDAR LOADING
+  // =========================================
+
+  async loadCalendar(restore?: CalendarRestoreOptions): Promise<void> {
     const version = ++this.loadVersion;
 
     this.calendar.refresh();
@@ -253,6 +377,10 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
     this.entries.set([]);
     this.currentPage.set(0);
     this.hasMoreBookings.set(true);
+
+    // Keep the restored month and selected day.
+    // Restore the manager page after enough
+    // bookings have been fetched.
     this.managerPage.set(1);
 
     this.loading.set(true);
@@ -262,11 +390,11 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
     try {
       const savedIds = [...new Set(this.calendar.selectedItems().map((item) => item.bookingId))];
 
-      // Retrieve saved bookings regardless of
-      // which backend page they belong to.
+      // Retrieve saved bookings even if they
+      // are not on the first backend page.
       const savedDetails = await this.fetchBookings(savedIds);
 
-      if (version !== this.loadVersion) {
+      if (!this.isActiveLoad(version)) {
         return;
       }
 
@@ -277,8 +405,16 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
       }
 
       await this.fetchNextPage(version);
+
+      if (!this.isActiveLoad(version)) {
+        return;
+      }
+
+      if (restore) {
+        await this.restoreManagerPagination(restore, version);
+      }
     } catch (error) {
-      if (version !== this.loadVersion) {
+      if (!this.isActiveLoad(version)) {
         return;
       }
 
@@ -286,14 +422,59 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
 
       this.errorMessage.set('Could not load your calendar. Please try refreshing.');
     } finally {
-      if (version === this.loadVersion) {
+      if (this.isActiveLoad(version)) {
         this.loading.set(false);
       }
     }
   }
 
+  private isActiveLoad(version: number): boolean {
+    return !this.destroyed && version === this.loadVersion && this.isSameSession();
+  }
+
+  private async restoreManagerPagination(
+    restore: CalendarRestoreOptions,
+    version: number,
+  ): Promise<void> {
+    // Reload previously visited backend pages
+    // so the manager can restore its old page.
+    // Also retrieve more if the saved manager
+    // page needs additional records.
+    const targetBackendPage = Math.max(1, restore.loadedBookingPage);
+
+    const targetManagerPage = Math.max(1, restore.managerPage);
+
+    while (
+      this.isActiveLoad(version) &&
+      this.hasMoreBookings() &&
+      (this.currentPage() < targetBackendPage || this.managerTotalPages() < targetManagerPage)
+    ) {
+      const previousPage = this.currentPage();
+
+      await this.fetchNextPage(version);
+
+      if (!this.isActiveLoad(version)) {
+        return;
+      }
+
+      // Stop on API failures to avoid
+      // repeatedly requesting the same page.
+      if (this.currentPage() === previousPage) {
+        break;
+      }
+    }
+
+    if (!this.isActiveLoad(version)) {
+      return;
+    }
+
+    // If bookings were removed or changed,
+    // keep the manager within its valid range.
+    this.managerPage.set(Math.min(targetManagerPage, this.managerTotalPages()));
+  }
+
   private async fetchNextPage(version: number): Promise<void> {
-    if (!this.hasMoreBookings() || this.loadingMore()) {
+    if (!this.isActiveLoad(version) || !this.hasMoreBookings() || this.loadingMore()) {
       return;
     }
 
@@ -306,7 +487,7 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
         this.bookingService.getBookings(pageNumber, this.bookingPageSize),
       );
 
-      if (version !== this.loadVersion) {
+      if (!this.isActiveLoad(version)) {
         return;
       }
 
@@ -316,7 +497,7 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
 
       const details = await this.fetchBookings(confirmedIds);
 
-      if (version !== this.loadVersion) {
+      if (!this.isActiveLoad(version)) {
         return;
       }
 
@@ -330,7 +511,7 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
         this.warningMessage.set('Some bookings could not be loaded. Try refreshing.');
       }
     } catch (error) {
-      if (version !== this.loadVersion) {
+      if (!this.isActiveLoad(version)) {
         return;
       }
 
@@ -351,7 +532,6 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
     const bookings: BookingDetailsResponse[] = [];
     let failed = 0;
 
-    // Load booking details in small batches.
     for (let index = 0; index < ids.length; index += 5) {
       const batch = ids.slice(index, index + 5);
 
@@ -412,16 +592,12 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
       title: item.eventTitle,
       bookingReference: booking.bookingReference,
 
-      // Save the booked DAY even if the event
-      // does not require an hourly time slot.
       dateKey: start?.dateKey ?? null,
 
       startTimestamp: start?.timestamp ?? null,
 
       endTimestamp: end?.timestamp ?? null,
 
-      // Only display time if a time slot
-      // is actually required.
       timeLabel: item.requiresTimeSlot ? (start?.timeLabel ?? null) : null,
 
       endTimeLabel: item.requiresTimeSlot ? (end?.timeLabel ?? null) : null,
@@ -436,6 +612,10 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
     };
   }
 
+  // =========================================
+  // EVENT STATUS
+  // =========================================
+
   isPast(entry: CalendarEntry): boolean {
     if (!entry.dateKey) {
       return false;
@@ -444,7 +624,7 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
     const now = this.nowTimestamp();
 
     // Date-only events remain upcoming
-    // throughout their booked day.
+    // throughout the booked day.
     if (!entry.requiresTimeSlot) {
       return this.dates.getDateKey(now) > entry.dateKey;
     }
@@ -461,7 +641,10 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
       );
   }
 
-  // Play existing success sound and toast.
+  // =========================================
+  // ADD / REMOVE CALENDAR EVENT
+  // =========================================
+
   addEntry(entry: CalendarEntry): void {
     const success = this.calendar.add(entry.bookingId, entry.bookingItemId);
 
@@ -475,7 +658,6 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
     this.feedback.success('Event added to My Calendar.', 'Calendar');
   }
 
-  // Play existing removal sound and toast.
   removeEntry(entry: CalendarEntry): void {
     const success = this.calendar.remove(entry.bookingId, entry.bookingItemId);
 
@@ -488,6 +670,10 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
 
     this.feedback.remove('Event removed from My Calendar.', 'Calendar');
   }
+
+  // =========================================
+  // MONTH AND DATE NAVIGATION
+  // =========================================
 
   previousMonth(): void {
     const month = this.currentMonth();
@@ -531,6 +717,10 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
     return entry.dateKey ? this.formatDateKey(entry.dateKey, false) : '';
   }
 
+  // =========================================
+  // MANAGER PAGINATION
+  // =========================================
+
   previousManagerPage(): void {
     if (this.managerPage() > 1) {
       this.managerPage.update((page) => page - 1);
@@ -542,19 +732,18 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
       return;
     }
 
-    // Next page already available locally.
+    // Next manager page is already loaded.
     if (this.managerPage() < this.managerTotalPages()) {
       this.managerPage.update((page) => page + 1);
       return;
     }
 
-    // Load additional bookings only if needed.
-    while (this.hasMoreBookings()) {
+    // Request more bookings when needed.
+    while (this.hasMoreBookings() && !this.destroyed) {
       const previousPage = this.currentPage();
 
       await this.fetchNextPage(this.loadVersion);
 
-      // Avoid infinite retries on API errors.
       if (this.currentPage() === previousPage) {
         return;
       }
@@ -565,6 +754,10 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
       }
     }
   }
+
+  // =========================================
+  // DATE HELPERS
+  // =========================================
 
   private initialDateKey(): string {
     return this.dates.todayKey();
@@ -587,8 +780,11 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
 
     return new Date(Date.UTC(year, month - 1, day, 12)).toLocaleDateString('en-US', {
       timeZone: 'UTC',
+
       weekday: longFormat ? 'long' : 'short',
+
       month: longFormat ? 'long' : 'short',
+
       day: 'numeric',
       year: 'numeric',
     });
