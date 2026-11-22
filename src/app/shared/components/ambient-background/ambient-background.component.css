@@ -7,9 +7,36 @@
   user-select: none;
 }
 
+/* ==========================================
+   AMBIENT BACKGROUND
+========================================== */
+
 .ambient-art {
-  display: block;
   width: 100%;
   height: 100%;
   overflow: hidden;
+}
+
+/* ==========================================
+   LIGHT MODE
+========================================== */
+
+.ambient-art--light {
+  display: block;
+}
+
+.ambient-art--dark {
+  display: none;
+}
+
+/* ==========================================
+   DARK MODE
+========================================== */
+
+:host-context(.dark) .ambient-art--light {
+  display: none;
+}
+
+:host-context(.dark) .ambient-art--dark {
+  display: block;
 }

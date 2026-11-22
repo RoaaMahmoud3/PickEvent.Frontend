@@ -1,0 +1,167 @@
+
+/* ==========================================
+   FILTER CHIPS
+========================================== */
+
+.event-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+
+  padding: 0.625rem 1.25rem;
+
+  border: 2px solid #E6A36D;
+  border-radius: 9999px;
+
+  background-color: #FFF8F2;
+  color: #334155;
+
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+
+  cursor: pointer;
+
+  box-shadow: 0 2px 5px rgba(94, 53, 28, 0.06);
+
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease,
+    box-shadow 200ms ease,
+    transform 200ms ease;
+}
+
+/* ==========================================
+   INACTIVE HOVER
+========================================== */
+
+.event-filter-chip:not(.event-filter-chip--active):hover {
+  background-color: #FFF0E5;
+  border-color: #D65A16;
+  color: #B94F12;
+  transform: translateY(-2px);
+}
+
+/* ==========================================
+   ACTIVE FILTER
+========================================== */
+
+.event-filter-chip.event-filter-chip--active {
+  background-color: #D65A16;
+  border-color: #D65A16;
+  color: #FFFFFF;
+
+  box-shadow: 0 5px 14px rgba(214, 90, 22, 0.22);
+}
+
+.event-filter-chip.event-filter-chip--active:hover {
+  background-color: #B94F12;
+  border-color: #B94F12;
+  color: #FFFFFF;
+  transform: translateY(-2px);
+}
+
+/* ==========================================
+   CLEAR AND CHEVRON
+========================================== */
+
+.event-filter-chevron {
+  color: #94A3B8;
+}
+
+.event-filter-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 1.25rem;
+  height: 1.25rem;
+
+  border-radius: 9999px;
+
+  font-size: 1.125rem;
+  line-height: 1;
+
+  color: inherit;
+  cursor: pointer;
+}
+
+.event-filter-chip--active .event-filter-clear {
+  color: #FFFFFF;
+}
+
+.event-filter-chip--active .event-filter-clear:hover {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+/* ==========================================
+   SORT DROPDOWN SELECTED OPTION
+========================================== */
+
+.sort-option--selected {
+  background-color: #FFF0E5;
+  color: #D65A16;
+  font-weight: 700;
+}
+
+/* ==========================================
+   DARK MODE
+========================================== */
+
+:host-context(.dark) .event-filter-chip:not(.event-filter-chip--active) {
+  background-color: var(--theme-surface-muted);
+  border-color: var(--theme-border);
+  color: var(--theme-text);
+}
+
+:host-context(.dark) .event-filter-chip:not(.event-filter-chip--active):hover {
+  background-color: var(--theme-surface-raised);
+  border-color: #F07A24;
+  color: #FDBA74;
+}
+
+:host-context(.dark) .event-filter-chip.event-filter-chip--active {
+  background-color: #D65A16;
+  border-color: #D65A16;
+  color: #FFFFFF;
+}
+
+:host-context(.dark) .event-filter-chip.event-filter-chip--active:hover {
+  background-color: #B94F12;
+  border-color: #B94F12;
+  color: #FFFFFF;
+}
+
+:host-context(.dark) .event-filter-chevron {
+  color: var(--theme-text-muted);
+}
+
+:host-context(.dark) .sort-option--selected {
+  background-color: var(--theme-surface-muted);
+  color: #FDBA74;
+}
+
+/* ==========================================
+   ACCESSIBILITY
+========================================== */
+
+.event-filter-chip:focus-visible {
+  outline: 2px solid #F07A24;
+  outline-offset: 3px;
+}
+
+/* ==========================================
+   REDUCED MOTION
+========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .event-filter-chip {
+    transition: none;
+  }
+
+  .event-filter-chip:hover {
+    transform: none;
+  }
+}

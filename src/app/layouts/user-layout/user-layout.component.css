@@ -1,37 +1,39 @@
+
 :host {
   display: block;
   min-height: 100vh;
 }
 
+/* ==========================================
+   USER SHELL
+========================================== */
+
 .user-shell {
   display: flow-root;
-  min-height: 100vh;
-  background: var(--page-bg, #ffffff);
-}
-
-.user-content {
-  min-height: 100vh;
-}
-
-/* DARK MODE */
-
-.user-shell.dark {
   position: relative;
   isolation: isolate;
   overflow-x: clip;
 
-  background: #090b1b;
+  min-height: 100vh;
+  background: var(--page-bg, #F7F0E7);
+}
+
+/* ==========================================
+   DARK MODE
+========================================== */
+
+.user-shell.dark {
+  background: #090B1B;
   color: var(--theme-text);
 }
 
-/* AMBIENT BACKGROUND */
+/* ==========================================
+   AMBIENT BACKGROUND
+========================================== */
 
 .user-shell > app-ambient-background {
-  display: none;
-}
-
-.user-shell.dark > app-ambient-background {
   display: block;
+
   position: fixed;
   inset: 0;
 
@@ -43,24 +45,32 @@
   user-select: none;
 }
 
-/* NAVBAR ABOVE PAGE CONTENT */
+/* ==========================================
+   NAVBAR
+========================================== */
 
-.user-shell.dark > app-user-navbar {
+.user-shell > app-user-navbar {
   position: relative;
   z-index: 50;
 }
 
-/* PAGE CONTENT */
+/* ==========================================
+   PAGE CONTENT
+========================================== */
 
-.user-shell.dark > .user-content {
+.user-content {
   position: relative;
   z-index: 1;
+
+  min-height: 100vh;
   background: transparent;
 }
 
-/* CHATBOT */
+/* ==========================================
+   CHATBOT
+========================================== */
 
-.user-shell.dark > app-chatbot-badge {
+.user-shell > app-chatbot-badge {
   position: relative;
   z-index: 40;
 }

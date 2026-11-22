@@ -43,11 +43,27 @@
             <button
               type="button"
               (click)="toggleSort()"
-              class="flex cursor-pointer items-center gap-2 rounded-full bg-(--orange-4) px-5 py-3 text-sm font-bold text-white shadow-md transition hover:scale-105 hover:bg-(--orange-3)"
+              class="event-filter-chip"
+              [class.event-filter-chip--active]="sortApplied()"
+              [attr.aria-expanded]="sortOpen()"
               aria-label="Sort events"
             >
-              <span>Sort</span>
               <span aria-hidden="true">↕</span>
+
+              @if (sortApplied()) {
+                <span>{{ sortLabels[sort()] }}</span>
+
+                <span
+                  (click)="$event.stopPropagation(); clearSort()"
+                  class="event-filter-clear"
+                  title="Clear sort"
+                >
+                  ×
+                </span>
+              } @else {
+                <span>Sort</span>
+                <span class="event-filter-chevron">⌄</span>
+              }
             </button>
 
             @if (sortOpen()) {
@@ -57,6 +73,7 @@
                 <button
                   type="button"
                   (click)="selectSort('newest')"
+                  [class.sort-option--selected]="sortApplied() && sort() === 'newest'"
                   class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-(--orange-4) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted) dark:hover:text-orange-300"
                 >
                   Newest
@@ -65,6 +82,7 @@
                 <button
                   type="button"
                   (click)="selectSort('oldest')"
+                  [class.sort-option--selected]="sortApplied() && sort() === 'oldest'"
                   class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-(--orange-4) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted) dark:hover:text-orange-300"
                 >
                   Oldest
@@ -73,6 +91,7 @@
                 <button
                   type="button"
                   (click)="selectSort('titleAsc')"
+                  [class.sort-option--selected]="sortApplied() && sort() === 'titleAsc'"
                   class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-(--orange-4) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted) dark:hover:text-orange-300"
                 >
                   Title A–Z
@@ -81,6 +100,7 @@
                 <button
                   type="button"
                   (click)="selectSort('titleDesc')"
+                  [class.sort-option--selected]="sortApplied() && sort() === 'titleDesc'"
                   class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-(--orange-4) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted) dark:hover:text-orange-300"
                 >
                   Title Z–A
@@ -89,6 +109,7 @@
                 <button
                   type="button"
                   (click)="selectSort('priceAsc')"
+                  [class.sort-option--selected]="sortApplied() && sort() === 'priceAsc'"
                   class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-(--orange-4) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted) dark:hover:text-orange-300"
                 >
                   Price Low–High
@@ -97,6 +118,7 @@
                 <button
                   type="button"
                   (click)="selectSort('priceDesc')"
+                  [class.sort-option--selected]="sortApplied() && sort() === 'priceDesc'"
                   class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-(--orange-4) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted) dark:hover:text-orange-300"
                 >
                   Price High–Low
@@ -136,7 +158,8 @@
             <button
               type="button"
               (click)="toggleCategory()"
-              class="flex cursor-pointer items-center gap-2 rounded-full border border-orange-200 bg-[#FFF8F2] px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:bg-orange-50 hover:text-(--orange-4) dark:border-(--theme-border) dark:bg-(--theme-surface-muted) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-raised) dark:hover:text-orange-300"
+              class="event-filter-chip"
+              [class.event-filter-chip--active]="selectedCategoryId() !== null"
             >
               <span>🎨</span>
               <span>{{ selectedCategoryName() }}</span>
@@ -144,12 +167,12 @@
               @if (selectedCategoryId() !== null) {
                 <span
                   (click)="$event.stopPropagation(); clearCategory()"
-                  class="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-base leading-none text-(--orange-4) transition hover:bg-orange-200 dark:text-orange-300 dark:hover:bg-(--theme-surface-raised)"
+                  class="event-filter-clear"
                 >
                   ×
                 </span>
               } @else {
-                <span class="text-slate-400 dark:text-(--theme-text-muted)">⌄</span>
+                <span class="event-filter-chevron">⌄</span>
               }
             </button>
 
@@ -193,20 +216,18 @@
             <button
               type="button"
               (click)="toggleCity()"
-              class="flex cursor-pointer items-center gap-2 rounded-full border border-orange-200 bg-[#FFF8F2] px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:bg-orange-50 hover:text-(--orange-4) dark:border-(--theme-border) dark:bg-(--theme-surface-muted) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-raised) dark:hover:text-orange-300"
+              class="event-filter-chip"
+              [class.event-filter-chip--active]="selectedCityId() !== null"
             >
               <span>📍</span>
               <span>{{ selectedCityName() }}</span>
 
               @if (selectedCityId() !== null) {
-                <span
-                  (click)="$event.stopPropagation(); clearCity()"
-                  class="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-base leading-none text-(--orange-4) transition hover:bg-orange-200 dark:text-orange-300 dark:hover:bg-(--theme-surface-raised)"
-                >
+                <span (click)="$event.stopPropagation(); clearCity()" class="event-filter-clear">
                   ×
                 </span>
               } @else {
-                <span class="text-slate-400 dark:text-(--theme-text-muted)">⌄</span>
+                <span class="event-filter-chevron">⌄</span>
               }
             </button>
 
@@ -248,20 +269,18 @@
             <button
               type="button"
               (click)="toggleDate()"
-              class="flex cursor-pointer items-center gap-2 rounded-full border border-orange-200 bg-[#FFF8F2] px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:bg-orange-50 hover:text-(--orange-4) dark:border-(--theme-border) dark:bg-(--theme-surface-muted) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-raised) dark:hover:text-orange-300"
+              class="event-filter-chip"
+              [class.event-filter-chip--active]="selectedDate() !== null"
             >
               <span>📅</span>
               <span>{{ selectedDate() ?? 'Date' }}</span>
 
               @if (selectedDate()) {
-                <span
-                  (click)="$event.stopPropagation(); clearDate()"
-                  class="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-base leading-none text-(--orange-4) transition hover:bg-orange-200 dark:text-orange-300 dark:hover:bg-(--theme-surface-raised)"
-                >
+                <span (click)="$event.stopPropagation(); clearDate()" class="event-filter-clear">
                   ×
                 </span>
               } @else {
-                <span class="text-slate-400 dark:text-(--theme-text-muted)">⌄</span>
+                <span class="event-filter-chevron">⌄</span>
               }
             </button>
 
@@ -290,22 +309,20 @@
             <button
               type="button"
               (click)="togglePrice()"
-              class="flex cursor-pointer items-center gap-2 rounded-full border border-orange-200 bg-[#FFF8F2] px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:bg-orange-50 hover:text-(--orange-4) dark:border-(--theme-border) dark:bg-(--theme-surface-muted) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-raised) dark:hover:text-orange-300"
+              class="event-filter-chip"
+              [class.event-filter-chip--active]="maxPrice() !== null"
             >
               <span>EGP</span>
 
               @if (maxPrice() !== null) {
                 <span>Up to {{ maxPrice() }}</span>
 
-                <span
-                  (click)="$event.stopPropagation(); clearPrice()"
-                  class="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-base leading-none text-(--orange-4) transition hover:bg-orange-200 dark:text-orange-300 dark:hover:bg-(--theme-surface-raised)"
-                >
+                <span (click)="$event.stopPropagation(); clearPrice()" class="event-filter-clear">
                   ×
                 </span>
               } @else {
                 <span>Price</span>
-                <span class="text-slate-400 dark:text-(--theme-text-muted)">⌄</span>
+                <span class="event-filter-chevron">⌄</span>
               }
             </button>
 
@@ -346,34 +363,17 @@
           <button
             type="button"
             (click)="toggleFreeOnly()"
-            [attr.data-active]="freeOnly()"
-            class="flex cursor-pointer items-center gap-2 rounded-full border border-orange-200 bg-[#FFF8F2] px-5 py-2.5 text-sm font-bold text-slate-700 shadow-sm transition hover:-translate-y-0.5 data-[active=true]:border-(--orange-4) data-[active=true]:bg-(--orange-4) data-[active=true]:text-white dark:border-(--theme-border) dark:bg-(--theme-surface-muted) dark:text-(--theme-text) dark:data-[active=true]:border-(--orange-4) dark:data-[active=true]:bg-(--orange-4) dark:data-[active=true]:text-white"
+            class="event-filter-chip"
+            [class.event-filter-chip--active]="freeOnly()"
+            [attr.aria-pressed]="freeOnly()"
           >
             <span>✦</span>
             <span>Free only</span>
 
             @if (freeOnly()) {
-              <span class="ml-1 text-base leading-none">×</span>
+              <span class="event-filter-clear ml-1">×</span>
             }
           </button>
-
-          <!-- Applied Sort -->
-          @if (sortApplied()) {
-            <div
-              class="flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-4 py-2.5 text-sm font-bold text-(--orange-4) dark:border-(--theme-border) dark:bg-(--theme-surface-muted) dark:text-orange-300"
-            >
-              <span>Sort: {{ sortLabels[sort()] }}</span>
-
-              <button
-                type="button"
-                (click)="clearSort()"
-                class="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-lg leading-none transition hover:bg-orange-200 dark:hover:bg-(--theme-surface-raised)"
-                aria-label="Clear sort"
-              >
-                ×
-              </button>
-            </div>
-          }
         </div>
       </div>
     </div>
