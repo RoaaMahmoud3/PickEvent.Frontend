@@ -1,0 +1,98 @@
+
+:host {
+  display: block;
+  width: 100%;
+}
+
+/* ==========================================
+   CARD SURFACES
+========================================== */
+
+.skeleton-card {
+  background-color: #FFF4E6;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 8px 22px rgba(50, 28, 18, 0.08);
+}
+
+.skeleton-divider,
+.skeleton-details-aside {
+  border-color: rgba(234, 171, 118, 0.45);
+}
+
+/* ==========================================
+   SHIMMER BLOCKS
+========================================== */
+
+.skeleton-block {
+  position: relative;
+  overflow: hidden;
+
+  background-color: #E8D8C7;
+
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 100%
+  );
+
+  background-size: 200% 100%;
+
+  animation: skeleton-shimmer 1.5s ease-in-out infinite;
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* ==========================================
+   DARK MODE
+========================================== */
+
+:host-context(.dark) .skeleton-card {
+  background-color: var(--theme-surface, #242032);
+  border-color: var(--theme-border, rgba(255, 255, 255, 0.1));
+}
+
+:host-context(.dark) .skeleton-block {
+  background-color: #353043;
+
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.08) 50%,
+    transparent 100%
+  );
+}
+
+:host-context(.dark) .skeleton-divider,
+:host-context(.dark) .skeleton-details-aside {
+  border-color: var(--theme-border, rgba(255, 255, 255, 0.1));
+}
+
+/* ==========================================
+   RESPONSIVE BOOKING DETAILS
+========================================== */
+
+@media (min-width: 1024px) {
+  .skeleton-details-aside {
+    border-top: none;
+  }
+}
+
+/* ==========================================
+   ACCESSIBILITY
+========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-block {
+    animation: none;
+    background-image: none;
+  }
+}

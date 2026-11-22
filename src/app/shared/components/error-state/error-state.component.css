@@ -1,0 +1,155 @@
+
+:host {
+  display: block;
+  width: 100%;
+}
+
+.error-state {
+  width: 100%;
+  max-width: 34rem;
+
+  margin: 2rem auto 0;
+  padding: 3rem 1.5rem;
+
+  text-align: center;
+
+  border: 1px solid #F2C6AC;
+  border-radius: 30px;
+
+  background-color: #FFF8F2;
+
+  box-shadow: 0 8px 24px rgba(50, 28, 18, 0.08);
+}
+
+/* ==========================================
+   ICON
+========================================== */
+
+.error-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 4rem;
+  height: 4rem;
+  margin: 0 auto;
+
+  border-radius: 9999px;
+
+  background-color: #FFEDD5;
+  color: #D65A16;
+
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+/* ==========================================
+   TEXT
+========================================== */
+
+.error-title {
+  margin-top: 1.25rem;
+
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 800;
+
+  color: #17233C;
+}
+
+.error-message {
+  margin-top: 0.75rem;
+
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+
+  color: #64748B;
+}
+
+/* ==========================================
+   ACTIONS
+========================================== */
+
+.error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+
+  margin-top: 1.75rem;
+}
+
+.error-actions:empty {
+  display: none;
+}
+
+.retry-button {
+  padding: 0.75rem 1.5rem;
+
+  border: none;
+  border-radius: 9999px;
+
+  background-color: #D65A16;
+  color: #FFFFFF;
+
+  font-size: 0.875rem;
+  font-weight: 700;
+
+  cursor: pointer;
+
+  transition:
+    background-color 200ms ease,
+    transform 200ms ease;
+}
+
+.retry-button:hover:not(:disabled) {
+  background-color: #B94F12;
+  transform: translateY(-2px);
+}
+
+.retry-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.retry-button:focus-visible {
+  outline: 2px solid #F07A24;
+  outline-offset: 3px;
+}
+
+/* ==========================================
+   DARK MODE
+========================================== */
+
+:host-context(.dark) .error-state {
+  background-color: var(--theme-surface, #242032);
+  border-color: var(--theme-border, rgba(255, 255, 255, 0.1));
+}
+
+:host-context(.dark) .error-icon {
+  background-color: var(--theme-surface-muted, #353043);
+  color: #FDBA74;
+}
+
+:host-context(.dark) .error-title {
+  color: var(--theme-text, #FFFFFF);
+}
+
+:host-context(.dark) .error-message {
+  color: var(--theme-text-muted, #A8A3B3);
+}
+
+/* ==========================================
+   ACCESSIBILITY
+========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .retry-button {
+    transition: none;
+  }
+
+  .retry-button:hover {
+    transform: none;
+  }
+}

@@ -1,0 +1,341 @@
+<div role="status" aria-label="Loading content" aria-live="polite">
+  <span class="sr-only">Loading content...</span>
+
+  @switch (variant()) {
+    <!-- ========================================
+         1. EVENT CARD
+    ========================================= -->
+    @case ('event-card') {
+      <div aria-hidden="true" class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        @for (item of placeholders(); track item) {
+          <div class="skeleton-card overflow-hidden rounded-3xl">
+            <div class="skeleton-block h-64 w-full"></div>
+
+            <div class="space-y-4 p-5">
+              <div class="skeleton-block h-6 w-4/5 rounded-lg"></div>
+
+              <div class="skeleton-block h-4 w-3/5 rounded-lg"></div>
+
+              <div class="flex items-center gap-3">
+                <div class="skeleton-block h-9 w-9 rounded-full"></div>
+                <div class="skeleton-block h-4 w-2/5 rounded-lg"></div>
+              </div>
+
+              <div class="flex items-center justify-between gap-3">
+                <div class="skeleton-block h-6 w-24 rounded-lg"></div>
+                <div class="skeleton-block h-10 w-28 rounded-xl"></div>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- ========================================
+         2. MY BOOKINGS
+    ========================================= -->
+    @case ('booking-card') {
+      <div aria-hidden="true" class="flex flex-col gap-5">
+        @for (item of placeholders(); track item) {
+          <div class="skeleton-card rounded-[28px] p-6">
+            <div class="flex flex-col gap-5 sm:flex-row sm:justify-between">
+              <div class="min-w-0 flex-1">
+                <div class="skeleton-block h-6 w-48 max-w-full rounded-lg"></div>
+                <div class="skeleton-block mt-3 h-4 w-36 rounded-lg"></div>
+                <div class="skeleton-block mt-5 h-4 w-56 max-w-full rounded-lg"></div>
+              </div>
+
+              <div class="flex flex-col gap-3 sm:items-end">
+                <div class="skeleton-block h-8 w-28 rounded-full"></div>
+                <div class="skeleton-block h-7 w-32 rounded-lg"></div>
+                <div class="skeleton-block h-10 w-32 rounded-xl"></div>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- ========================================
+         3. BOOKING DETAILS
+    ========================================= -->
+    @case ('booking-details') {
+      <div aria-hidden="true">
+        <!-- Booking Summary -->
+        <div class="skeleton-card rounded-[30px] p-6 sm:p-8">
+          <div class="flex flex-col gap-5 sm:flex-row sm:justify-between">
+            <div class="min-w-0 flex-1">
+              <div class="skeleton-block h-7 w-44 rounded-lg"></div>
+              <div class="skeleton-block mt-3 h-4 w-56 max-w-full rounded-lg"></div>
+            </div>
+
+            <div class="flex flex-wrap gap-3">
+              <div class="skeleton-block h-8 w-28 rounded-full"></div>
+              <div class="skeleton-block h-8 w-28 rounded-full"></div>
+            </div>
+          </div>
+
+          <div class="skeleton-divider mt-6 flex items-center justify-between gap-4 border-t pt-5">
+            <div class="skeleton-block h-5 w-28 rounded-lg"></div>
+            <div class="skeleton-block h-8 w-32 rounded-lg"></div>
+          </div>
+        </div>
+
+        <!-- Booking Items -->
+        <div class="mt-8">
+          <div class="skeleton-block mb-4 h-8 w-44 rounded-lg"></div>
+
+          <div class="flex flex-col gap-4">
+            @for (item of placeholders(); track item) {
+              <div class="skeleton-card rounded-[28px] p-6">
+                <div class="flex flex-col gap-6 lg:flex-row">
+                  <div class="min-w-0 flex-1">
+                    <div class="skeleton-divider border-b pb-5">
+                      <div class="skeleton-block h-6 w-64 max-w-full rounded-lg"></div>
+                      <div class="skeleton-block mt-3 h-6 w-32 rounded-full"></div>
+                    </div>
+
+                    <div class="mt-5 grid gap-5 sm:grid-cols-2">
+                      @for (detail of [1, 2, 3, 4]; track detail) {
+                        <div class="flex items-start gap-3">
+                          <div class="skeleton-block h-10 w-10 shrink-0 rounded-full"></div>
+
+                          <div class="min-w-0 flex-1">
+                            <div class="skeleton-block h-3 w-20 rounded-lg"></div>
+                            <div class="skeleton-block mt-3 h-4 w-36 max-w-full rounded-lg"></div>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  </div>
+
+                  <div
+                    class="skeleton-details-aside flex flex-col gap-3 border-t pt-5 lg:w-56 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0"
+                  >
+                    <div class="skeleton-block h-4 w-24 rounded-lg"></div>
+                    <div class="skeleton-block h-8 w-36 rounded-lg"></div>
+                    <div class="skeleton-block mt-3 h-36 w-36 self-center rounded-2xl"></div>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- ========================================
+         4. BASKET
+    ========================================= -->
+    @case ('basket') {
+      <div aria-hidden="true" class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+        <!-- Basket Items -->
+        <div class="flex min-w-0 flex-col gap-3">
+          @for (item of placeholders(); track item) {
+            <div class="skeleton-card rounded-2xl p-5">
+              <div class="flex flex-col gap-4 sm:flex-row">
+                <div class="skeleton-block h-36 w-full shrink-0 rounded-xl sm:w-36"></div>
+
+                <div class="min-w-0 flex-1">
+                  <div class="skeleton-block h-6 w-4/5 rounded-lg"></div>
+                  <div class="skeleton-block mt-3 h-4 w-3/5 rounded-lg"></div>
+                  <div class="skeleton-block mt-3 h-4 w-2/5 rounded-lg"></div>
+
+                  <div class="mt-6 flex flex-wrap items-center justify-between gap-4">
+                    <div class="skeleton-block h-10 w-28 rounded-xl"></div>
+                    <div class="skeleton-block h-7 w-24 rounded-lg"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- Order Summary -->
+        <aside class="skeleton-card rounded-2xl p-5 lg:sticky lg:top-28">
+          <div class="flex items-center gap-3">
+            <div class="skeleton-block h-10 w-10 rounded-xl"></div>
+            <div class="skeleton-block h-6 w-36 rounded-lg"></div>
+          </div>
+
+          <div class="skeleton-divider mt-4 border-t pt-5">
+            <div class="space-y-5">
+              <div class="flex justify-between gap-3">
+                <div class="skeleton-block h-4 w-24 rounded-lg"></div>
+                <div class="skeleton-block h-4 w-20 rounded-lg"></div>
+              </div>
+
+              <div class="flex justify-between gap-3">
+                <div class="skeleton-block h-4 w-28 rounded-lg"></div>
+                <div class="skeleton-block h-4 w-20 rounded-lg"></div>
+              </div>
+
+              <div class="skeleton-divider border-t pt-5">
+                <div class="flex justify-between gap-3">
+                  <div class="skeleton-block h-6 w-24 rounded-lg"></div>
+                  <div class="skeleton-block h-7 w-28 rounded-lg"></div>
+                </div>
+              </div>
+
+              <div class="skeleton-block h-12 w-full rounded-xl"></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    }
+
+    <!-- ========================================
+         5. EVENT DETAILS
+    ========================================= -->
+    @case ('event-details') {
+      <div aria-hidden="true">
+        <div class="skeleton-block mb-6 h-5 w-32 rounded-lg"></div>
+
+        <div class="grid gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-start">
+          <!-- Event Image -->
+          <div class="skeleton-block h-72 w-full rounded-3xl sm:h-96"></div>
+
+          <!-- Event Information -->
+          <div class="flex flex-col gap-5">
+            <div class="skeleton-block h-8 w-24 rounded-full"></div>
+            <div class="skeleton-block h-10 w-4/5 rounded-lg"></div>
+            <div class="skeleton-block h-10 w-3/5 rounded-lg"></div>
+
+            <div class="flex flex-wrap gap-3">
+              <div class="skeleton-block h-9 w-32 rounded-full"></div>
+              <div class="skeleton-block h-9 w-40 rounded-full"></div>
+            </div>
+
+            <div class="skeleton-card mt-3 rounded-2xl p-5">
+              <div class="skeleton-block h-6 w-36 rounded-lg"></div>
+              <div class="skeleton-block mt-4 h-4 w-full rounded-lg"></div>
+              <div class="skeleton-block mt-3 h-4 w-4/5 rounded-lg"></div>
+              <div class="skeleton-block mt-5 h-12 w-full rounded-xl"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- ========================================
+         6. HERO
+    ========================================= -->
+    @case ('hero') {
+      <div aria-hidden="true" class="skeleton-card overflow-hidden rounded-[34px]">
+        <div class="grid min-h-80 lg:grid-cols-[1.15fr_0.85fr]">
+          <div class="flex items-center p-6 sm:p-8">
+            <div class="skeleton-block h-64 w-full rounded-[26px]"></div>
+          </div>
+
+          <div class="flex flex-col justify-center gap-5 p-6 sm:p-10">
+            <div class="skeleton-block h-9 w-4/5 rounded-lg"></div>
+            <div class="skeleton-block h-9 w-3/5 rounded-lg"></div>
+            <div class="skeleton-block mt-2 h-5 w-full rounded-lg"></div>
+            <div class="skeleton-block h-5 w-4/5 rounded-lg"></div>
+            <div class="skeleton-block mt-4 h-12 w-36 rounded-xl"></div>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- ========================================
+         7. CATEGORIES
+    ========================================= -->
+    @case ('category') {
+      <div aria-hidden="true" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        @for (item of placeholders(); track item) {
+          <div class="skeleton-card relative min-h-44 overflow-hidden rounded-[26px]">
+            <div class="skeleton-block absolute inset-0"></div>
+
+            <div class="absolute bottom-5 left-5 right-5 flex flex-col gap-3">
+              <div class="skeleton-block h-6 w-2/3 rounded-lg"></div>
+              <div class="skeleton-block h-4 w-4/5 rounded-lg"></div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- ========================================
+         8. NOTIFICATIONS
+    ========================================= -->
+    @case ('notification') {
+      <div aria-hidden="true" class="flex flex-col gap-4">
+        @for (item of placeholders(); track item) {
+          <div class="skeleton-card flex items-start gap-4 rounded-2xl p-5">
+            <div class="skeleton-block h-12 w-12 shrink-0 rounded-full"></div>
+
+            <div class="min-w-0 flex-1">
+              <div class="skeleton-block h-5 w-3/5 rounded-lg"></div>
+              <div class="skeleton-block mt-3 h-4 w-full rounded-lg"></div>
+              <div class="skeleton-block mt-3 h-4 w-2/3 rounded-lg"></div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- ========================================
+         9. CALENDAR
+    ========================================= -->
+    @case ('calendar') {
+      <div aria-hidden="true" class="skeleton-card rounded-[28px] p-5 sm:p-7">
+        <div class="mb-6 flex items-center justify-between gap-4">
+          <div class="skeleton-block h-8 w-40 rounded-lg"></div>
+
+          <div class="flex gap-3">
+            <div class="skeleton-block h-10 w-10 rounded-xl"></div>
+            <div class="skeleton-block h-10 w-10 rounded-xl"></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-7 gap-2">
+          @for (day of [1, 2, 3, 4, 5, 6, 7]; track day) {
+            <div class="skeleton-block mx-auto h-4 w-7 rounded-lg"></div>
+          }
+
+          @for (
+            day of [
+              1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
+              25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35,
+            ];
+            track day
+          ) {
+            <div class="skeleton-block aspect-square w-full rounded-xl"></div>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- ========================================
+         10. CHECKOUT
+    ========================================= -->
+    @case ('checkout') {
+      <div aria-hidden="true" class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div class="skeleton-card rounded-3xl p-6">
+          <div class="skeleton-block h-8 w-48 rounded-lg"></div>
+          <div class="skeleton-block mt-4 h-4 w-4/5 rounded-lg"></div>
+
+          <div class="mt-8 flex flex-col gap-5">
+            @for (item of placeholders(); track item) {
+              <div class="skeleton-divider border-t pt-5">
+                <div class="skeleton-block h-6 w-3/5 rounded-lg"></div>
+                <div class="skeleton-block mt-3 h-4 w-2/5 rounded-lg"></div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <aside class="skeleton-card h-fit rounded-3xl p-6">
+          <div class="skeleton-block h-7 w-40 rounded-lg"></div>
+          <div class="skeleton-block mt-6 h-5 w-full rounded-lg"></div>
+          <div class="skeleton-block mt-4 h-5 w-4/5 rounded-lg"></div>
+          <div class="skeleton-divider mt-6 border-t pt-5">
+            <div class="skeleton-block h-8 w-32 rounded-lg"></div>
+          </div>
+          <div class="skeleton-block mt-6 h-12 w-full rounded-xl"></div>
+        </aside>
+      </div>
+    }
+  }
+</div>
