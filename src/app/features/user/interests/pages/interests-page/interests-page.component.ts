@@ -37,7 +37,7 @@ export class InterestsPageComponent implements OnInit {
   readonly categories = signal<CategoryResponse[]>([]);
   readonly selectedCategoryIds = signal<number[]>([]);
 
-  readonly isLoading = signal(true);
+  readonly isLoading = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly isSaving = signal(false);
 

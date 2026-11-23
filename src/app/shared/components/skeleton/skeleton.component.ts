@@ -28,7 +28,7 @@ export type SkeletonVariant =
   | 'admin-users'
   | 'admin-form'
   | 'admin-sessions'
-  | 'admin-ticket-packages';;
+  | 'admin-ticket-packages';
 
 @Component({
   selector: 'app-skeleton',
