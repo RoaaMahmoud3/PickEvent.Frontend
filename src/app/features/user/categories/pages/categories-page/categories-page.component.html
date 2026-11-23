@@ -15,15 +15,28 @@
       </p>
     </div>
 
-    <!-- Empty State -->
-    @if (categories().length === 0) {
+    <!-- Loading -->
+    @if (isLoading()) {
+      <app-skeleton variant="category" [count]="6" />
+
+      <!-- Error -->
+    } @else if (errorMessage()) {
+      <app-error-state
+        title="Categories unavailable"
+        [message]="errorMessage()!"
+        (retry)="loadCategories()"
+      />
+
+      <!-- Empty State -->
+    } @else if (categories().length === 0) {
       <div
         class="rounded-2xl bg-white/70 p-6 text-slate-700 shadow-sm dark:border dark:border-(--theme-border) dark:bg-(--theme-surface) dark:text-(--theme-text-muted)"
       >
         No categories available.
       </div>
-    } @else {
+
       <!-- Categories Grid -->
+    } @else {
       <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         @for (category of categories(); track category.id) {
           <app-category-item [category]="category"></app-category-item>

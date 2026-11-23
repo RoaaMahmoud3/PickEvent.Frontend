@@ -20,6 +20,9 @@ import { ReviewsSectionComponent } from '../../../reviews/pages/reviews-section/
 
 import { getImageUrl, handleImageError } from '../../../../../shared/helpers/image-url.helper';
 
+import { SkeletonComponent } from '../../../../../shared/components/skeleton/skeleton.component';
+import { ErrorStateComponent } from '../../../../../shared/components/error-state/error-state.component';
+
 // ==========================================
 // INTERFACES
 // ==========================================
@@ -65,7 +68,14 @@ const EVENT_DETAILS_CACHE_DURATION = 15 * 60 * 1000;
 @Component({
   selector: 'app-event-details-page',
   standalone: true,
-  imports: [RouterLink, DatePipe, LucideHeart, ReviewsSectionComponent],
+  imports: [
+    RouterLink,
+    DatePipe,
+    LucideHeart,
+    ReviewsSectionComponent,
+    SkeletonComponent,
+    ErrorStateComponent,
+  ],
   templateUrl: './event-details-page.component.html',
   styleUrl: './event-details-page.component.css',
 })
@@ -90,6 +100,10 @@ export class EventDetailsPageComponent implements OnInit, OnDestroy {
   private readonly pageSessionVersion = this.authService.getSessionVersion();
 
   private readonly pageEventId = Number(this.route.snapshot.paramMap.get('id'));
+
+  get pageEventIdIsValid(): boolean {
+    return Number.isSafeInteger(this.pageEventId) && this.pageEventId > 0;
+  }
 
   private pendingRestoration: EventDetailsSelectionState | null = null;
 
@@ -116,6 +130,29 @@ export class EventDetailsPageComponent implements OnInit, OnDestroy {
   ticketPackages = signal<EventTicketPackageResponse[]>([]);
 
   bookingConfiguration = signal<EventBookingConfigurationResponse | null>(null);
+
+  readonly isEventLoading = signal(true);
+  readonly eventError = signal<string | null>(null);
+
+  // ==========================================
+  // BOOKING DATA STATE
+  // ==========================================
+
+  readonly isSessionsLoading = signal(true);
+  readonly isPackagesLoading = signal(true);
+  readonly isConfigurationLoading = signal(true);
+
+  readonly sessionsError = signal<string | null>(null);
+  readonly packagesError = signal<string | null>(null);
+  readonly configurationError = signal<string | null>(null);
+
+  readonly isBookingDataLoading = computed(
+    () => this.isSessionsLoading() || this.isPackagesLoading() || this.isConfigurationLoading(),
+  );
+
+  readonly bookingDataError = computed(
+    () => this.sessionsError() || this.packagesError() || this.configurationError(),
+  );
 
   // ==========================================
   // BOOKING SELECTION
@@ -476,10 +513,11 @@ export class EventDetailsPageComponent implements OnInit, OnDestroy {
   // ==========================================
 
   ngOnInit(): void {
-    const eventId = Number(this.route.snapshot.paramMap.get('id'));
+    const eventId = this.pageEventId;
 
-    if (!eventId) {
-      console.error('Invalid event id');
+    if (!Number.isSafeInteger(eventId) || eventId <= 0) {
+      this.isEventLoading.set(false);
+      this.eventError.set('This event link is invalid.');
       return;
     }
 
@@ -961,10 +999,26 @@ export class EventDetailsPageComponent implements OnInit, OnDestroy {
   }
 
   // ==========================================
+  // RETRY
+  // ==========================================
+
+  retryLoadEvent(): void {
+    if (this.isEventLoading() || this.pageEventId <= 0) {
+      return;
+    }
+
+    this.loadEvent(this.pageEventId);
+  }
+
+  // ==========================================
   // LOAD EVENT DETAILS
   // ==========================================
 
   private loadEvent(eventId: number): void {
+    // Keep existing details visible after a review update.
+    this.isEventLoading.set(this.event() === null);
+    this.eventError.set(null);
+
     this.eventsService.getEventById(eventId).subscribe({
       next: (response) => {
         if (this.destroyed) {
@@ -972,6 +1026,7 @@ export class EventDetailsPageComponent implements OnInit, OnDestroy {
         }
 
         this.event.set(response);
+        this.isEventLoading.set(false);
 
         this.favoritesService.setFavoriteState(response.id, response.isFavorite);
 
@@ -987,16 +1042,57 @@ export class EventDetailsPageComponent implements OnInit, OnDestroy {
       },
 
       error: (error) => {
+        if (this.destroyed) {
+          return;
+        }
+
         console.error('Event details error:', error);
+
+        this.isEventLoading.set(false);
+
+        // Keep event details visible if a review refresh fails.
+        if (this.event() !== null) {
+          this.feedback.error('Could not refresh event details.', 'Event');
+          return;
+        }
+
+        this.eventError.set(
+          error?.status === 404
+            ? 'This event could not be found.'
+            : 'Could not load event details. Please try again.',
+        );
       },
     });
   }
+  // ==========================================
+  // RETRY BOOKING DATA
+  // ==========================================
 
+  retryBookingData(): void {
+    if (!this.pageEventIdIsValid || this.isBookingDataLoading()) {
+      return;
+    }
+
+    if (this.sessionsError()) {
+      this.loadSessions(this.pageEventId);
+    }
+
+    if (this.packagesError()) {
+      this.loadTicketPackages(this.pageEventId);
+    }
+
+    if (this.configurationError()) {
+      this.loadBookingConfiguration(this.pageEventId);
+    }
+  }
   // ==========================================
   // LOAD EVENT SESSIONS
   // ==========================================
 
   private loadSessions(eventId: number): void {
+    this.isSessionsLoading.set(true);
+    this.sessionsError.set(null);
+
     this.eventsService.getEventSessions(eventId).subscribe({
       next: (response) => {
         if (this.destroyed) {
@@ -1005,22 +1101,32 @@ export class EventDetailsPageComponent implements OnInit, OnDestroy {
 
         this.sessions.set(response);
         this.sessionsLoaded = true;
+        this.isSessionsLoading.set(false);
 
         this.restoreSelectionWhenReady();
       },
 
       error: (error) => {
+        if (this.destroyed) {
+          return;
+        }
+
         console.error('Event sessions error:', error);
+
+        this.isSessionsLoading.set(false);
+        this.sessionsError.set('Could not load available sessions.');
       },
     });
   }
-
   // ==========================================
   // LOAD TICKET PACKAGES
   // ==========================================
 
   private loadTicketPackages(eventId: number): void {
     this.ticketPackagesLoaded.set(false);
+
+    this.isPackagesLoading.set(true);
+    this.packagesError.set(null);
 
     this.eventsService.getEventTicketPackages(eventId).subscribe({
       next: (response) => {
@@ -1030,12 +1136,20 @@ export class EventDetailsPageComponent implements OnInit, OnDestroy {
 
         this.ticketPackages.set(response);
         this.ticketPackagesLoaded.set(true);
+        this.isPackagesLoading.set(false);
 
         this.restoreSelectionWhenReady();
       },
 
       error: (error) => {
+        if (this.destroyed) {
+          return;
+        }
+
         console.error('Event ticket packages error:', error);
+
+        this.isPackagesLoading.set(false);
+        this.packagesError.set('Could not load ticket packages.');
       },
     });
   }
@@ -1045,6 +1159,9 @@ export class EventDetailsPageComponent implements OnInit, OnDestroy {
   // ==========================================
 
   private loadBookingConfiguration(eventId: number): void {
+    this.isConfigurationLoading.set(true);
+    this.configurationError.set(null);
+
     this.eventsService.getBookingConfiguration(eventId).subscribe({
       next: (response) => {
         if (this.destroyed) {
@@ -1060,12 +1177,20 @@ export class EventDetailsPageComponent implements OnInit, OnDestroy {
         this.quantity.set(usesPeopleQuantity ? (response.minPeople ?? 1) : 1);
 
         this.configurationLoaded = true;
+        this.isConfigurationLoading.set(false);
 
         this.restoreSelectionWhenReady();
       },
 
       error: (error) => {
+        if (this.destroyed) {
+          return;
+        }
+
         console.error('Booking configuration error:', error);
+
+        this.isConfigurationLoading.set(false);
+        this.configurationError.set('Could not load booking configuration.');
       },
     });
   }

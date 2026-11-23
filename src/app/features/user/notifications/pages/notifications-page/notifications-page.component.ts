@@ -6,12 +6,16 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../../../auth/services/auth.service';
 
 import { PaginationComponent } from '../../../../../shared/components/pagination/pagination.component';
+import { SkeletonComponent } from '../../../../../shared/components/skeleton/skeleton.component';
+import { ErrorStateComponent } from '../../../../../shared/components/error-state/error-state.component';
 
 import { NotificationItemComponent } from '../../components/notification-item/notification-item.component';
-
 import { NotificationResponse } from '../../models/notification.model';
-
 import { NotificationsService } from '../../services/notifications.service';
+
+// ========================================
+// CACHE MODEL
+// ========================================
 
 interface NotificationsPageState {
   userId: number;
@@ -27,8 +31,11 @@ interface NotificationsPageState {
   savedAt: number;
 }
 
-// Temporary in-memory cache.
-// No authentication tokens are stored.
+// ========================================
+// SESSION CACHE
+// ========================================
+
+// In-memory cache only; no authentication tokens stored.
 let cachedNotificationsPage: NotificationsPageState | null = null;
 
 const NOTIFICATIONS_CACHE_DURATION = 15 * 60 * 1000;
@@ -36,52 +43,57 @@ const NOTIFICATIONS_CACHE_DURATION = 15 * 60 * 1000;
 @Component({
   selector: 'app-notifications-page',
   standalone: true,
-  imports: [NotificationItemComponent, PaginationComponent],
+  imports: [NotificationItemComponent, PaginationComponent, SkeletonComponent, ErrorStateComponent],
   templateUrl: './notifications-page.component.html',
   styleUrl: './notifications-page.component.css',
 })
 export class NotificationsPageComponent implements OnInit, OnDestroy {
+  // ========================================
+  // DEPENDENCIES
+  // ========================================
+
   private readonly notificationsService = inject(NotificationsService);
-
   private readonly authService = inject(AuthService);
-
   private readonly router = inject(Router);
-
   private readonly destroyRef = inject(DestroyRef);
 
-  private readonly pageUserId = this.authService.getUserId();
+  // ========================================
+  // SESSION
+  // ========================================
 
+  private readonly pageUserId = this.authService.getUserId();
   private readonly pageSessionVersion = this.authService.getSessionVersion();
 
   private requestId = 0;
-
   private requestedPage = 1;
   private resultsCurrent = false;
 
   private readonly updatingNotificationIds = new Set<number>();
-
   private isMarkingAllAsRead = false;
+
+  // ========================================
+  // PAGE STATE
+  // ========================================
 
   readonly notifications = signal<NotificationResponse[]>([]);
 
   readonly currentPage = signal(1);
   readonly totalPages = signal(1);
 
-  readonly pageSize = 20;
+  readonly isLoading = signal(true);
+  readonly errorMessage = signal<string | null>(null);
 
+  readonly pageSize = 20;
   readonly notificationCount = this.notificationsService.unreadCount;
 
-  // ==========================================
+  // ========================================
   // LIFECYCLE
-  // ==========================================
+  // ========================================
 
   ngOnInit(): void {
-    // Always refresh the global unread counter.
     this.notificationsService.loadUnreadCount();
 
     if (this.restorePreviousState()) {
-      // Show the saved page immediately,
-      // then fetch the latest read/unread states.
       this.loadNotifications(this.requestedPage);
       return;
     }
@@ -92,13 +104,12 @@ export class NotificationsPageComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.saveCurrentState();
 
-    // Invalidate responses from this page instance.
     this.requestId++;
   }
 
-  // ==========================================
-  // SESSION
-  // ==========================================
+  // ========================================
+  // SESSION VALIDATION
+  // ========================================
 
   private isSameSession(): boolean {
     return (
@@ -108,9 +119,9 @@ export class NotificationsPageComponent implements OnInit, OnDestroy {
     );
   }
 
-  // ==========================================
+  // ========================================
   // CACHE
-  // ==========================================
+  // ========================================
 
   private restorePreviousState(): boolean {
     const cached = cachedNotificationsPage;
@@ -137,14 +148,15 @@ export class NotificationsPageComponent implements OnInit, OnDestroy {
     this.requestedPage = cached.requestedPage;
     this.resultsCurrent = cached.resultsCurrent;
 
-    // Only restore a completed page.
-    // Never associate old notifications with
-    // a different pending page request.
     if (cached.resultsCurrent) {
       this.notifications.set([...cached.notifications]);
+      this.isLoading.set(false);
     } else {
       this.notifications.set([]);
+      this.isLoading.set(true);
     }
+
+    this.errorMessage.set(null);
 
     return true;
   }
@@ -165,14 +177,13 @@ export class NotificationsPageComponent implements OnInit, OnDestroy {
       totalPages: this.totalPages(),
 
       resultsCurrent: this.resultsCurrent,
-
       savedAt: Date.now(),
     };
   }
 
-  // ==========================================
+  // ========================================
   // LOAD NOTIFICATIONS
-  // ==========================================
+  // ========================================
 
   loadNotifications(pageNumber: number = this.currentPage()): void {
     if (!this.isSameSession() || !Number.isInteger(pageNumber) || pageNumber < 1) {
@@ -182,13 +193,15 @@ export class NotificationsPageComponent implements OnInit, OnDestroy {
     const sameDisplayedPage = this.resultsCurrent && this.currentPage() === pageNumber;
 
     this.requestedPage = pageNumber;
+    this.errorMessage.set(null);
 
-    // Keep the visible data during a refresh
-    // of the same page.
+    // Keep the current page visible during background refresh.
     if (!sameDisplayedPage) {
       this.resultsCurrent = false;
       this.notifications.set([]);
     }
+
+    this.isLoading.set(!sameDisplayedPage);
 
     const activeRequest = ++this.requestId;
 
@@ -204,12 +217,13 @@ export class NotificationsPageComponent implements OnInit, OnDestroy {
           this.notifications.set(response.data);
 
           this.currentPage.set(response.currentPage);
-
           this.totalPages.set(response.totalPages);
 
           this.requestedPage = response.currentPage;
-
           this.resultsCurrent = true;
+
+          this.isLoading.set(false);
+          this.errorMessage.set(null);
 
           this.saveCurrentState();
         },
@@ -221,10 +235,13 @@ export class NotificationsPageComponent implements OnInit, OnDestroy {
 
           console.error('Failed to load notifications:', error);
 
-          // A failed background refresh should
-          // not erase a successfully restored page.
+          this.isLoading.set(false);
+
+          // Preserve restored content after a failed refresh.
           if (!sameDisplayedPage) {
             this.resultsCurrent = false;
+
+            this.errorMessage.set('Could not load your notifications. Please try again.');
           }
 
           this.saveCurrentState();
@@ -232,9 +249,21 @@ export class NotificationsPageComponent implements OnInit, OnDestroy {
       });
   }
 
-  // ==========================================
+  // ========================================
+  // RETRY
+  // ========================================
+
+  retryLoad(): void {
+    if (this.isLoading()) {
+      return;
+    }
+
+    this.loadNotifications(this.requestedPage);
+  }
+
+  // ========================================
   // MARK ONE AS READ
-  // ==========================================
+  // ========================================
 
   markAsRead(id: number): void {
     if (!this.isSameSession() || this.isMarkingAllAsRead || this.updatingNotificationIds.has(id)) {
@@ -249,9 +278,7 @@ export class NotificationsPageComponent implements OnInit, OnDestroy {
 
     this.updatingNotificationIds.add(id);
 
-    // Intentionally keep this request alive
-    // if navigation occurs immediately after
-    // opening the notification.
+    // Keep this request alive when navigation happens.
     this.notificationsService.markAsRead(id).subscribe({
       next: () => {
         this.updatingNotificationIds.delete(id);
@@ -268,9 +295,6 @@ export class NotificationsPageComponent implements OnInit, OnDestroy {
           this.saveCurrentState();
         }
 
-        // Synchronise the global badge with
-        // the backend instead of guessing
-        // the unread count.
         this.notificationsService.loadUnreadCount();
       },
 
@@ -282,9 +306,9 @@ export class NotificationsPageComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ==========================================
+  // ========================================
   // MARK ALL AS READ
-  // ==========================================
+  // ========================================
 
   markAllAsRead(): void {
     if (!this.isSameSession() || this.notificationCount() === 0 || this.isMarkingAllAsRead) {
@@ -323,9 +347,9 @@ export class NotificationsPageComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ==========================================
+  // ========================================
   // OPEN NOTIFICATION
-  // ==========================================
+  // ========================================
 
   openNotification(notification: NotificationResponse): void {
     if (!this.isSameSession()) {
@@ -347,9 +371,9 @@ export class NotificationsPageComponent implements OnInit, OnDestroy {
     }
   }
 
-  // ==========================================
+  // ========================================
   // PAGINATION
-  // ==========================================
+  // ========================================
 
   onPageChange(page: number): void {
     if (!Number.isInteger(page) || page < 1 || page > this.totalPages()) {

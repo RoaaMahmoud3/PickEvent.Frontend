@@ -8,6 +8,9 @@ import { LucideChevronRight } from '@lucide/angular';
 import { AuthService } from '../../../../auth/services/auth.service';
 import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
 
+import { SkeletonComponent } from '../../../../../shared/components/skeleton/skeleton.component';
+import { ErrorStateComponent } from '../../../../../shared/components/error-state/error-state.component';
+
 import { CategoriesService } from '../../../categories/services/categories.service';
 import { CategoryResponse } from '../../../categories/models/category.model';
 
@@ -21,6 +24,10 @@ import { getImageUrl, handleImageError } from '../../../../../shared/helpers/ima
 
 import { RecommendationsService } from '../../../recommendations/services/recommendations.service';
 import { RecommendationImpressionDirective } from '../../../recommendations/directives/recommendation-impression.directive';
+
+// ========================================
+// CACHE MODEL
+// ========================================
 
 interface ExplorePageState {
   userId: number;
@@ -39,8 +46,11 @@ interface ExplorePageState {
   savedAt: number;
 }
 
-// Temporary in-memory cache.
-// No access or refresh tokens are stored.
+// ========================================
+// SESSION CACHE
+// ========================================
+
+// In-memory cache only; no authentication tokens stored.
 let cachedExploreState: ExplorePageState | null = null;
 
 const EXPLORE_CACHE_DURATION = 15 * 60 * 1000;
@@ -48,52 +58,74 @@ const EXPLORE_CACHE_DURATION = 15 * 60 * 1000;
 @Component({
   selector: 'app-explore-page',
   standalone: true,
-  imports: [RouterLink, EventCardComponent, LucideChevronRight, RecommendationImpressionDirective],
+  imports: [
+    RouterLink,
+    EventCardComponent,
+    LucideChevronRight,
+    RecommendationImpressionDirective,
+    SkeletonComponent,
+    ErrorStateComponent,
+  ],
   templateUrl: './explore-page.component.html',
   styleUrl: './explore-page.component.css',
 })
 export class ExplorePageComponent implements OnInit, OnDestroy {
+  // ========================================
+  // DEPENDENCIES
+  // ========================================
+
   private readonly eventsService = inject(EventsService);
-
   private readonly categoriesService = inject(CategoriesService);
-
   private readonly favoritesService = inject(FavoritesService);
-
   private readonly feedback = inject(UiFeedbackService);
-
   private readonly recommendationsService = inject(RecommendationsService);
-
   private readonly authService = inject(AuthService);
-
   private readonly destroyRef = inject(DestroyRef);
 
-  // Identify the login session that opened Explore.
-  private readonly pageUserId = this.authService.getUserId();
+  // ========================================
+  // SESSION
+  // ========================================
 
+  private readonly pageUserId = this.authService.getUserId();
   private readonly pageSessionVersion = this.authService.getSessionVersion();
+
+  private readonly updatingFavoriteIds = new Set<number>();
+
+  // ========================================
+  // CAROUSEL TIMERS
+  // ========================================
 
   private heroInterval?: ReturnType<typeof setInterval>;
   private recommendedInterval?: ReturnType<typeof setInterval>;
   private exploreInterval?: ReturnType<typeof setInterval>;
 
-  private readonly updatingFavoriteIds = new Set<number>();
+  // ========================================
+  // LOADING STATUS
+  // ========================================
 
-  // Track successful initial loads.
-  // Empty API results are valid, but failed
-  // requests should not be cached as success.
   private heroLoaded = false;
   private recommendedLoaded = false;
   private exploreLoaded = false;
   private categoriesLoaded = false;
 
+  readonly isHeroLoading = signal(true);
+  readonly isRecommendedLoading = signal(true);
+  readonly isExploreLoading = signal(true);
+  readonly isCategoriesLoading = signal(true);
+
+  readonly heroError = signal<string | null>(null);
+  readonly recommendedError = signal<string | null>(null);
+  readonly exploreError = signal<string | null>(null);
+  readonly categoriesError = signal<string | null>(null);
+
+  // ========================================
+  // PAGE STATE
+  // ========================================
+
   readonly heroEvents = signal<EventResponse[]>([]);
-
   readonly recommendedEvents = signal<EventResponse[]>([]);
-
   readonly recommendationBatchId = signal<string | null>(null);
-
   readonly exploreEvents = signal<EventResponse[]>([]);
-
   readonly categories = signal<CategoryResponse[]>([]);
 
   readonly activeHeroIndex = signal(0);
@@ -107,10 +139,11 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
 
   readonly explorePages = computed(() => this.chunkEvents(this.exploreEvents(), 3));
 
+  // ========================================
+  // LIFECYCLE
+  // ========================================
+
   ngOnInit(): void {
-    // Restore the previous Explore content instantly.
-    // This also helps Angular restore scroll position
-    // without waiting for four new API responses.
     if (this.restorePreviousState()) {
       this.startHeroAutoSlide();
       this.startRecommendedAutoSlide();
@@ -132,6 +165,10 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
     this.saveCurrentState();
   }
 
+  // ========================================
+  // SESSION VALIDATION
+  // ========================================
+
   private isSameSession(): boolean {
     return (
       this.pageUserId !== null &&
@@ -139,6 +176,10 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
       this.authService.getSessionVersion() === this.pageSessionVersion
     );
   }
+
+  // ========================================
+  // CACHE
+  // ========================================
 
   private isFullyLoaded(): boolean {
     return this.heroLoaded && this.recommendedLoaded && this.exploreLoaded && this.categoriesLoaded;
@@ -151,31 +192,25 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
       return false;
     }
 
-    const isExpired = Date.now() - cached.savedAt > EXPLORE_CACHE_DURATION;
+    const expired = Date.now() - cached.savedAt > EXPLORE_CACHE_DURATION;
 
-    const isValid =
+    const valid =
       this.isSameSession() &&
       cached.userId === this.pageUserId &&
       cached.sessionVersion === this.pageSessionVersion &&
-      !isExpired;
+      !expired;
 
-    if (!isValid) {
+    if (!valid) {
       cachedExploreState = null;
       return false;
     }
 
     this.heroEvents.set([...cached.heroEvents]);
-
     this.recommendedEvents.set([...cached.recommendedEvents]);
-
     this.recommendationBatchId.set(cached.recommendationBatchId);
-
     this.exploreEvents.set([...cached.exploreEvents]);
-
     this.categories.set([...cached.categories]);
 
-    // Restore the carousel positions.
-    // Clamp indices in case a saved array is empty.
     this.activeHeroIndex.set(this.clampIndex(cached.activeHeroIndex, cached.heroEvents.length));
 
     this.activeRecommendedPage.set(
@@ -191,12 +226,20 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
     this.exploreLoaded = true;
     this.categoriesLoaded = true;
 
+    this.isHeroLoading.set(false);
+    this.isRecommendedLoading.set(false);
+    this.isExploreLoading.set(false);
+    this.isCategoriesLoading.set(false);
+
+    this.heroError.set(null);
+    this.recommendedError.set(null);
+    this.exploreError.set(null);
+    this.categoriesError.set(null);
+
     return true;
   }
 
   private saveCurrentState(): void {
-    // Do not save data from another session
-    // or an incomplete/failed initial load.
     if (!this.isSameSession() || this.pageUserId === null || !this.isFullyLoaded()) {
       return;
     }
@@ -206,19 +249,13 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
       sessionVersion: this.pageSessionVersion,
 
       heroEvents: [...this.heroEvents()],
-
       recommendedEvents: [...this.recommendedEvents()],
-
       recommendationBatchId: this.recommendationBatchId(),
-
       exploreEvents: [...this.exploreEvents()],
-
       categories: [...this.categories()],
 
       activeHeroIndex: this.activeHeroIndex(),
-
       activeRecommendedPage: this.activeRecommendedPage(),
-
       activeExplorePage: this.activeExplorePage(),
 
       savedAt: Date.now(),
@@ -233,9 +270,9 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
     return Math.max(0, Math.min(index, length - 1));
   }
 
-  // ------------------------------------
+  // ========================================
   // CAROUSEL CONTROLS
-  // ------------------------------------
+  // ========================================
 
   setHero(index: number): void {
     this.activeHeroIndex.set(index);
@@ -252,12 +289,12 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
     this.startExploreAutoSlide();
   }
 
-  // ------------------------------------
+  // ========================================
   // FAVORITES
-  // ------------------------------------
+  // ========================================
 
   toggleFavorite(event: EventResponse): void {
-    if (this.updatingFavoriteIds.has(event.id)) {
+    if (!this.isSameSession() || this.updatingFavoriteIds.has(event.id)) {
       return;
     }
 
@@ -277,9 +314,7 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
         }
 
         this.updateFavoriteState(event.id, !wasFavorite);
-
         this.updatingFavoriteIds.delete(event.id);
-
         this.saveCurrentState();
 
         if (wasFavorite) {
@@ -303,11 +338,18 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ------------------------------------
-  // INITIAL DATA LOADING
-  // ------------------------------------
+  // ========================================
+  // HERO API
+  // ========================================
 
-  private loadHeroEvents(): void {
+  loadHeroEvents(): void {
+    if (this.isHeroLoading() && this.heroError() === null && this.heroLoaded) {
+      return;
+    }
+
+    this.isHeroLoading.set(true);
+    this.heroError.set(null);
+
     this.eventsService
       .getEvents({
         pageNumber: 1,
@@ -325,18 +367,33 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
           this.activeHeroIndex.set(0);
 
           this.heroLoaded = true;
+          this.isHeroLoading.set(false);
 
           this.startHeroAutoSlide();
           this.saveCurrentState();
         },
 
         error: (error) => {
+          if (!this.isSameSession()) {
+            return;
+          }
+
           console.error('Failed to load hero events', error);
+
+          this.isHeroLoading.set(false);
+          this.heroError.set('Could not load featured events. Please try again.');
         },
       });
   }
 
-  private loadRecommendedEvents(): void {
+  // ========================================
+  // RECOMMENDATIONS API
+  // ========================================
+
+  loadRecommendedEvents(): void {
+    this.isRecommendedLoading.set(true);
+    this.recommendedError.set(null);
+
     this.recommendationsService
       .generateRecommendations({
         pageSize: 5,
@@ -349,27 +406,40 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
           }
 
           this.recommendationBatchId.set(response.batchId);
-
           this.recommendedEvents.set(response.events);
-
           this.activeRecommendedPage.set(0);
 
           this.recommendedLoaded = true;
+          this.isRecommendedLoading.set(false);
 
           this.startRecommendedAutoSlide();
           this.saveCurrentState();
         },
 
         error: (error) => {
+          if (!this.isSameSession()) {
+            return;
+          }
+
           console.error('Failed to load recommended events', error);
 
           this.recommendationBatchId.set(null);
           this.recommendedEvents.set([]);
+
+          this.isRecommendedLoading.set(false);
+          this.recommendedError.set('Could not load your recommendations. Please try again.');
         },
       });
   }
 
-  private loadExploreEvents(): void {
+  // ========================================
+  // EXPLORE EVENTS API
+  // ========================================
+
+  loadExploreEvents(): void {
+    this.isExploreLoading.set(true);
+    this.exploreError.set(null);
+
     this.eventsService
       .getEvents({
         pageNumber: 1,
@@ -384,22 +454,36 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
           }
 
           this.exploreEvents.set(response.data);
-
           this.activeExplorePage.set(0);
 
           this.exploreLoaded = true;
+          this.isExploreLoading.set(false);
 
           this.startExploreAutoSlide();
           this.saveCurrentState();
         },
 
         error: (error) => {
+          if (!this.isSameSession()) {
+            return;
+          }
+
           console.error('Failed to load explore events', error);
+
+          this.isExploreLoading.set(false);
+          this.exploreError.set('Could not load events. Please try again.');
         },
       });
   }
 
-  private loadCategories(): void {
+  // ========================================
+  // CATEGORIES API
+  // ========================================
+
+  loadCategories(): void {
+    this.isCategoriesLoading.set(true);
+    this.categoriesError.set(null);
+
     this.categoriesService
       .getCategories()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -412,19 +496,27 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
           this.categories.set(response.slice(0, 6));
 
           this.categoriesLoaded = true;
+          this.isCategoriesLoading.set(false);
 
           this.saveCurrentState();
         },
 
         error: (error) => {
+          if (!this.isSameSession()) {
+            return;
+          }
+
           console.error('Failed to load categories', error);
+
+          this.isCategoriesLoading.set(false);
+          this.categoriesError.set('Could not load categories. Please try again.');
         },
       });
   }
 
-  // ------------------------------------
+  // ========================================
   // AUTO SLIDE
-  // ------------------------------------
+  // ========================================
 
   private startHeroAutoSlide(): void {
     this.stopHeroAutoSlide();
@@ -489,9 +581,9 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
     }
   }
 
-  // ------------------------------------
+  // ========================================
   // HELPERS
-  // ------------------------------------
+  // ========================================
 
   private chunkEvents(events: EventResponse[], size: number): EventResponse[][] {
     const chunks: EventResponse[][] = [];

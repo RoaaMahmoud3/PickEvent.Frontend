@@ -36,7 +36,7 @@
         <button
           type="button"
           (click)="openCreateForm()"
-          [disabled]="isSaving()"
+          [disabled]="!isReady() || isLoading() || isSaving() || isArchiving() !== null"
           class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-[#E9A35A] bg-linear-to-r from-[#F29A45] to-[#F6C36B] px-6 py-3 text-base font-extrabold text-[#2B2118] shadow-[0_8px_18px_rgba(231,145,63,0.22)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
         >
           <svg lucidePlus [size]="18"></svg>
@@ -343,18 +343,17 @@
 
     <!-- Loading -->
     @if (isLoading()) {
-      <div class="space-y-3">
-        <div
-          class="h-32 animate-pulse rounded-2xl border border-[#EADFD4] bg-white dark:border-(--admin-border) dark:bg-(--admin-surface)"
-        ></div>
-        <div
-          class="h-32 animate-pulse rounded-2xl border border-[#EADFD4] bg-white dark:border-(--admin-border) dark:bg-(--admin-surface)"
-        ></div>
-        <div
-          class="h-32 animate-pulse rounded-2xl border border-[#EADFD4] bg-white dark:border-(--admin-border) dark:bg-(--admin-surface)"
-        ></div>
-      </div>
-    } @else {
+      <app-skeleton variant="admin-sessions" [count]="4" />
+
+      <!-- Error -->
+    } @else if (errorMessage()) {
+      <app-error-state
+        title="Sessions unavailable"
+        [message]="errorMessage()!"
+        [showRetry]="canRetry()"
+        (retry)="retryLoad()"
+      />
+    } @else if (isReady()) {
       <!-- Empty -->
       @if (sessions().length === 0) {
         <div
@@ -578,6 +577,7 @@
                     <button
                       type="button"
                       (click)="editSession(session)"
+                      [disabled]="isSaving() || isArchiving() !== null || !isReady()"
                       class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-[#D8E5F1] bg-[#F4F9FD] px-4 py-2.5 text-sm font-bold text-[#557FA8] transition hover:bg-[#EAF3FA] dark:border-sky-400/30 dark:bg-sky-400/15 dark:text-sky-300 dark:hover:bg-sky-400/25"
                     >
                       <svg lucidePencil [size]="15"></svg>
@@ -587,7 +587,7 @@
                     <button
                       type="button"
                       (click)="archiveSession(session)"
-                      [disabled]="isArchiving() !== null"
+                      [disabled]="isSaving() || isArchiving() !== null || !isReady()"
                       class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-[#F0D1CC] bg-[#FFF4F2] px-4 py-2.5 text-sm font-bold text-[#B65B50] transition hover:bg-[#FBE8E5] disabled:cursor-not-allowed disabled:opacity-60 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-300 dark:hover:bg-red-400/20"
                     >
                       <svg lucideTrash2 [size]="15"></svg>
@@ -675,7 +675,7 @@
           <button
             type="button"
             (click)="confirmArchive()"
-            [disabled]="isArchiving() !== null"
+            [disabled]="isSaving() || isArchiving() !== null || !isReady()"
             class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-[#F0D1CC] bg-[#FFF0ED] px-5 py-3 text-base font-extrabold text-[#B65B50] transition hover:bg-[#FBE4DF] disabled:cursor-not-allowed disabled:opacity-60 dark:border-red-400/30 dark:bg-red-400/15 dark:text-red-300 dark:hover:bg-red-400/25"
           >
             <svg lucideTrash2 [size]="17"></svg>

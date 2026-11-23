@@ -37,7 +37,7 @@
         <button
           type="button"
           (click)="save()"
-          [disabled]="isSaving() || isLoading()"
+          [disabled]="isSaving() || !isReady() || isLoading()"
           class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-[#E9A35A] bg-linear-to-r from-[#F29A45] to-[#F6C36B] px-6 py-3 text-base font-extrabold text-[#2B2118] shadow-[0_8px_18px_rgba(231,145,63,0.22)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
         >
           <svg lucideSave [size]="18"></svg>
@@ -55,20 +55,17 @@
 
     <!-- Loading -->
     @if (isLoading()) {
-      <div class="space-y-4">
-        <div
-          class="h-40 animate-pulse rounded-2xl border border-[#EADFD4] bg-white dark:border-(--admin-border) dark:bg-(--admin-surface)"
-        ></div>
-
-        <div
-          class="h-52 animate-pulse rounded-2xl border border-[#EADFD4] bg-white dark:border-(--admin-border) dark:bg-(--admin-surface)"
-        ></div>
-
-        <div
-          class="h-44 animate-pulse rounded-2xl border border-[#EADFD4] bg-white dark:border-(--admin-border) dark:bg-(--admin-surface)"
-        ></div>
-      </div>
-    } @else {
+      <app-skeleton variant="admin-form" [count]="4" />
+      <!-- Error -->
+    } @else if (errorMessage()) {
+      <app-error-state
+        title="Booking configuration unavailable"
+        [message]="errorMessage()!"
+        [showRetry]="canRetry()"
+        (retry)="retryLoad()"
+      />
+    } @else if (isReady()) {
+      <!-- Configuration Form -->
       <form [formGroup]="form" class="space-y-4">
         <!-- =====================================
              BOOKING SETUP
@@ -394,7 +391,7 @@
           <button
             type="button"
             (click)="save()"
-            [disabled]="isSaving()"
+            [disabled]="isSaving() || !isReady()"
             class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-[#E9A35A] bg-linear-to-r from-[#F29A45] to-[#F6C36B] px-6 py-3 text-base font-extrabold text-[#2B2118] shadow-[0_8px_18px_rgba(231,145,63,0.22)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <svg lucideSave [size]="18"></svg>

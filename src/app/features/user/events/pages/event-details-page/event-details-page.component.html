@@ -1,6 +1,20 @@
 <section class="min-h-screen dark:text-(--theme-text)">
   <div class="mx-auto w-full max-w-7xl px-6 py-10">
-    @if (event()) {
+    <!-- LOADING STATE -->
+    @if (isEventLoading()) {
+      <app-skeleton variant="event-details" />
+
+      <!-- ERROR STATE -->
+    } @else if (eventError()) {
+      <app-error-state
+        title="Event unavailable"
+        [message]="eventError()!"
+        [showRetry]="pageEventIdIsValid"
+        (retry)="retryLoadEvent()"
+      />
+
+      <!-- EVENT CONTENT -->
+    } @else if (event()) {
       <!-- Back -->
       <div class="mb-6">
         <a
@@ -336,400 +350,421 @@
       <!-- Reviews -->
       <app-reviews-section [eventId]="event()!.id" (reviewsChanged)="onReviewsChanged()" />
 
-      <!-- Booking Area -->
-      <div class="mt-8 max-w-5xl">
-        <div
-          class="rounded-2xl bg-white p-4 shadow-[0_0_0_1px_rgba(249,115,22,0.08),0_10px_24px_rgba(249,115,22,0.10)] dark:border dark:border-(--theme-border) dark:bg-(--theme-surface) dark:shadow-xl"
-        >
-          <!-- Date -->
-          <div>
-            <div class="flex items-center gap-2">
-              <span
-                class="flex h-7 w-7 items-center justify-center rounded-full bg-orange-500 text-xs font-bold text-white"
-              >
-                1
-              </span>
-
-              <div>
-                <p class="text-sm font-bold text-orange-500">Choose a Date</p>
-                <p class="text-[11px] text-slate-500 dark:text-(--theme-text-muted)">
-                  Select an available date
-                </p>
-              </div>
-            </div>
-
-            @if (availableDates().length > 0) {
-              <div class="mt-3 flex gap-2 overflow-x-auto pb-2">
-                @for (day of availableDates(); track day.dateKey) {
-                  <button
-                    type="button"
-                    (click)="selectDate(day.dateKey)"
-                    [disabled]="!bookingConfiguration() || isDateUnavailable(day.dateKey)"
-                    class="flex min-w-14.5 flex-col items-center justify-center rounded-xl border px-2 py-2 transition disabled:cursor-not-allowed disabled:opacity-40 dark:border-(--theme-border) dark:hover:border-orange-500"
-                    [class.border-orange-500]="selectedDate() === day.dateKey"
-                    [class.bg-orange-50]="selectedDate() === day.dateKey"
-                    [class.border-slate-200]="selectedDate() !== day.dateKey"
-                    [class.bg-white]="selectedDate() !== day.dateKey"
-                    [class.dark:bg-(--theme-surface-muted)]="selectedDate() === day.dateKey"
-                    [class.dark:bg-(--theme-surface-raised)]="selectedDate() !== day.dateKey"
-                    [class.dark:border-orange-500]="selectedDate() === day.dateKey"
-                  >
-                    <span
-                      class="text-[8px] font-bold uppercase text-slate-400 dark:text-(--theme-text-muted)"
-                    >
-                      {{ day.date | date: 'EEE' }}
-                    </span>
-
-                    <span
-                      class="text-base font-extrabold dark:text-(--theme-text)"
-                      [class.text-orange-500]="selectedDate() === day.dateKey"
-                      [class.text-slate-800]="selectedDate() !== day.dateKey"
-                      [class.dark:text-orange-300]="selectedDate() === day.dateKey"
-                    >
-                      {{ day.date | date: 'dd' }}
-                    </span>
-
-                    <span class="text-[9px] text-slate-400 dark:text-(--theme-text-muted)">
-                      {{ day.date | date: 'MMM' }}
-                    </span>
-                  </button>
-                }
-              </div>
-            } @else {
-              <p class="mt-3 text-sm text-slate-500 dark:text-(--theme-text-muted)">
-                No dates are currently scheduled.
-              </p>
-            }
-          </div>
-
-          <!-- Time -->
-          @if (selectedDate() && bookingConfiguration()?.requiresTimeSlot) {
-            <div class="mt-4 border-t border-slate-100 pt-4 dark:border-(--theme-border)">
+      <!-- BOOKING DATA -->
+      @if (bookingDataError()) {
+        <div class="mt-8 max-w-5xl">
+          <app-error-state
+            title="Booking options unavailable"
+            [message]="bookingDataError()!"
+            (retry)="retryBookingData()"
+          />
+        </div>
+      } @else if (isBookingDataLoading()) {
+        <div class="mt-8 max-w-5xl">
+          <app-skeleton variant="checkout" [count]="2" />
+        </div>
+      } @else {
+        <!-- Booking Area -->
+        <div class="mt-8 max-w-5xl">
+          <div
+            class="rounded-2xl bg-white p-4 shadow-[0_0_0_1px_rgba(249,115,22,0.08),0_10px_24px_rgba(249,115,22,0.10)] dark:border dark:border-(--theme-border) dark:bg-(--theme-surface) dark:shadow-xl"
+          >
+            <!-- Date -->
+            <div>
               <div class="flex items-center gap-2">
                 <span
                   class="flex h-7 w-7 items-center justify-center rounded-full bg-orange-500 text-xs font-bold text-white"
                 >
-                  2
+                  1
                 </span>
 
                 <div>
-                  <p class="text-sm font-bold text-orange-500">Choose a Time</p>
+                  <p class="text-sm font-bold text-orange-500">Choose a Date</p>
                   <p class="text-[11px] text-slate-500 dark:text-(--theme-text-muted)">
-                    Select an available time
+                    Select an available date
                   </p>
                 </div>
               </div>
 
-              <div class="mt-3 flex flex-wrap gap-2">
-                @for (session of selectedDateSessions(); track session.id) {
-                  <button
-                    type="button"
-                    [disabled]="isSessionUnavailable(session)"
-                    (click)="selectSession(session.id)"
-                    class="rounded-lg border px-3 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed dark:border-(--theme-border) dark:text-(--theme-text) dark:hover:border-orange-500 dark:disabled:opacity-40"
-                    [class.border-orange-500]="selectedSessionId() === session.id"
-                    [class.bg-orange-500]="selectedSessionId() === session.id"
-                    [class.text-white]="selectedSessionId() === session.id"
-                    [class.border-slate-200]="selectedSessionId() !== session.id"
-                    [class.bg-slate-100]="isSessionUnavailable(session)"
-                    [class.text-slate-400]="isSessionUnavailable(session)"
-                    [class.cursor-not-allowed]="isSessionUnavailable(session)"
-                    [class.dark:bg-(--theme-surface-raised)]="selectedSessionId() !== session.id"
-                    [class.dark:bg-orange-500]="selectedSessionId() === session.id"
-                    [class.dark:text-white]="selectedSessionId() === session.id"
-                  >
-                    {{ session.startDateTime | date: 'h:mm a' }}
+              @if (availableDates().length > 0) {
+                <div class="mt-3 flex gap-2 overflow-x-auto pb-2">
+                  @for (day of availableDates(); track day.dateKey) {
+                    <button
+                      type="button"
+                      (click)="selectDate(day.dateKey)"
+                      [disabled]="!bookingConfiguration() || isDateUnavailable(day.dateKey)"
+                      class="flex min-w-14.5 flex-col items-center justify-center rounded-xl border px-2 py-2 transition disabled:cursor-not-allowed disabled:opacity-40 dark:border-(--theme-border) dark:hover:border-orange-500"
+                      [class.border-orange-500]="selectedDate() === day.dateKey"
+                      [class.bg-orange-50]="selectedDate() === day.dateKey"
+                      [class.border-slate-200]="selectedDate() !== day.dateKey"
+                      [class.bg-white]="selectedDate() !== day.dateKey"
+                      [class.dark:bg-(--theme-surface-muted)]="selectedDate() === day.dateKey"
+                      [class.dark:bg-(--theme-surface-raised)]="selectedDate() !== day.dateKey"
+                      [class.dark:border-orange-500]="selectedDate() === day.dateKey"
+                    >
+                      <span
+                        class="text-[8px] font-bold uppercase text-slate-400 dark:text-(--theme-text-muted)"
+                      >
+                        {{ day.date | date: 'EEE' }}
+                      </span>
 
-                    @if (session.endDateTime) {
-                      -
-                      {{ session.endDateTime | date: 'h:mm a' }}
-                    }
+                      <span
+                        class="text-base font-extrabold dark:text-(--theme-text)"
+                        [class.text-orange-500]="selectedDate() === day.dateKey"
+                        [class.text-slate-800]="selectedDate() !== day.dateKey"
+                        [class.dark:text-orange-300]="selectedDate() === day.dateKey"
+                      >
+                        {{ day.date | date: 'dd' }}
+                      </span>
 
-                    @if (session.availableTickets <= 0) {
-                      <span class="ml-1 font-bold">Sold Out</span>
-                    } @else if (session.status.toLowerCase() !== 'active') {
-                      <span class="ml-1 font-bold">Unavailable</span>
-                    } @else if (isSessionUnavailable(session)) {
-                      <span class="ml-1 font-bold">Started</span>
-                    }
-                  </button>
-                }
-              </div>
-            </div>
-          }
-
-          <!-- Ticket / Package -->
-          @if (packageStepVisible()) {
-            <div class="mt-4 border-t border-slate-100 pt-4 dark:border-(--theme-border)">
-              <div class="flex items-center gap-2">
-                <span
-                  class="flex h-7 w-7 items-center justify-center rounded-full bg-orange-500 text-xs font-bold text-white"
-                >
-                  {{ bookingConfiguration()?.requiresTimeSlot ? 3 : 2 }}
-                </span>
-
-                <div>
-                  <p class="text-sm font-bold text-orange-500">Choose Your Option</p>
-                  <p class="text-[11px] text-slate-500 dark:text-(--theme-text-muted)">
-                    Select the ticket or package you want
-                  </p>
+                      <span class="text-[9px] text-slate-400 dark:text-(--theme-text-muted)">
+                        {{ day.date | date: 'MMM' }}
+                      </span>
+                    </button>
+                  }
                 </div>
-              </div>
-
-              @if (allPackagesSoldOut()) {
-                <p class="mt-3 text-sm font-semibold text-rose-500">
-                  All ticket options are currently sold out.
+              } @else {
+                <p class="mt-3 text-sm text-slate-500 dark:text-(--theme-text-muted)">
+                  No dates are currently scheduled.
                 </p>
               }
+            </div>
 
-              <div class="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                @for (packageItem of availableTicketPackages(); track packageItem.id) {
-                  @let details = getPackageDetails(packageItem);
-
-                  <button
-                    type="button"
-                    [disabled]="packageItem.availableTickets <= 0"
-                    (click)="selectPackage(packageItem.id)"
-                    class="flex h-full flex-col rounded-xl border p-3 text-left transition dark:border-(--theme-border) dark:text-(--theme-text) dark:disabled:opacity-50"
-                    [class.border-orange-500]="selectedPackageId() === packageItem.id"
-                    [class.bg-orange-50]="selectedPackageId() === packageItem.id"
-                    [class.border-slate-200]="selectedPackageId() !== packageItem.id"
-                    [class.bg-white]="selectedPackageId() !== packageItem.id"
-                    [class.opacity-50]="packageItem.availableTickets <= 0"
-                    [class.cursor-not-allowed]="packageItem.availableTickets <= 0"
-                    [class.dark:bg-(--theme-surface-muted)]="selectedPackageId() === packageItem.id"
-                    [class.dark:bg-(--theme-surface-raised)]="
-                      selectedPackageId() !== packageItem.id
-                    "
-                    [class.dark:border-orange-500]="selectedPackageId() === packageItem.id"
+            <!-- Time -->
+            @if (selectedDate() && bookingConfiguration()?.requiresTimeSlot) {
+              <div class="mt-4 border-t border-slate-100 pt-4 dark:border-(--theme-border)">
+                <div class="flex items-center gap-2">
+                  <span
+                    class="flex h-7 w-7 items-center justify-center rounded-full bg-orange-500 text-xs font-bold text-white"
                   >
-                    <div class="flex items-start justify-between gap-2">
-                      <div>
-                        <p class="text-sm font-bold text-slate-900 dark:text-(--theme-text)">
-                          {{ packageItem.name }}
-                        </p>
+                    2
+                  </span>
 
-                        <p class="mt-0.5 text-base font-extrabold text-orange-500">
-                          {{ event()!.currency }}
-                          {{ packageItem.price }}
+                  <div>
+                    <p class="text-sm font-bold text-orange-500">Choose a Time</p>
+                    <p class="text-[11px] text-slate-500 dark:text-(--theme-text-muted)">
+                      Select an available time
+                    </p>
+                  </div>
+                </div>
 
-                          @if (isPerPerson()) {
-                            <span
-                              class="text-[10px] font-semibold text-slate-500 dark:text-(--theme-text-muted)"
+                <div class="mt-3 flex flex-wrap gap-2">
+                  @for (session of selectedDateSessions(); track session.id) {
+                    <button
+                      type="button"
+                      [disabled]="isSessionUnavailable(session)"
+                      (click)="selectSession(session.id)"
+                      class="rounded-lg border px-3 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed dark:border-(--theme-border) dark:text-(--theme-text) dark:hover:border-orange-500 dark:disabled:opacity-40"
+                      [class.border-orange-500]="selectedSessionId() === session.id"
+                      [class.bg-orange-500]="selectedSessionId() === session.id"
+                      [class.text-white]="selectedSessionId() === session.id"
+                      [class.border-slate-200]="selectedSessionId() !== session.id"
+                      [class.bg-slate-100]="isSessionUnavailable(session)"
+                      [class.text-slate-400]="isSessionUnavailable(session)"
+                      [class.cursor-not-allowed]="isSessionUnavailable(session)"
+                      [class.dark:bg-(--theme-surface-raised)]="selectedSessionId() !== session.id"
+                      [class.dark:bg-orange-500]="selectedSessionId() === session.id"
+                      [class.dark:text-white]="selectedSessionId() === session.id"
+                    >
+                      {{ session.startDateTime | date: 'h:mm a' }}
+
+                      @if (session.endDateTime) {
+                        -
+                        {{ session.endDateTime | date: 'h:mm a' }}
+                      }
+
+                      @if (session.availableTickets <= 0) {
+                        <span class="ml-1 font-bold">Sold Out</span>
+                      } @else if (session.status.toLowerCase() !== 'active') {
+                        <span class="ml-1 font-bold">Unavailable</span>
+                      } @else if (isSessionUnavailable(session)) {
+                        <span class="ml-1 font-bold">Started</span>
+                      }
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+
+            <!-- Ticket / Package -->
+            @if (packageStepVisible()) {
+              <div class="mt-4 border-t border-slate-100 pt-4 dark:border-(--theme-border)">
+                <div class="flex items-center gap-2">
+                  <span
+                    class="flex h-7 w-7 items-center justify-center rounded-full bg-orange-500 text-xs font-bold text-white"
+                  >
+                    {{ bookingConfiguration()?.requiresTimeSlot ? 3 : 2 }}
+                  </span>
+
+                  <div>
+                    <p class="text-sm font-bold text-orange-500">Choose Your Option</p>
+                    <p class="text-[11px] text-slate-500 dark:text-(--theme-text-muted)">
+                      Select the ticket or package you want
+                    </p>
+                  </div>
+                </div>
+
+                @if (allPackagesSoldOut()) {
+                  <p class="mt-3 text-sm font-semibold text-rose-500">
+                    All ticket options are currently sold out.
+                  </p>
+                }
+
+                <div class="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  @for (packageItem of availableTicketPackages(); track packageItem.id) {
+                    @let details = getPackageDetails(packageItem);
+
+                    <button
+                      type="button"
+                      [disabled]="packageItem.availableTickets <= 0"
+                      (click)="selectPackage(packageItem.id)"
+                      class="flex h-full flex-col rounded-xl border p-3 text-left transition dark:border-(--theme-border) dark:text-(--theme-text) dark:disabled:opacity-50"
+                      [class.border-orange-500]="selectedPackageId() === packageItem.id"
+                      [class.bg-orange-50]="selectedPackageId() === packageItem.id"
+                      [class.border-slate-200]="selectedPackageId() !== packageItem.id"
+                      [class.bg-white]="selectedPackageId() !== packageItem.id"
+                      [class.opacity-50]="packageItem.availableTickets <= 0"
+                      [class.cursor-not-allowed]="packageItem.availableTickets <= 0"
+                      [class.dark:bg-(--theme-surface-muted)]="
+                        selectedPackageId() === packageItem.id
+                      "
+                      [class.dark:bg-(--theme-surface-raised)]="
+                        selectedPackageId() !== packageItem.id
+                      "
+                      [class.dark:border-orange-500]="selectedPackageId() === packageItem.id"
+                    >
+                      <div class="flex items-start justify-between gap-2">
+                        <div>
+                          <p class="text-sm font-bold text-slate-900 dark:text-(--theme-text)">
+                            {{ packageItem.name }}
+                          </p>
+
+                          <p class="mt-0.5 text-base font-extrabold text-orange-500">
+                            {{ event()!.currency }}
+                            {{ packageItem.price }}
+
+                            @if (isPerPerson()) {
+                              <span
+                                class="text-[10px] font-semibold text-slate-500 dark:text-(--theme-text-muted)"
+                              >
+                                per person
+                              </span>
+                            } @else if (isPerSession()) {
+                              <span
+                                class="text-[10px] font-semibold text-slate-500 dark:text-(--theme-text-muted)"
+                              >
+                                per session
+                              </span>
+                            }
+                          </p>
+
+                          @if (packageItem.availableTickets <= 0) {
+                            <p
+                              class="mt-1 text-[10px] font-bold uppercase tracking-[0.12em] text-rose-500"
                             >
-                              per person
-                            </span>
-                          } @else if (isPerSession()) {
+                              Sold Out
+                            </p>
+                          }
+                        </div>
+
+                        @if (selectedPackageId() === packageItem.id) {
+                          <span
+                            class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-orange-500 text-[10px] text-white"
+                          >
+                            ✓
+                          </span>
+                        }
+                      </div>
+
+                      @if (packageItem.description) {
+                        <div
+                          class="mt-2 border-t border-slate-100 pt-2 dark:border-(--theme-border)"
+                        >
+                          <p
+                            class="text-[9px] font-bold uppercase tracking-[0.12em] text-orange-500"
+                          >
+                            Includes
+                          </p>
+
+                          <p
+                            class="mt-1 line-clamp-3 text-[11px] leading-4 text-slate-600 dark:text-(--theme-text-muted)"
+                          >
+                            {{ packageItem.description }}
+                          </p>
+                        </div>
+                      }
+
+                      @if (
+                        details.durationMinutes ||
+                        details.peopleIncluded ||
+                        details.credits ||
+                        details.isRechargeable !== null
+                      ) {
+                        <div
+                          class="mt-auto flex flex-wrap gap-1.5 border-t border-slate-100 pt-2 dark:border-(--theme-border)"
+                        >
+                          @if (details.durationMinutes) {
                             <span
-                              class="text-[10px] font-semibold text-slate-500 dark:text-(--theme-text-muted)"
+                              class="rounded-full bg-orange-50 px-2 py-1 text-[10px] font-semibold text-orange-600 dark:bg-(--theme-surface-muted) dark:text-orange-300"
                             >
-                              per session
+                              ⏱ {{ formatDuration(details.durationMinutes) }}
                             </span>
                           }
+
+                          @if (details.peopleIncluded) {
+                            <span
+                              class="rounded-full bg-orange-50 px-2 py-1 text-[10px] font-semibold text-orange-600 dark:bg-(--theme-surface-muted) dark:text-orange-300"
+                            >
+                              👥 {{ details.peopleIncluded }} people
+                            </span>
+                          }
+
+                          @if (details.credits) {
+                            <span
+                              class="rounded-full bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-700 dark:bg-(--theme-surface-muted) dark:text-amber-300"
+                            >
+                              🎮 {{ details.credits }} credits
+                            </span>
+                          }
+
+                          @if (details.isRechargeable === true) {
+                            <span
+                              class="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700 dark:bg-(--theme-surface-muted) dark:text-emerald-300"
+                            >
+                              Rechargeable
+                            </span>
+                          }
+                        </div>
+                      }
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+
+            <!-- Quantity + Summary -->
+            @if (quantityStepVisible()) {
+              <div
+                class="mt-4 grid gap-3 border-t border-slate-100 pt-4 md:grid-cols-[auto_1fr] dark:border-(--theme-border)"
+              >
+                <!-- Quantity / People -->
+                <div>
+                  <p class="text-sm font-bold text-slate-900 dark:text-(--theme-text)">
+                    {{ isPerPerson() ? 'Number of People' : 'Quantity' }}
+                  </p>
+
+                  @if (isPerPerson()) {
+                    <p class="text-[11px] text-slate-500 dark:text-(--theme-text-muted)">
+                      Minimum {{ minimumQuantity() }} · Maximum {{ maximumQuantity() }}
+                    </p>
+                  } @else {
+                    <p class="text-[11px] text-slate-500 dark:text-(--theme-text-muted)">
+                      Up to {{ maximumQuantity() }} available
+                    </p>
+                  }
+
+                  @if (availabilityBelowMinimum()) {
+                    <p class="mt-2 max-w-xs text-xs font-semibold text-rose-500">
+                      Only {{ availableQuantity() }} spots remaining — minimum booking is
+                      {{ minimumQuantity() }} people.
+                    </p>
+                  }
+
+                  <div
+                    class="mt-2 flex w-fit items-center overflow-hidden rounded-lg border border-slate-200 dark:border-(--theme-border)"
+                  >
+                    <button
+                      type="button"
+                      (click)="decreaseQuantity()"
+                      [disabled]="availabilityBelowMinimum() || quantity() <= minimumQuantity()"
+                      class="h-9 w-9 text-base font-bold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted)"
+                      aria-label="Decrease quantity"
+                    >
+                      −
+                    </button>
+
+                    <span
+                      class="flex h-9 min-w-10 items-center justify-center border-x border-slate-200 px-2 text-sm font-bold text-slate-900 dark:border-(--theme-border) dark:text-(--theme-text)"
+                    >
+                      {{ quantity() }}
+                    </span>
+
+                    <button
+                      type="button"
+                      (click)="increaseQuantity()"
+                      [disabled]="availabilityBelowMinimum() || quantity() >= maximumQuantity()"
+                      class="h-9 w-9 text-base font-bold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted)"
+                      aria-label="Increase quantity"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Summary -->
+                @if (summaryVisible()) {
+                  <div
+                    class="rounded-xl border border-orange-100 bg-orange-50 px-4 py-3 dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
+                  >
+                    <div
+                      class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-(--theme-text-muted)"
+                    >
+                      <span> 📅 {{ selectedDate() | date: 'dd MMM' }} </span>
+
+                      @if (bookingConfiguration()?.requiresTimeSlot && selectedSession()) {
+                        <span> 🕒 {{ selectedSession()!.startDateTime | date: 'h:mm a' }} </span>
+                      }
+
+                      @if (selectedPackage()) {
+                        <span> 🎟 {{ selectedPackage()!.name }} </span>
+                      }
+
+                      @if (isPerPerson()) {
+                        <span>
+                          👥 {{ quantity() }}
+                          {{ quantity() === 1 ? 'person' : 'people' }}
+                        </span>
+                      } @else {
+                        <span>× {{ quantity() }}</span>
+                      }
+                    </div>
+
+                    <div class="mt-2 flex items-center justify-between gap-4">
+                      <div>
+                        <span class="text-[11px] text-slate-500 dark:text-(--theme-text-muted)">
+                          Total
+                        </span>
+
+                        <p class="text-lg font-extrabold text-orange-500">
+                          {{ event()!.currency }}
+                          {{ selectedTotalPrice() }}
                         </p>
 
-                        @if (packageItem.availableTickets <= 0) {
-                          <p
-                            class="mt-1 text-[10px] font-bold uppercase tracking-[0.12em] text-rose-500"
-                          >
-                            Sold Out
+                        @if (isPerPerson()) {
+                          <p class="text-[10px] text-slate-500 dark:text-(--theme-text-muted)">
+                            {{ event()!.currency }}
+                            {{ selectedUnitPrice() }}
+                            × {{ quantity() }} people
                           </p>
                         }
                       </div>
 
-                      @if (selectedPackageId() === packageItem.id) {
-                        <span
-                          class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-orange-500 text-[10px] text-white"
-                        >
-                          ✓
-                        </span>
-                      }
-                    </div>
-
-                    @if (packageItem.description) {
-                      <div class="mt-2 border-t border-slate-100 pt-2 dark:border-(--theme-border)">
-                        <p class="text-[9px] font-bold uppercase tracking-[0.12em] text-orange-500">
-                          Includes
-                        </p>
-
-                        <p
-                          class="mt-1 line-clamp-3 text-[11px] leading-4 text-slate-600 dark:text-(--theme-text-muted)"
-                        >
-                          {{ packageItem.description }}
-                        </p>
-                      </div>
-                    }
-
-                    @if (
-                      details.durationMinutes ||
-                      details.peopleIncluded ||
-                      details.credits ||
-                      details.isRechargeable !== null
-                    ) {
-                      <div
-                        class="mt-auto flex flex-wrap gap-1.5 border-t border-slate-100 pt-2 dark:border-(--theme-border)"
+                      <button
+                        type="button"
+                        (click)="addToBasket()"
+                        [disabled]="isAddingToBasket()"
+                        class="rounded-lg bg-orange-500 px-5 py-2 text-sm font-bold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-60"
                       >
-                        @if (details.durationMinutes) {
-                          <span
-                            class="rounded-full bg-orange-50 px-2 py-1 text-[10px] font-semibold text-orange-600 dark:bg-(--theme-surface-muted) dark:text-orange-300"
-                          >
-                            ⏱ {{ formatDuration(details.durationMinutes) }}
-                          </span>
-                        }
-
-                        @if (details.peopleIncluded) {
-                          <span
-                            class="rounded-full bg-orange-50 px-2 py-1 text-[10px] font-semibold text-orange-600 dark:bg-(--theme-surface-muted) dark:text-orange-300"
-                          >
-                            👥 {{ details.peopleIncluded }} people
-                          </span>
-                        }
-
-                        @if (details.credits) {
-                          <span
-                            class="rounded-full bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-700 dark:bg-(--theme-surface-muted) dark:text-amber-300"
-                          >
-                            🎮 {{ details.credits }} credits
-                          </span>
-                        }
-
-                        @if (details.isRechargeable === true) {
-                          <span
-                            class="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700 dark:bg-(--theme-surface-muted) dark:text-emerald-300"
-                          >
-                            Rechargeable
-                          </span>
-                        }
-                      </div>
-                    }
-                  </button>
-                }
-              </div>
-            </div>
-          }
-
-          <!-- Quantity + Summary -->
-          @if (quantityStepVisible()) {
-            <div
-              class="mt-4 grid gap-3 border-t border-slate-100 pt-4 md:grid-cols-[auto_1fr] dark:border-(--theme-border)"
-            >
-              <!-- Quantity / People -->
-              <div>
-                <p class="text-sm font-bold text-slate-900 dark:text-(--theme-text)">
-                  {{ isPerPerson() ? 'Number of People' : 'Quantity' }}
-                </p>
-
-                @if (isPerPerson()) {
-                  <p class="text-[11px] text-slate-500 dark:text-(--theme-text-muted)">
-                    Minimum {{ minimumQuantity() }} · Maximum {{ maximumQuantity() }}
-                  </p>
-                } @else {
-                  <p class="text-[11px] text-slate-500 dark:text-(--theme-text-muted)">
-                    Up to {{ maximumQuantity() }} available
-                  </p>
-                }
-
-                @if (availabilityBelowMinimum()) {
-                  <p class="mt-2 max-w-xs text-xs font-semibold text-rose-500">
-                    Only {{ availableQuantity() }} spots remaining — minimum booking is
-                    {{ minimumQuantity() }} people.
-                  </p>
-                }
-
-                <div
-                  class="mt-2 flex w-fit items-center overflow-hidden rounded-lg border border-slate-200 dark:border-(--theme-border)"
-                >
-                  <button
-                    type="button"
-                    (click)="decreaseQuantity()"
-                    [disabled]="availabilityBelowMinimum() || quantity() <= minimumQuantity()"
-                    class="h-9 w-9 text-base font-bold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted)"
-                    aria-label="Decrease quantity"
-                  >
-                    −
-                  </button>
-
-                  <span
-                    class="flex h-9 min-w-10 items-center justify-center border-x border-slate-200 px-2 text-sm font-bold text-slate-900 dark:border-(--theme-border) dark:text-(--theme-text)"
-                  >
-                    {{ quantity() }}
-                  </span>
-
-                  <button
-                    type="button"
-                    (click)="increaseQuantity()"
-                    [disabled]="availabilityBelowMinimum() || quantity() >= maximumQuantity()"
-                    class="h-9 w-9 text-base font-bold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted)"
-                    aria-label="Increase quantity"
-                  >
-                    +
-                  </button>
-                </div>
-              </div>
-
-              <!-- Summary -->
-              @if (summaryVisible()) {
-                <div
-                  class="rounded-xl border border-orange-100 bg-orange-50 px-4 py-3 dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
-                >
-                  <div
-                    class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-(--theme-text-muted)"
-                  >
-                    <span> 📅 {{ selectedDate() | date: 'dd MMM' }} </span>
-
-                    @if (bookingConfiguration()?.requiresTimeSlot && selectedSession()) {
-                      <span> 🕒 {{ selectedSession()!.startDateTime | date: 'h:mm a' }} </span>
-                    }
-
-                    @if (selectedPackage()) {
-                      <span> 🎟 {{ selectedPackage()!.name }} </span>
-                    }
-
-                    @if (isPerPerson()) {
-                      <span>
-                        👥 {{ quantity() }}
-                        {{ quantity() === 1 ? 'person' : 'people' }}
-                      </span>
-                    } @else {
-                      <span>× {{ quantity() }}</span>
-                    }
-                  </div>
-
-                  <div class="mt-2 flex items-center justify-between gap-4">
-                    <div>
-                      <span class="text-[11px] text-slate-500 dark:text-(--theme-text-muted)">
-                        Total
-                      </span>
-
-                      <p class="text-lg font-extrabold text-orange-500">
-                        {{ event()!.currency }}
-                        {{ selectedTotalPrice() }}
-                      </p>
-
-                      @if (isPerPerson()) {
-                        <p class="text-[10px] text-slate-500 dark:text-(--theme-text-muted)">
-                          {{ event()!.currency }}
-                          {{ selectedUnitPrice() }}
-                          × {{ quantity() }} people
-                        </p>
-                      }
+                        {{ isAddingToBasket() ? 'Adding...' : 'Add to Basket' }}
+                      </button>
                     </div>
-
-                    <button
-                      type="button"
-                      (click)="addToBasket()"
-                      [disabled]="isAddingToBasket()"
-                      class="rounded-lg bg-orange-500 px-5 py-2 text-sm font-bold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {{ isAddingToBasket() ? 'Adding...' : 'Add to Basket' }}
-                    </button>
                   </div>
-                </div>
-              }
-            </div>
-          }
+                }
+              </div>
+            }
+          </div>
         </div>
-      </div>
+      }
     }
   </div>
 </section>

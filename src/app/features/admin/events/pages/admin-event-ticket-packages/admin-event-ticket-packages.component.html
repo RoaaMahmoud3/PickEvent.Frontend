@@ -36,7 +36,7 @@
         <button
           type="button"
           (click)="openCreateForm()"
-          [disabled]="isSaving()"
+          [disabled]="!isReady() || isLoading() || isBusy()"
           class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-[#E9A35A] bg-linear-to-r from-[#F29A45] to-[#F6C36B] px-6 py-3 text-base font-extrabold text-[#271C13] shadow-[0_8px_20px_rgba(231,145,63,0.22)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
         >
           <svg lucidePlus [size]="18"></svg>
@@ -268,20 +268,17 @@
 
     <!-- Loading -->
     @if (isLoading()) {
-      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        @for (item of [1, 2, 3, 4, 5, 6]; track item) {
-          <div
-            class="animate-pulse rounded-2xl border border-[#EADFD4] bg-white p-5 shadow-sm dark:border-(--admin-border) dark:bg-(--admin-surface)"
-          >
-            <div class="h-5 w-1/2 rounded-full bg-[#F1EAE3] dark:bg-(--admin-surface-muted)"></div>
-            <div
-              class="mt-3 h-4 w-3/4 rounded-full bg-[#F1EAE3] dark:bg-(--admin-surface-muted)"
-            ></div>
-            <div class="mt-5 h-20 rounded-xl bg-[#F7F2ED] dark:bg-(--admin-surface-muted)"></div>
-          </div>
-        }
-      </div>
-    } @else {
+      <app-skeleton variant="admin-ticket-packages" [count]="6" />
+
+      <!-- Error -->
+    } @else if (errorMessage()) {
+      <app-error-state
+        title="Ticket packages unavailable"
+        [message]="errorMessage()!"
+        [showRetry]="canRetry()"
+        (retry)="retryLoad()"
+      />
+    } @else if (isReady()) {
       <!-- Summary -->
       <div
         class="mb-4 flex flex-col gap-3 rounded-2xl border border-[#EADFD4] bg-white px-5 py-4 shadow-sm sm:flex-row sm:items-center sm:justify-between dark:border-(--admin-border) dark:bg-(--admin-surface)"
@@ -418,6 +415,7 @@
                   <button
                     type="button"
                     (click)="openSessionManager(ticketPackage)"
+                    [disabled]="!isReady() || isBusy()"
                     class="mb-3 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#D7E4EF] bg-[#F2F8FC] px-4 py-2.5 text-sm font-extrabold text-[#557FA8] transition hover:bg-[#E5F0F8] dark:border-sky-400/30 dark:bg-sky-400/15 dark:text-sky-300 dark:hover:bg-sky-400/25"
                   >
                     <svg lucideTicket [size]="15"></svg>
@@ -428,6 +426,7 @@
                     <button
                       type="button"
                       (click)="editPackage(ticketPackage)"
+                      [disabled]="!isReady() || isBusy()"
                       class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#F0D1B3] bg-[#FFF5EB] px-4 py-2.5 text-sm font-extrabold text-[#C97839] transition hover:bg-[#FFE8D1] dark:border-orange-400/30 dark:bg-orange-400/15 dark:text-orange-300 dark:hover:bg-orange-400/25"
                     >
                       <svg lucidePencil [size]="15"></svg>
@@ -437,7 +436,7 @@
                     <button
                       type="button"
                       (click)="openArchiveModal(ticketPackage)"
-                      [disabled]="isArchiving() !== null"
+                      [disabled]="!isReady() || isBusy()"
                       class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-extrabold text-red-500 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-300 dark:hover:bg-red-400/20"
                     >
                       <svg lucideArchive [size]="15"></svg>
@@ -522,6 +521,14 @@
               </div>
             }
           </div>
+        } @else if (sessionErrorMessage()) {
+          <!-- Error -->
+          <app-error-state
+            title="Sessions unavailable"
+            [message]="sessionErrorMessage()!"
+            [showRetry]="sessionCanRetry()"
+            (retry)="retrySessionLoad()"
+          />
         } @else if (sessions().length === 0) {
           <div
             class="rounded-2xl border border-dashed border-[#D8E5EE] bg-[#F9FCFE] px-5 py-10 text-center dark:border-(--admin-border) dark:bg-(--admin-surface-raised)"

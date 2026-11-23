@@ -20,6 +20,10 @@ import {
 import { AuthService } from '../../../../auth/services/auth.service';
 import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
 
+import { SkeletonComponent } from '../../../../../shared/components/skeleton/skeleton.component';
+import { ErrorStateComponent } from '../../../../../shared/components/error-state/error-state.component';
+import { getImageUrl, handleImageError } from '../../../../../shared/helpers/image-url.helper';
+
 import { EventCardComponent } from '../../../events/components/event-card/event-card.component';
 import { EventResponse } from '../../../events/models/event.model';
 import { FavoritesService } from '../../../favorites/services/favorites.service';
@@ -33,7 +37,9 @@ import {
 
 import { RecommendationsService } from '../../../recommendations/services/recommendations.service';
 
-import { getImageUrl, handleImageError } from '../../../../../shared/helpers/image-url.helper';
+// ========================================
+// PAGE MODELS
+// ========================================
 
 interface MoodOption {
   label: string;
@@ -52,8 +58,11 @@ interface ForYouPageState {
   savedAt: number;
 }
 
-// One in-memory feed for the current login session.
-// Not saved in localStorage or sessionStorage. , No access or refresh tokens are stored.
+// ========================================
+// SESSION CACHE
+// ========================================
+
+// In-memory cache only; no authentication tokens stored.
 let cachedForYouState: ForYouPageState | null = null;
 
 const FOR_YOU_CACHE_DURATION = 15 * 60 * 1000;
@@ -65,6 +74,8 @@ const FOR_YOU_CACHE_DURATION = 15 * 60 * 1000;
     RouterLink,
     EventCardComponent,
     RecommendationImpressionDirective,
+    SkeletonComponent,
+    ErrorStateComponent,
     LucideChevronDown,
     LucideCoffee,
     LucideHeart,
@@ -81,89 +92,59 @@ const FOR_YOU_CACHE_DURATION = 15 * 60 * 1000;
   styleUrl: './for-you-page.component.css',
 })
 export class ForYouPageComponent implements OnInit, OnDestroy {
+  // ========================================
+  // DEPENDENCIES
+  // ========================================
+
   private readonly recommendationsService = inject(RecommendationsService);
-
   private readonly favoritesService = inject(FavoritesService);
-
   private readonly authService = inject(AuthService);
-
   private readonly feedback = inject(UiFeedbackService);
-
   private readonly destroyRef = inject(DestroyRef);
 
-  // Record the login session that created this page.
-  private readonly pageUserId = this.authService.getUserId();
+  // ========================================
+  // SESSION
+  // ========================================
 
+  private readonly pageUserId = this.authService.getUserId();
   private readonly pageSessionVersion = this.authService.getSessionVersion();
 
   private readonly updatingFavoriteIds = new Set<number>();
+
+  // ========================================
+  // PAGE STATE
+  // ========================================
 
   readonly getImageUrl = getImageUrl;
   readonly handleImageError = handleImageError;
 
   readonly events = signal<EventResponse[]>([]);
-
   readonly explanations = signal<RecommendationExplanationResponse[]>([]);
-
   readonly batchId = signal<string | null>(null);
 
   readonly selectedMood = signal<RecommendationMood | null>(null);
-
   readonly openedReasonEventId = signal<number | null>(null);
 
   readonly isMoodMenuOpen = signal(false);
   readonly isLoading = signal(false);
-
   readonly errorMessage = signal<string | null>(null);
 
   readonly pageSize = 12;
 
+  // ========================================
+  // MOOD OPTIONS
+  // ========================================
+
   readonly moodOptions: MoodOption[] = [
-    {
-      label: 'For You',
-      value: null,
-      tone: 'orange',
-    },
-    {
-      label: 'Laugh & Chill',
-      value: 'LaughAndChill',
-      tone: 'yellow',
-    },
-    {
-      label: 'Live Energy',
-      value: 'LiveEnergy',
-      tone: 'red',
-    },
-    {
-      label: 'Creative',
-      value: 'CreativeMood',
-      tone: 'purple',
-    },
-    {
-      label: 'Adventure',
-      value: 'AdventureMode',
-      tone: 'green',
-    },
-    {
-      label: 'Calm & Cozy',
-      value: 'CalmAndCozy',
-      tone: 'sage',
-    },
-    {
-      label: 'Family Time',
-      value: 'FamilyTime',
-      tone: 'blue',
-    },
-    {
-      label: 'Date Night',
-      value: 'DateNight',
-      tone: 'rose',
-    },
-    {
-      label: 'Surprise Me',
-      value: 'SurpriseMe',
-      tone: 'peach',
-    },
+    { label: 'For You', value: null, tone: 'orange' },
+    { label: 'Laugh & Chill', value: 'LaughAndChill', tone: 'yellow' },
+    { label: 'Live Energy', value: 'LiveEnergy', tone: 'red' },
+    { label: 'Creative', value: 'CreativeMood', tone: 'purple' },
+    { label: 'Adventure', value: 'AdventureMode', tone: 'green' },
+    { label: 'Calm & Cozy', value: 'CalmAndCozy', tone: 'sage' },
+    { label: 'Family Time', value: 'FamilyTime', tone: 'blue' },
+    { label: 'Date Night', value: 'DateNight', tone: 'rose' },
+    { label: 'Surprise Me', value: 'SurpriseMe', tone: 'peach' },
   ];
 
   readonly selectedMoodOption = computed(
@@ -179,9 +160,11 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
       ),
   );
 
+  // ========================================
+  // LIFECYCLE
+  // ========================================
+
   ngOnInit(): void {
-    // Reuse the previous feed immediately when possible.
-    // This avoids changing the card order when going Back.
     if (this.restorePreviousState()) {
       return;
     }
@@ -190,9 +173,12 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    // Preserve the latest valid state before navigating away.
     this.saveCurrentState();
   }
+
+  // ========================================
+  // SESSION VALIDATION
+  // ========================================
 
   private isSameSession(): boolean {
     return (
@@ -202,6 +188,10 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
     );
   }
 
+  // ========================================
+  // CACHE
+  // ========================================
+
   private restorePreviousState(): boolean {
     const cached = cachedForYouState;
 
@@ -209,29 +199,25 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
       return false;
     }
 
-    const isExpired = Date.now() - cached.savedAt > FOR_YOU_CACHE_DURATION;
+    const expired = Date.now() - cached.savedAt > FOR_YOU_CACHE_DURATION;
 
-    const isValid =
+    const valid =
       this.isSameSession() &&
       cached.userId === this.pageUserId &&
       cached.sessionVersion === this.pageSessionVersion &&
       cached.batchId.length > 0 &&
       cached.events.length > 0 &&
-      !isExpired;
+      !expired;
 
-    if (!isValid) {
+    if (!valid) {
       cachedForYouState = null;
       return false;
     }
 
     this.events.set([...cached.events]);
-
     this.explanations.set([...cached.explanations]);
-
     this.batchId.set(cached.batchId);
-
     this.selectedMood.set(cached.selectedMood);
-
     this.openedReasonEventId.set(cached.openedReasonEventId);
 
     this.isMoodMenuOpen.set(false);
@@ -244,8 +230,6 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
   private saveCurrentState(): void {
     const currentBatchId = this.batchId();
 
-    // Do not cache an empty feed or data
-    // from an outdated login session.
     if (
       !this.isSameSession() ||
       this.pageUserId === null ||
@@ -258,17 +242,11 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
     cachedForYouState = {
       userId: this.pageUserId,
       sessionVersion: this.pageSessionVersion,
-
       events: [...this.events()],
-
       explanations: [...this.explanations()],
-
       batchId: currentBatchId,
-
       selectedMood: this.selectedMood(),
-
       openedReasonEventId: this.openedReasonEventId(),
-
       savedAt: Date.now(),
     };
   }
@@ -277,9 +255,9 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
     cachedForYouState = null;
   }
 
-  // --------------------------------------------------
+  // ========================================
   // RECOMMENDATIONS
-  // --------------------------------------------------
+  // ========================================
 
   loadRecommendations(): void {
     this.requestRecommendations(this.selectedMood(), null);
@@ -311,9 +289,9 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
   }
 
   clearMood(): void {
-    this.closeMoodMenu();
-    this.selectMood(null);
-  }
+  this.closeMoodMenu();
+  this.selectMood(null);
+}
 
   refreshRecommendations(): void {
     if (this.isLoading()) {
@@ -322,6 +300,10 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
 
     this.requestRecommendations(this.selectedMood(), this.batchId());
   }
+
+  // ========================================
+  // EXPLANATIONS
+  // ========================================
 
   getReasons(eventId: number): string[] {
     return this.explanationsByEventId().get(eventId) ?? [];
@@ -335,9 +317,9 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
     return this.openedReasonEventId() === eventId;
   }
 
-  // --------------------------------------------------
+  // ========================================
   // FAVORITES
-  // --------------------------------------------------
+  // ========================================
 
   toggleFavorite(event: EventResponse): void {
     if (this.updatingFavoriteIds.has(event.id)) {
@@ -356,17 +338,11 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
       next: () => {
         this.events.update((items) =>
           items.map((item) =>
-            item.id === event.id
-              ? {
-                  ...item,
-                  isFavorite: !wasFavorite,
-                }
-              : item,
+            item.id === event.id ? { ...item, isFavorite: !wasFavorite } : item,
           ),
         );
 
         this.updatingFavoriteIds.delete(event.id);
-
         this.saveCurrentState();
 
         if (wasFavorite) {
@@ -378,7 +354,6 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
 
       error: (error) => {
         console.error('Failed to update favorite', error);
-
         this.updatingFavoriteIds.delete(event.id);
 
         this.feedback.error('Could not update your favorites. Please try again.', 'Favorites');
@@ -386,9 +361,9 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
     });
   }
 
-  // --------------------------------------------------
-  // API REQUEST AND CACHE MANAGEMENT
-  // --------------------------------------------------
+  // ========================================
+  // API REQUEST
+  // ========================================
 
   private requestRecommendations(
     mood: RecommendationMood | null,
@@ -413,7 +388,6 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response) => {
-          // Ignore a response from an old login session.
           if (!this.isSameSession()) {
             this.isLoading.set(false);
             return;
@@ -427,8 +401,6 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
           this.isLoading.set(false);
 
           if (response.events.length === 0) {
-            // A successful empty response replaces
-            // the old feed, so don't restore stale events.
             this.clearCachedState();
           } else {
             this.saveCurrentState();
@@ -444,7 +416,7 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
           console.error('Failed to load recommendations', error);
 
           if (hasExistingFeed) {
-            // Keep the current feed on an update error.
+            // Keep the current feed after a failed refresh.
             this.feedback.error(
               'Could not update your recommendations. Please try again.',
               'For You',

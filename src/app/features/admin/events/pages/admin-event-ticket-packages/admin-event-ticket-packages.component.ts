@@ -1,7 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { forkJoin } from 'rxjs';
 
 import {
   LucideArchive,
@@ -16,11 +18,15 @@ import {
 
 import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
 
+import { SkeletonComponent } from '../../../../../shared/components/skeleton/skeleton.component';
+import { ErrorStateComponent } from '../../../../../shared/components/error-state/error-state.component';
+
 import { AdminEventSessionResponse } from '../../models/admin-event-session.model';
 import {
   AdminEventTicketPackageRequest,
   AdminEventTicketPackageResponse,
 } from '../../models/admin-event-ticket-package.model';
+
 import { AdminEventSessionService } from '../../services/admin-event-session.service';
 import { AdminEventTicketPackageService } from '../../services/admin-event-ticket-package.service';
 
@@ -34,6 +40,8 @@ import { getImageUrl, handleImageError } from '../../../../../shared/helpers/ima
   standalone: true,
   imports: [
     ReactiveFormsModule,
+    SkeletonComponent,
+    ErrorStateComponent,
     LucideArchive,
     LucideArrowLeft,
     LucideImage,
@@ -48,46 +56,94 @@ import { getImageUrl, handleImageError } from '../../../../../shared/helpers/ima
   styleUrl: './admin-event-ticket-packages.component.css',
 })
 export class AdminEventTicketPackagesComponent implements OnInit {
+  // ========================================
+  // DEPENDENCIES
+  // ========================================
+
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+
   private readonly ticketPackageService = inject(AdminEventTicketPackageService);
+
   private readonly sessionService = inject(AdminEventSessionService);
   private readonly feedback = inject(UiFeedbackService);
+
+  // ========================================
+  // PAGE STATE
+  // ========================================
 
   readonly eventId = signal<number | null>(null);
   readonly packages = signal<AdminEventTicketPackageResponse[]>([]);
 
-  readonly sessions = signal<AdminEventSessionResponse[]>([]);
-  readonly managingPackage = signal<AdminEventTicketPackageResponse | null>(null);
-  readonly linkedSessionIds = signal<number[]>([]);
-
   readonly isLoading = signal(true);
+  readonly isReady = signal(false);
   readonly isSaving = signal(false);
   readonly isArchiving = signal<number | null>(null);
-  readonly isLoadingSessions = signal(false);
-  readonly isChangingSessionLink = signal<number | null>(null);
+
+  readonly errorMessage = signal<string | null>(null);
+  readonly canRetry = signal(false);
+
+  private requestId = 0;
+
+  // ========================================
+  // FORM STATE
+  // ========================================
 
   readonly isFormOpen = signal(false);
   readonly editingPackageId = signal<number | null>(null);
   readonly packageToArchive = signal<AdminEventTicketPackageResponse | null>(null);
 
+  // ========================================
+  // SESSION MANAGER STATE
+  // ========================================
+
+  readonly sessions = signal<AdminEventSessionResponse[]>([]);
+  readonly managingPackage = signal<AdminEventTicketPackageResponse | null>(null);
+
+  readonly linkedSessionIds = signal<number[]>([]);
+
+  readonly isLoadingSessions = signal(false);
+  readonly isChangingSessionLink = signal<number | null>(null);
+
+  readonly sessionErrorMessage = signal<string | null>(null);
+  readonly sessionCanRetry = signal(false);
+
+  private sessionRequestId = 0;
+
+  // ========================================
+  // IMAGE HELPERS
+  // ========================================
+
   readonly getImageUrl = getImageUrl;
   readonly handleImageError = handleImageError;
+
+  // ========================================
+  // FORM
+  // ========================================
 
   readonly form = this.fb.group({
     name: this.fb.control('', {
       nonNullable: true,
       validators: [Validators.required, Validators.maxLength(100)],
     }),
+
     description: this.fb.control<string | null>(null, Validators.maxLength(500)),
+
     price: this.fb.control<number | null>(null, [Validators.required, Validators.min(0)]),
+
     capacity: this.fb.control<number | null>(null, [Validators.required, Validators.min(1)]),
+
     detailsJson: this.fb.control<string | null>(null),
+
     imageUrl: this.fb.control<string | null>(null, Validators.maxLength(500)),
   });
 
-  // Admin guide content
+  // ========================================
+  // ADMIN GUIDE
+  // ========================================
+
   readonly helpSections: AdminHelpSection[] = [
     {
       title: 'Package basics',
@@ -184,21 +240,64 @@ export class AdminEventTicketPackagesComponent implements OnInit {
     },
   ];
 
+  // ========================================
+  // LIFECYCLE
+  // ========================================
+
   ngOnInit(): void {
-    const eventId = Number(this.route.snapshot.paramMap.get('id'));
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const rawId = params.get('id');
+      const id = rawId ? Number(rawId) : NaN;
 
-    if (!eventId || Number.isNaN(eventId)) {
-      this.feedback.error('Invalid event id.', 'Ticket Packages');
-      this.goBack();
-      return;
-    }
+      ++this.requestId;
+      ++this.sessionRequestId;
 
-    this.eventId.set(eventId);
-    this.loadPackages();
+      this.eventId.set(null);
+      this.packages.set([]);
+
+      this.isLoading.set(false);
+      this.isReady.set(false);
+      this.errorMessage.set(null);
+      this.canRetry.set(false);
+
+      this.isFormOpen.set(false);
+      this.editingPackageId.set(null);
+      this.packageToArchive.set(null);
+
+      this.managingPackage.set(null);
+      this.sessions.set([]);
+      this.linkedSessionIds.set([]);
+
+      this.isLoadingSessions.set(false);
+      this.sessionErrorMessage.set(null);
+      this.sessionCanRetry.set(false);
+
+      if (!Number.isSafeInteger(id) || id <= 0) {
+        this.errorMessage.set('Invalid event ID.');
+        return;
+      }
+
+      this.eventId.set(id);
+      this.loadPackages();
+    });
   }
 
+  // ========================================
+  // BUSY STATE
+  // ========================================
+
+  isBusy(): boolean {
+    return this.isSaving() || this.isArchiving() !== null || this.isChangingSessionLink() !== null;
+  }
+
+  // ========================================
+  // CREATE PACKAGE FORM
+  // ========================================
+
   openCreateForm(): void {
-    if (this.isSaving()) return;
+    if (!this.isReady() || this.isLoading() || this.isBusy()) {
+      return;
+    }
 
     this.editingPackageId.set(null);
 
@@ -214,8 +313,14 @@ export class AdminEventTicketPackagesComponent implements OnInit {
     this.isFormOpen.set(true);
   }
 
+  // ========================================
+  // EDIT PACKAGE FORM
+  // ========================================
+
   editPackage(ticketPackage: AdminEventTicketPackageResponse): void {
-    if (this.isSaving()) return;
+    if (!this.isReady() || this.isLoading() || this.isBusy()) {
+      return;
+    }
 
     this.editingPackageId.set(ticketPackage.id);
 
@@ -231,17 +336,37 @@ export class AdminEventTicketPackagesComponent implements OnInit {
     this.isFormOpen.set(true);
   }
 
+  // ========================================
+  // CLOSE FORM
+  // ========================================
+
   closeForm(): void {
-    if (this.isSaving()) return;
+    if (this.isSaving()) {
+      return;
+    }
 
     this.isFormOpen.set(false);
     this.editingPackageId.set(null);
   }
 
+  // ========================================
+  // SAVE PACKAGE
+  // ========================================
+
   save(): void {
     const eventId = this.eventId();
 
-    if (!eventId || this.form.invalid || this.isSaving()) {
+    if (
+      eventId === null ||
+      !this.isReady() ||
+      this.isLoading() ||
+      this.isBusy() ||
+      !this.isFormOpen()
+    ) {
+      return;
+    }
+
+    if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
@@ -292,7 +417,7 @@ export class AdminEventTicketPackagesComponent implements OnInit {
 
     this.isSaving.set(true);
 
-    request$.subscribe({
+    request$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.feedback.success(
           packageId
@@ -305,6 +430,7 @@ export class AdminEventTicketPackagesComponent implements OnInit {
         this.closeForm();
         this.loadPackages(false);
       },
+
       error: (error: HttpErrorResponse) => {
         console.error('Failed to save ticket package:', error);
 
@@ -318,71 +444,134 @@ export class AdminEventTicketPackagesComponent implements OnInit {
     });
   }
 
-  openSessionManager(ticketPackage: AdminEventTicketPackageResponse): void {
-    const eventId = this.eventId();
+  // ========================================
+  // OPEN SESSION MANAGER
+  // ========================================
 
-    if (!eventId || this.isChangingSessionLink() !== null) {
+  openSessionManager(ticketPackage: AdminEventTicketPackageResponse): void {
+    if (!this.isReady() || this.isLoading() || this.isBusy() || this.isLoadingSessions()) {
       return;
     }
 
     this.managingPackage.set(ticketPackage);
+    this.loadPackageSessions(ticketPackage);
+  }
+
+  // ========================================
+  // LOAD PACKAGE SESSIONS
+  // ========================================
+
+  private loadPackageSessions(ticketPackage: AdminEventTicketPackageResponse): void {
+    const eventId = this.eventId();
+
+    if (eventId === null || this.isLoadingSessions()) {
+      return;
+    }
+
+    const requestId = ++this.sessionRequestId;
+
     this.sessions.set([]);
     this.linkedSessionIds.set([]);
+
+    this.sessionErrorMessage.set(null);
+    this.sessionCanRetry.set(false);
     this.isLoadingSessions.set(true);
 
-    this.sessionService.getSessions(eventId).subscribe({
-      next: (sessions) => {
-        this.sessions.set(sessions);
+    forkJoin({
+      sessions: this.sessionService.getSessions(eventId),
+      linkedIds: this.ticketPackageService.getLinkedSessions(ticketPackage.id),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ sessions, linkedIds }) => {
+          if (requestId !== this.sessionRequestId) {
+            return;
+          }
 
-        this.ticketPackageService.getLinkedSessions(ticketPackage.id).subscribe({
-          next: (sessionIds) => {
-            this.linkedSessionIds.set(sessionIds);
+          this.sessions.set(sessions);
+          this.linkedSessionIds.set(linkedIds);
 
-            this.isLoadingSessions.set(false);
-          },
-          error: (error: HttpErrorResponse) => {
-            console.error('Failed to load linked sessions:', error);
+          this.isLoadingSessions.set(false);
+        },
 
-            this.feedback.error(
-              this.getErrorMessage(error, 'Failed to load linked sessions.'),
-              'Ticket Packages',
-            );
+        error: (error: HttpErrorResponse) => {
+          if (requestId !== this.sessionRequestId) {
+            return;
+          }
 
-            this.isLoadingSessions.set(false);
-          },
-        });
-      },
-      error: (error: HttpErrorResponse) => {
-        console.error('Failed to load event sessions:', error);
+          console.error('Failed to load package sessions:', error);
 
-        this.feedback.error(
-          this.getErrorMessage(error, 'Failed to load event sessions.'),
-          'Ticket Packages',
-        );
+          this.isLoadingSessions.set(false);
 
-        this.isLoadingSessions.set(false);
-      },
-    });
+          this.sessionErrorMessage.set(
+            this.getErrorMessage(error, 'Could not load package sessions. Please try again.'),
+          );
+
+          this.sessionCanRetry.set(
+            error.status === 0 ||
+              error.status === 408 ||
+              error.status === 429 ||
+              error.status >= 500,
+          );
+        },
+      });
   }
+
+  // ========================================
+  // RETRY SESSION MANAGER
+  // ========================================
+
+  retrySessionLoad(): void {
+    const ticketPackage = this.managingPackage();
+
+    if (
+      !ticketPackage ||
+      !this.sessionCanRetry() ||
+      this.isLoadingSessions() ||
+      this.isChangingSessionLink() !== null
+    ) {
+      return;
+    }
+
+    this.loadPackageSessions(ticketPackage);
+  }
+
+  // ========================================
+  // CLOSE SESSION MANAGER
+  // ========================================
 
   closeSessionManager(): void {
     if (this.isChangingSessionLink() !== null) {
       return;
     }
 
+    ++this.sessionRequestId;
+
     this.managingPackage.set(null);
     this.sessions.set([]);
     this.linkedSessionIds.set([]);
+
+    this.isLoadingSessions.set(false);
+    this.sessionErrorMessage.set(null);
+    this.sessionCanRetry.set(false);
   }
+
+  // ========================================
+  // SESSION LINK HELPERS
+  // ========================================
 
   isSessionLinked(sessionId: number): boolean {
     return this.linkedSessionIds().includes(sessionId);
   }
 
+  // ========================================
+  // LINK / UNLINK SESSION
+  // ========================================
+
   toggleSessionLink(sessionId: number): void {
     const ticketPackage = this.managingPackage();
 
-    if (!ticketPackage || this.isChangingSessionLink() !== null) {
+    if (!ticketPackage || this.isLoadingSessions() || this.sessionErrorMessage() || this.isBusy()) {
       return;
     }
 
@@ -394,20 +583,21 @@ export class AdminEventTicketPackagesComponent implements OnInit {
       ? this.ticketPackageService.unlinkSession(ticketPackage.id, sessionId)
       : this.ticketPackageService.linkSession(ticketPackage.id, sessionId);
 
-    request$.subscribe({
+    request$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.linkedSessionIds.update((current) =>
           linked ? current.filter((id) => id !== sessionId) : [...current, sessionId],
         );
 
         if (linked) {
-  this.feedback.remove('Session unlinked successfully.', 'Success');
-} else {
-  this.feedback.success('Session linked successfully.', 'Success');
-}
+          this.feedback.remove('Session unlinked successfully.', 'Success');
+        } else {
+          this.feedback.success('Session linked successfully.', 'Success');
+        }
 
         this.isChangingSessionLink.set(null);
       },
+
       error: (error: HttpErrorResponse) => {
         console.error('Failed to change session link:', error);
 
@@ -424,13 +614,21 @@ export class AdminEventTicketPackagesComponent implements OnInit {
     });
   }
 
+  // ========================================
+  // OPEN ARCHIVE MODAL
+  // ========================================
+
   openArchiveModal(ticketPackage: AdminEventTicketPackageResponse): void {
-    if (this.isArchiving() !== null) {
+    if (!this.isReady() || this.isLoading() || this.isBusy()) {
       return;
     }
 
     this.packageToArchive.set(ticketPackage);
   }
+
+  // ========================================
+  // CLOSE ARCHIVE MODAL
+  // ========================================
 
   closeArchiveModal(): void {
     if (this.isArchiving() !== null) {
@@ -440,70 +638,142 @@ export class AdminEventTicketPackagesComponent implements OnInit {
     this.packageToArchive.set(null);
   }
 
+  // ========================================
+  // CONFIRM ARCHIVE
+  // ========================================
+
   confirmArchive(): void {
     const ticketPackage = this.packageToArchive();
 
-    if (!ticketPackage || this.isArchiving() !== null) {
+    if (!ticketPackage || !this.isReady() || this.isLoading() || this.isBusy()) {
       return;
     }
 
     this.isArchiving.set(ticketPackage.id);
 
-    this.ticketPackageService.archivePackage(ticketPackage.id).subscribe({
-      next: () => {
-        this.feedback.remove('Ticket package archived successfully.', 'Success');
+    this.ticketPackageService
+      .archivePackage(ticketPackage.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.feedback.remove('Ticket package archived successfully.', 'Success');
 
-        this.isArchiving.set(null);
-        this.packageToArchive.set(null);
-        this.loadPackages(false);
-      },
-      error: (error: HttpErrorResponse) => {
-        console.error('Failed to archive ticket package:', error);
+          this.isArchiving.set(null);
+          this.packageToArchive.set(null);
 
-        this.feedback.error(
-          this.getErrorMessage(error, 'Failed to archive ticket package.'),
-          'Ticket Packages',
-        );
+          this.loadPackages(false);
+        },
 
-        this.isArchiving.set(null);
-      },
-    });
+        error: (error: HttpErrorResponse) => {
+          console.error('Failed to archive ticket package:', error);
+
+          this.feedback.error(
+            this.getErrorMessage(error, 'Failed to archive ticket package.'),
+            'Ticket Packages',
+          );
+
+          this.isArchiving.set(null);
+        },
+      });
   }
+
+  // ========================================
+  // NAVIGATION
+  // ========================================
 
   goBack(): void {
-    this.router.navigate(['/admin/events']);
+    void this.router.navigate(['/admin/events']);
   }
+
+  // ========================================
+  // LOAD PACKAGES
+  // ========================================
 
   private loadPackages(showLoading = true): void {
     const eventId = this.eventId();
 
-    if (!eventId) return;
+    if (eventId === null) {
+      return;
+    }
+
+    const requestId = ++this.requestId;
 
     if (showLoading) {
       this.isLoading.set(true);
     }
 
-    this.ticketPackageService.getPackages(eventId).subscribe({
-      next: (packages) => {
-        this.packages.set(packages);
-        this.isLoading.set(false);
-      },
-      error: (error: HttpErrorResponse) => {
-        console.error('Failed to load ticket packages:', error);
+    this.errorMessage.set(null);
+    this.canRetry.set(false);
 
-        this.feedback.error(
-          this.getErrorMessage(error, 'Failed to load ticket packages.'),
-          'Ticket Packages',
-        );
+    this.ticketPackageService
+      .getPackages(eventId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (packages) => {
+          if (requestId !== this.requestId) {
+            return;
+          }
 
-        this.isLoading.set(false);
-      },
-    });
+          this.packages.set(packages);
+          this.isLoading.set(false);
+          this.isReady.set(true);
+          this.errorMessage.set(null);
+        },
+
+        error: (error: HttpErrorResponse) => {
+          if (requestId !== this.requestId) {
+            return;
+          }
+
+          console.error('Failed to load ticket packages:', error);
+
+          this.isLoading.set(false);
+          this.isReady.set(false);
+
+          if (error.status === 404 && error.error?.title === 'Event.NotFound') {
+            this.errorMessage.set('Event not found or no longer active.');
+
+            this.canRetry.set(false);
+            return;
+          }
+
+          this.errorMessage.set(
+            this.getErrorMessage(error, 'Could not load ticket packages. Please try again.'),
+          );
+
+          this.canRetry.set(
+            error.status === 0 ||
+              error.status === 408 ||
+              error.status === 429 ||
+              error.status >= 500,
+          );
+        },
+      });
   }
+
+  // ========================================
+  // RETRY PACKAGES
+  // ========================================
+
+  retryLoad(): void {
+    if (!this.canRetry() || this.isLoading() || this.isBusy()) {
+      return;
+    }
+
+    this.loadPackages();
+  }
+
+  // ========================================
+  // TEXT HELPERS
+  // ========================================
 
   private cleanText(value: string | null): string | null {
     return value?.trim() || null;
   }
+
+  // ========================================
+  // JSON VALIDATION
+  // ========================================
 
   private isValidJson(value: string): boolean {
     try {
@@ -513,6 +783,10 @@ export class AdminEventTicketPackagesComponent implements OnInit {
       return false;
     }
   }
+
+  // ========================================
+  // ERROR HELPERS
+  // ========================================
 
   private getErrorMessage(error: HttpErrorResponse, fallback: string): string {
     if (typeof error.error?.detail === 'string') {

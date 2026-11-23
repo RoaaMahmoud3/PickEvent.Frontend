@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
@@ -13,12 +14,17 @@ import {
   LucideTrash2,
   LucideX,
 } from '@lucide/angular';
+
 import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
+
+import { SkeletonComponent } from '../../../../../shared/components/skeleton/skeleton.component';
+import { ErrorStateComponent } from '../../../../../shared/components/error-state/error-state.component';
 
 import {
   AdminEventSessionRequest,
   AdminEventSessionResponse,
 } from '../../models/admin-event-session.model';
+
 import { AdminEventSessionService } from '../../services/admin-event-session.service';
 
 import { AdminHelpComponent } from '../../../../../shared/components/admin-help/admin-help.component';
@@ -30,6 +36,8 @@ import { AdminHelpSection } from '../../../../../shared/models/admin-help.model'
   imports: [
     DatePipe,
     ReactiveFormsModule,
+    SkeletonComponent,
+    ErrorStateComponent,
     LucideArrowLeft,
     LucideCalendarClock,
     LucidePencil,
@@ -43,11 +51,20 @@ import { AdminHelpSection } from '../../../../../shared/models/admin-help.model'
   styleUrl: './admin-event-sessions.component.css',
 })
 export class AdminEventSessionsComponent implements OnInit {
+  // ========================================
+  // DEPENDENCIES
+  // ========================================
+
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly sessionService = inject(AdminEventSessionService);
   private readonly feedback = inject(UiFeedbackService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  // ========================================
+  // PAGE STATE
+  // ========================================
 
   readonly eventId = signal<number | null>(null);
   readonly sessions = signal<AdminEventSessionResponse[]>([]);
@@ -56,29 +73,53 @@ export class AdminEventSessionsComponent implements OnInit {
   readonly isSaving = signal(false);
   readonly isArchiving = signal<number | null>(null);
 
+  readonly errorMessage = signal<string | null>(null);
+  readonly canRetry = signal(false);
+  readonly isReady = signal(false);
+
+  private requestId = 0;
+
+  // ========================================
+  // FORM STATE
+  // ========================================
+
   readonly isFormOpen = signal(false);
   readonly editingSessionId = signal<number | null>(null);
   readonly sessionToArchive = signal<AdminEventSessionResponse | null>(null);
 
   readonly dateRangeError = signal<string | null>(null);
 
+  // ========================================
+  // FORM
+  // ========================================
+
   readonly form = this.fb.group({
     startDateTime: this.fb.control('', {
       nonNullable: true,
       validators: Validators.required,
     }),
+
     endDateTime: this.fb.control<string | null>(null),
+
     venue: this.fb.control<string | null>(null, Validators.maxLength(200)),
+
     hall: this.fb.control<string | null>(null, Validators.maxLength(200)),
+
     capacity: this.fb.control<number | null>(null, [Validators.required, Validators.min(1)]),
+
     price: this.fb.control<number | null>(null, [Validators.required, Validators.min(0)]),
+
     isBookableSeparately: this.fb.control(true, {
       nonNullable: true,
     }),
+
     detailsJson: this.fb.control<string | null>(null),
   });
 
-  // Admin guide content
+  // ========================================
+  // ADMIN GUIDE
+  // ========================================
+
   readonly helpSections: AdminHelpSection[] = [
     {
       title: 'Session types',
@@ -171,21 +212,43 @@ export class AdminEventSessionsComponent implements OnInit {
     },
   ];
 
+  // ========================================
+  // LIFECYCLE
+  // ========================================
+
   ngOnInit(): void {
-    const eventId = Number(this.route.snapshot.paramMap.get('id'));
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const rawId = params.get('id');
+      const id = rawId ? Number(rawId) : NaN;
 
-    if (!eventId || Number.isNaN(eventId)) {
-      this.feedback.error('Invalid event id.', 'Sessions');
-      this.goBack();
-      return;
-    }
+      ++this.requestId;
 
-    this.eventId.set(eventId);
-    this.loadSessions();
+      this.eventId.set(null);
+      this.sessions.set([]);
+
+      this.isLoading.set(false);
+      this.isReady.set(false);
+      this.errorMessage.set(null);
+      this.canRetry.set(false);
+
+      if (!Number.isSafeInteger(id) || id <= 0) {
+        this.errorMessage.set('Invalid event ID.');
+        return;
+      }
+
+      this.eventId.set(id);
+      this.loadSessions();
+    });
   }
 
+  // ========================================
+  // CREATE SESSION FORM
+  // ========================================
+
   openCreateForm(): void {
-    if (this.isSaving()) return;
+    if (!this.isReady() || this.isLoading() || this.isSaving() || this.isArchiving() !== null) {
+      return;
+    }
 
     this.editingSessionId.set(null);
     this.dateRangeError.set(null);
@@ -204,8 +267,14 @@ export class AdminEventSessionsComponent implements OnInit {
     this.isFormOpen.set(true);
   }
 
+  // ========================================
+  // EDIT SESSION FORM
+  // ========================================
+
   editSession(session: AdminEventSessionResponse): void {
-    if (this.isSaving()) return;
+    if (!this.isReady() || this.isLoading() || this.isSaving() || this.isArchiving() !== null) {
+      return;
+    }
 
     if (session.eventRecurrenceId !== null) {
       this.feedback.info(
@@ -232,16 +301,30 @@ export class AdminEventSessionsComponent implements OnInit {
     this.isFormOpen.set(true);
   }
 
+  // ========================================
+  // CLOSE SESSION FORM
+  // ========================================
+
   closeForm(): void {
-    if (this.isSaving()) return;
+    if (this.isSaving()) {
+      return;
+    }
 
     this.isFormOpen.set(false);
     this.editingSessionId.set(null);
     this.dateRangeError.set(null);
   }
 
+  // ========================================
+  // SAVE SESSION
+  // ========================================
+
   save(): void {
     const eventId = this.eventId();
+
+    if (!this.isReady() || this.isLoading() || this.isArchiving() !== null || !this.isFormOpen()) {
+      return;
+    }
 
     if (!eventId || this.form.invalid || this.isSaving()) {
       this.form.markAllAsTouched();
@@ -297,7 +380,7 @@ export class AdminEventSessionsComponent implements OnInit {
 
     this.isSaving.set(true);
 
-    request$.subscribe({
+    request$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.isSaving.set(false);
 
@@ -309,6 +392,7 @@ export class AdminEventSessionsComponent implements OnInit {
         this.closeForm();
         this.loadSessions(false);
       },
+
       error: (error: HttpErrorResponse) => {
         console.error('Failed to save session:', error);
 
@@ -319,7 +403,15 @@ export class AdminEventSessionsComponent implements OnInit {
     });
   }
 
+  // ========================================
+  // ARCHIVE SESSION
+  // ========================================
+
   archiveSession(session: AdminEventSessionResponse): void {
+    if (!this.isReady() || this.isLoading() || this.isSaving()) {
+      return;
+    }
+
     if (session.eventRecurrenceId !== null) {
       this.feedback.info(
         'Recurrence-generated sessions cannot be archived manually.',
@@ -328,19 +420,35 @@ export class AdminEventSessionsComponent implements OnInit {
       return;
     }
 
-    if (this.isArchiving() !== null) return;
+    if (this.isArchiving() !== null) {
+      return;
+    }
 
     this.sessionToArchive.set(session);
   }
 
+  // ========================================
+  // CANCEL ARCHIVE
+  // ========================================
+
   cancelArchive(): void {
-    if (this.isArchiving() !== null) return;
+    if (this.isArchiving() !== null) {
+      return;
+    }
 
     this.sessionToArchive.set(null);
   }
 
+  // ========================================
+  // CONFIRM ARCHIVE
+  // ========================================
+
   confirmArchive(): void {
     const session = this.sessionToArchive();
+
+    if (!this.isReady() || this.isLoading() || this.isSaving()) {
+      return;
+    }
 
     if (!session || this.isArchiving() !== null) {
       return;
@@ -348,59 +456,137 @@ export class AdminEventSessionsComponent implements OnInit {
 
     this.isArchiving.set(session.id);
 
-    this.sessionService.archiveSession(session.id).subscribe({
-      next: () => {
-        this.feedback.remove('Session archived successfully.', 'Success');
+    this.sessionService
+      .archiveSession(session.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.feedback.remove('Session archived successfully.', 'Success');
 
-        this.isArchiving.set(null);
-        this.sessionToArchive.set(null);
-        this.loadSessions(false);
-      },
-      error: (error: HttpErrorResponse) => {
-        console.error('Failed to archive session:', error);
+          this.isArchiving.set(null);
+          this.sessionToArchive.set(null);
 
-        this.feedback.error(this.getErrorMessage(error, 'Failed to archive session.'), 'Sessions');
+          this.loadSessions(false);
+        },
 
-        this.isArchiving.set(null);
-      },
-    });
+        error: (error: HttpErrorResponse) => {
+          console.error('Failed to archive session:', error);
+
+          this.feedback.error(
+            this.getErrorMessage(error, 'Failed to archive session.'),
+            'Sessions',
+          );
+
+          this.isArchiving.set(null);
+        },
+      });
   }
+
+  // ========================================
+  // SESSION HELPERS
+  // ========================================
 
   isGeneratedSession(session: AdminEventSessionResponse): boolean {
     return session.eventRecurrenceId !== null;
   }
 
+  // ========================================
+  // NAVIGATION
+  // ========================================
+
   goBack(): void {
     this.router.navigate(['/admin/events']);
   }
 
+  // ========================================
+  // LOAD SESSIONS
+  // ========================================
+
   private loadSessions(showLoading = true): void {
     const eventId = this.eventId();
 
-    if (!eventId) return;
+    if (eventId === null) {
+      return;
+    }
+
+    const requestId = ++this.requestId;
 
     if (showLoading) {
       this.isLoading.set(true);
     }
 
-    this.sessionService.getSessions(eventId).subscribe({
-      next: (sessions) => {
-        this.sessions.set(sessions);
-        this.isLoading.set(false);
-      },
-      error: (error: HttpErrorResponse) => {
-        console.error('Failed to load sessions:', error);
+    this.errorMessage.set(null);
+    this.canRetry.set(false);
 
-        this.feedback.error(this.getErrorMessage(error, 'Failed to load sessions.'), 'Sessions');
+    this.sessionService
+      .getSessions(eventId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (sessions) => {
+          if (requestId !== this.requestId) {
+            return;
+          }
 
-        this.isLoading.set(false);
-      },
-    });
+          this.sessions.set(sessions);
+          this.isLoading.set(false);
+          this.isReady.set(true);
+          this.errorMessage.set(null);
+        },
+
+        error: (error: HttpErrorResponse) => {
+          if (requestId !== this.requestId) {
+            return;
+          }
+
+          console.error('Failed to load sessions:', error);
+
+          this.isLoading.set(false);
+          this.isReady.set(false);
+
+          if (error.status === 404 && error.error?.title === 'Event.NotFound') {
+            this.errorMessage.set('Event not found or no longer active.');
+
+            this.canRetry.set(false);
+            return;
+          }
+
+          this.errorMessage.set(
+            this.getErrorMessage(error, 'Could not load sessions. Please try again.'),
+          );
+
+          this.canRetry.set(
+            error.status === 0 ||
+              error.status === 408 ||
+              error.status === 429 ||
+              error.status >= 500,
+          );
+        },
+      });
   }
+
+  // ========================================
+  // RETRY
+  // ========================================
+
+  retryLoad(): void {
+    if (!this.canRetry() || this.isLoading() || this.isSaving() || this.isArchiving() !== null) {
+      return;
+    }
+
+    this.loadSessions();
+  }
+
+  // ========================================
+  // TEXT HELPERS
+  // ========================================
 
   private cleanText(value: string | null): string | null {
     return value?.trim() || null;
   }
+
+  // ========================================
+  // JSON VALIDATION
+  // ========================================
 
   private isValidJson(value: string): boolean {
     try {
@@ -410,6 +596,10 @@ export class AdminEventSessionsComponent implements OnInit {
       return false;
     }
   }
+
+  // ========================================
+  // ERROR HELPERS
+  // ========================================
 
   private getErrorMessage(error: HttpErrorResponse, fallback: string): string {
     if (typeof error.error?.detail === 'string') {
@@ -432,6 +622,10 @@ export class AdminEventSessionsComponent implements OnInit {
 
     return fallback;
   }
+
+  // ========================================
+  // DATE HELPERS
+  // ========================================
 
   private toDateTimeInput(value: string | null): string {
     return value ? value.slice(0, 16) : '';

@@ -86,58 +86,17 @@
       </div>
     </div>
 
-    <!-- LOADING -->
+    <!-- Loading -->
     @if (isLoading()) {
-      <!-- Mobile loading -->
-      <div class="space-y-3 md:hidden">
-        @for (item of [1, 2, 3, 4]; track item) {
-          <div
-            class="animate-pulse rounded-2xl border border-[#EADFD4] bg-white p-4 shadow-sm dark:border-(--admin-border) dark:bg-(--admin-surface)"
-          >
-            <div class="h-4 w-40 rounded-full bg-[#F1EAE4] dark:bg-(--admin-surface-muted)"></div>
-            <div
-              class="mt-3 h-3 w-56 max-w-full rounded-full bg-[#F1EAE4] dark:bg-(--admin-surface-muted)"
-            ></div>
+      <app-skeleton variant="admin-bookings" [count]="5" />
 
-            <div class="mt-4 flex gap-2">
-              <div class="h-8 w-20 rounded-full bg-[#F1EAE4] dark:bg-(--admin-surface-muted)"></div>
-              <div class="h-8 w-20 rounded-full bg-[#F1EAE4] dark:bg-(--admin-surface-muted)"></div>
-            </div>
-          </div>
-        }
-      </div>
-
-      <!-- Desktop loading -->
-      <div
-        class="hidden overflow-hidden rounded-2xl border border-[#EADFD4] bg-white shadow-[0_8px_24px_rgba(50,39,29,0.05)] md:block dark:border-(--admin-border) dark:bg-(--admin-surface)"
-      >
-        <div class="h-1 bg-linear-to-r from-[#E98639] via-[#F3A85D] to-[#F6C36B]"></div>
-
-        @for (item of [1, 2, 3, 4, 5]; track item) {
-          <div
-            class="flex h-16 animate-pulse items-center gap-4 border-b border-[#F2EAE3] px-5 last:border-b-0 dark:border-(--admin-border)"
-          >
-            <div class="h-3.5 w-36 rounded-full bg-[#F3ECE6] dark:bg-(--admin-surface-muted)"></div>
-            <div class="h-3.5 w-28 rounded-full bg-[#F3ECE6] dark:bg-(--admin-surface-muted)"></div>
-            <div class="h-3.5 w-20 rounded-full bg-[#F3ECE6] dark:bg-(--admin-surface-muted)"></div>
-          </div>
-        }
-      </div>
+      <!-- Error -->
     } @else if (errorMessage()) {
-      <!-- ERROR -->
-      <div
-        class="rounded-2xl border border-red-200 bg-red-50 p-5 shadow-sm dark:border-red-400/30 dark:bg-red-400/10"
-      >
-        <div
-          class="inline-flex rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-600 dark:bg-red-400/15 dark:text-red-300"
-        >
-          Something went wrong
-        </div>
-
-        <p class="mt-3 text-sm font-semibold text-red-700 dark:text-red-200">
-          {{ errorMessage() }}
-        </p>
-      </div>
+      <app-error-state
+        title="Bookings unavailable"
+        [message]="errorMessage()!"
+        (retry)="retryLoad()"
+      />
     } @else {
       <!-- MOBILE CARDS -->
       <div class="space-y-3 md:hidden">

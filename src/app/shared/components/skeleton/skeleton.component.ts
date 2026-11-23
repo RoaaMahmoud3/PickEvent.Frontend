@@ -14,9 +14,21 @@ export type SkeletonVariant =
   | 'event-details'
   | 'hero'
   | 'category'
+  | 'interest'
   | 'notification'
   | 'calendar'
-  | 'checkout';
+  | 'checkout'
+  | 'review'
+  // Admin pages
+  | 'dashboard'
+  | 'admin-events'
+  | 'admin-bookings'
+  | 'admin-booking-details'
+  | 'admin-categories'
+  | 'admin-users'
+  | 'admin-form'
+  | 'admin-sessions'
+  | 'admin-ticket-packages';;
 
 @Component({
   selector: 'app-skeleton',

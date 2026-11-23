@@ -1,7 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, OnInit, signal } from '@angular/core';
+
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+
+import { catchError, forkJoin, of, throwError } from 'rxjs';
 
 import {
   LucideArrowLeft,
@@ -14,23 +19,29 @@ import {
 
 import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
 
+import { SkeletonComponent } from '../../../../../shared/components/skeleton/skeleton.component';
+import { ErrorStateComponent } from '../../../../../shared/components/error-state/error-state.component';
+
+import { AdminHelpComponent } from '../../../../../shared/components/admin-help/admin-help.component';
+import { AdminHelpSection } from '../../../../../shared/models/admin-help.model';
+
 import {
   AdminEventRecurrenceRequest,
   RecurrenceDayOfWeek,
   RecurrenceFrequency,
   RecurrenceInterval,
 } from '../../models/admin-event-recurrence.model';
+
 import { AdminBookingConfigurationService } from '../../services/admin-booking-configuration.service';
 import { AdminEventRecurrenceService } from '../../services/admin-event-recurrence.service';
-
-import { AdminHelpComponent } from '../../../../../shared/components/admin-help/admin-help.component';
-import { AdminHelpSection } from '../../../../../shared/models/admin-help.model';
 
 @Component({
   selector: 'app-admin-event-recurrence',
   standalone: true,
   imports: [
     ReactiveFormsModule,
+    SkeletonComponent,
+    ErrorStateComponent,
     LucideArrowLeft,
     LucideCalendarDays,
     LucidePower,
@@ -43,26 +54,63 @@ import { AdminHelpSection } from '../../../../../shared/models/admin-help.model'
   styleUrl: './admin-event-recurrence.component.css',
 })
 export class AdminEventRecurrenceComponent implements OnInit {
+  // ========================================
+  // DEPENDENCIES
+  // ========================================
+
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+
   private readonly recurrenceService = inject(AdminEventRecurrenceService);
+
   private readonly bookingConfigurationService = inject(AdminBookingConfigurationService);
+
   private readonly feedback = inject(UiFeedbackService);
 
-  readonly isLoading = signal(true);
-  readonly isSaving = signal(false);
+  // ========================================
+  // PAGE STATE
+  // ========================================
+
+  readonly isLoading = signal(false);
+  readonly isReady = signal(false);
+
+  readonly errorMessage = signal<string | null>(null);
+  readonly canRetry = signal(false);
+
+  readonly eventId = signal<number | null>(null);
+
+  private requestId = 0;
+
+  // ========================================
+  // RECURRENCE STATE
+  // ========================================
+
   readonly isEditMode = signal(false);
   readonly isActive = signal(false);
+
+  readonly isSaving = signal(false);
   readonly isChangingStatus = signal(false);
   readonly isExtending = signal(false);
-  readonly isBookingConfigurationLoading = signal(true);
+
+  // ========================================
+  // BOOKING CONFIGURATION STATE
+  // ========================================
+
+  readonly isBookingConfigurationLoading = signal(false);
   readonly requiresTimeSlot = signal(false);
+
+  // ========================================
+  // VALIDATION STATE
+  // ========================================
 
   readonly recurrenceRuleError = signal<string | null>(null);
   readonly timeRangeError = signal<string | null>(null);
 
-  readonly eventId = signal<number | null>(null);
+  // ========================================
+  // RECURRENCE OPTIONS
+  // ========================================
 
   readonly frequencies: RecurrenceFrequency[] = ['Daily', 'Weekly', 'Monthly'];
 
@@ -76,30 +124,43 @@ export class AdminEventRecurrenceComponent implements OnInit {
     'Saturday',
   ];
 
+  // ========================================
+  // FORM
+  // ========================================
+
   readonly form = this.fb.group({
     frequency: this.fb.control<RecurrenceFrequency>('Daily', {
       nonNullable: true,
       validators: Validators.required,
     }),
+
     interval: this.fb.control<RecurrenceInterval>(1, {
       nonNullable: true,
       validators: [Validators.required, Validators.min(1), Validators.max(2)],
     }),
+
     dayOfWeek: this.fb.control<RecurrenceDayOfWeek | ''>(''),
+
     dayOfMonth: this.fb.control<number | null>(null, [Validators.min(1), Validators.max(31)]),
+
     startDate: this.fb.control('', {
       nonNullable: true,
       validators: Validators.required,
     }),
+
     startTime: this.fb.control<string | null>(null),
     endTime: this.fb.control<string | null>(null),
+
     generateMonthsAhead: this.fb.control(1, {
       nonNullable: true,
       validators: [Validators.required, Validators.min(1)],
     }),
   });
 
-  // Admin guide content
+  // ========================================
+  // ADMIN GUIDE
+  // ========================================
+
   readonly helpSections: AdminHelpSection[] = [
     {
       title: 'Recurrence rule',
@@ -196,19 +257,164 @@ export class AdminEventRecurrenceComponent implements OnInit {
     },
   ];
 
-  ngOnInit(): void {
-    const eventId = Number(this.route.snapshot.paramMap.get('id'));
+  // ========================================
+  // LIFECYCLE
+  // ========================================
 
-    if (!eventId || Number.isNaN(eventId)) {
-      this.feedback.error('Invalid event id.', 'Recurrence');
-      this.goBack();
+  ngOnInit(): void {
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const rawId = params.get('id');
+      const id = rawId ? Number(rawId) : NaN;
+
+      ++this.requestId;
+
+      this.eventId.set(null);
+      this.isLoading.set(false);
+      this.isReady.set(false);
+      this.isEditMode.set(false);
+      this.isActive.set(false);
+
+      this.errorMessage.set(null);
+      this.canRetry.set(false);
+
+      this.requiresTimeSlot.set(false);
+      this.isBookingConfigurationLoading.set(false);
+
+      this.resetForm();
+
+      if (!Number.isSafeInteger(id) || id <= 0) {
+        this.errorMessage.set('Invalid event ID.');
+        return;
+      }
+
+      this.eventId.set(id);
+      this.loadRecurrence();
+    });
+  }
+
+  // ========================================
+  // LOAD RECURRENCE AND CONFIGURATION
+  // ========================================
+
+  loadRecurrence(): void {
+    const id = this.eventId();
+
+    if (id === null || this.isLoading() || this.isBusy()) {
       return;
     }
 
-    this.eventId.set(eventId);
-    this.loadBookingConfiguration(eventId);
-    this.loadRecurrence(eventId);
+    const requestId = ++this.requestId;
+
+    this.isLoading.set(true);
+    this.isReady.set(false);
+    this.errorMessage.set(null);
+    this.canRetry.set(false);
+
+    this.isBookingConfigurationLoading.set(true);
+
+    forkJoin({
+      recurrence: this.recurrenceService.getRecurrence(id).pipe(
+        catchError((error: HttpErrorResponse) => {
+          if (error.status === 404 && error.error?.title === 'EventRecurrence.NotFound') {
+            return of(null);
+          }
+
+          return throwError(() => error);
+        }),
+      ),
+
+      configuration: this.bookingConfigurationService.getBookingConfiguration(id).pipe(
+        catchError((error: HttpErrorResponse) => {
+          if (error.status === 404 && error.error?.title === 'EventBookingConfiguration.NotFound') {
+            return of(null);
+          }
+
+          return throwError(() => error);
+        }),
+      ),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ recurrence, configuration }) => {
+          if (requestId !== this.requestId) {
+            return;
+          }
+
+          this.requiresTimeSlot.set(configuration?.requiresTimeSlot ?? false);
+
+          this.resetForm();
+
+          if (recurrence) {
+            this.isEditMode.set(true);
+            this.isActive.set(recurrence.isActive);
+
+            this.form.patchValue({
+              frequency: recurrence.frequency,
+              interval: recurrence.interval,
+              dayOfWeek: recurrence.dayOfWeek ?? '',
+              dayOfMonth: recurrence.dayOfMonth,
+              startDate: recurrence.startDate,
+              startTime: this.toTimeInput(recurrence.startTime),
+              endTime: this.toTimeInput(recurrence.endTime),
+              generateMonthsAhead: recurrence.generateMonthsAhead,
+            });
+          } else {
+            this.isEditMode.set(false);
+            this.isActive.set(false);
+          }
+
+          this.isBookingConfigurationLoading.set(false);
+          this.isLoading.set(false);
+          this.isReady.set(true);
+        },
+
+        error: (error: HttpErrorResponse) => {
+          if (requestId !== this.requestId) {
+            return;
+          }
+
+          console.error('Failed to load event recurrence:', error);
+
+          this.isLoading.set(false);
+          this.isBookingConfigurationLoading.set(false);
+          this.isReady.set(false);
+
+          if (error.status === 404 && error.error?.title === 'Event.NotFound') {
+            this.errorMessage.set('Event not found or no longer active.');
+
+            this.canRetry.set(false);
+            return;
+          }
+
+          this.errorMessage.set(
+            this.getErrorMessage(error, 'Could not load recurrence information. Please try again.'),
+          );
+
+          this.canRetry.set(
+            error.status === 0 ||
+              error.status === 408 ||
+              error.status === 429 ||
+              error.status >= 500,
+          );
+        },
+      });
   }
+
+  // ========================================
+  // RETRY
+  // ========================================
+
+  retryLoad(): void {
+    if (!this.canRetry() || this.isLoading() || this.isBusy()) {
+      return;
+    }
+
+    this.loadRecurrence();
+  }
+
+  // ========================================
+  // FREQUENCY CHANGE
+  // ========================================
 
   onFrequencyChange(): void {
     const frequency = this.form.controls.frequency.value;
@@ -220,7 +426,6 @@ export class AdminEventRecurrenceComponent implements OnInit {
         dayOfWeek: '',
         dayOfMonth: null,
       });
-
       return;
     }
 
@@ -232,10 +437,18 @@ export class AdminEventRecurrenceComponent implements OnInit {
     this.form.controls.dayOfWeek.setValue('');
   }
 
-  save(): void {
-    const eventId = this.eventId();
+  // ========================================
+  // SAVE RECURRENCE
+  // ========================================
 
-    if (!eventId || this.form.invalid || this.isSaving()) {
+  save(): void {
+    const id = this.eventId();
+
+    if (id === null || !this.isReady() || this.isLoading() || this.isBusy()) {
+      return;
+    }
+
+    if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
@@ -268,23 +481,27 @@ export class AdminEventRecurrenceComponent implements OnInit {
     const payload: AdminEventRecurrenceRequest = {
       frequency: rawValue.frequency,
       interval: rawValue.interval,
+
       dayOfWeek: rawValue.frequency === 'Weekly' ? rawValue.dayOfWeek || null : null,
+
       dayOfMonth: rawValue.frequency === 'Monthly' ? rawValue.dayOfMonth : null,
+
       startDate: rawValue.startDate,
       startTime: this.formatTime(rawValue.startTime),
       endTime: this.formatTime(rawValue.endTime),
+
       generateMonthsAhead: rawValue.generateMonthsAhead,
     };
 
     const wasEditMode = this.isEditMode();
 
     const request$ = wasEditMode
-      ? this.recurrenceService.updateRecurrence(eventId, payload)
-      : this.recurrenceService.createRecurrence(eventId, payload);
+      ? this.recurrenceService.updateRecurrence(id, payload)
+      : this.recurrenceService.createRecurrence(id, payload);
 
     this.isSaving.set(true);
 
-    request$.subscribe({
+    request$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (recurrence) => {
         this.isEditMode.set(true);
         this.isActive.set(recurrence.isActive);
@@ -295,6 +512,7 @@ export class AdminEventRecurrenceComponent implements OnInit {
           'Success',
         );
       },
+
       error: (error: HttpErrorResponse) => {
         console.error('Failed to save recurrence:', error);
 
@@ -308,22 +526,26 @@ export class AdminEventRecurrenceComponent implements OnInit {
     });
   }
 
-  toggleStatus(): void {
-    const eventId = this.eventId();
+  // ========================================
+  // ACTIVATE / DEACTIVATE
+  // ========================================
 
-    if (!eventId || !this.isEditMode() || this.isChangingStatus()) {
+  toggleStatus(): void {
+    const id = this.eventId();
+
+    if (id === null || !this.isReady() || !this.isEditMode() || this.isBusy()) {
       return;
     }
 
     const currentlyActive = this.isActive();
 
     const request$ = currentlyActive
-      ? this.recurrenceService.deactivateRecurrence(eventId)
-      : this.recurrenceService.reactivateRecurrence(eventId);
+      ? this.recurrenceService.deactivateRecurrence(id)
+      : this.recurrenceService.reactivateRecurrence(id);
 
     this.isChangingStatus.set(true);
 
-    request$.subscribe({
+    request$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.isActive.set(!currentlyActive);
         this.isChangingStatus.set(false);
@@ -334,6 +556,7 @@ export class AdminEventRecurrenceComponent implements OnInit {
           this.feedback.success('Recurrence reactivated successfully.', 'Success');
         }
       },
+
       error: (error: HttpErrorResponse) => {
         console.error('Failed to change recurrence status:', error);
 
@@ -347,108 +570,89 @@ export class AdminEventRecurrenceComponent implements OnInit {
     });
   }
 
+  // ========================================
+  // EXTEND SESSIONS
+  // ========================================
+
   extendSessions(): void {
-    const eventId = this.eventId();
+    const id = this.eventId();
 
     if (
-      !eventId ||
+      id === null ||
+      !this.isReady() ||
       !this.isEditMode() ||
       !this.isActive() ||
       !this.requiresTimeSlot() ||
-      this.isExtending()
+      this.isBookingConfigurationLoading() ||
+      this.isBusy()
     ) {
       return;
     }
 
     this.isExtending.set(true);
 
-    this.recurrenceService.extendSessions(eventId).subscribe({
-      next: () => {
-        this.isExtending.set(false);
+    this.recurrenceService
+      .extendSessions(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.isExtending.set(false);
 
-        this.feedback.success('Sessions extended successfully.', 'Success');
-      },
-      error: (error: HttpErrorResponse) => {
-        console.error('Failed to extend sessions:', error);
+          this.feedback.success('Sessions extended successfully.', 'Success');
+        },
 
-        this.feedback.error(
-          this.getErrorMessage(error, 'Failed to extend sessions.'),
-          'Recurrence',
-        );
+        error: (error: HttpErrorResponse) => {
+          console.error('Failed to extend sessions:', error);
 
-        this.isExtending.set(false);
-      },
-    });
+          this.feedback.error(
+            this.getErrorMessage(error, 'Failed to extend sessions.'),
+            'Recurrence',
+          );
+
+          this.isExtending.set(false);
+        },
+      });
   }
+
+  // ========================================
+  // BUSY STATE
+  // ========================================
+
+  isBusy(): boolean {
+    return this.isSaving() || this.isChangingStatus() || this.isExtending();
+  }
+
+  // ========================================
+  // NAVIGATION
+  // ========================================
 
   goBack(): void {
-    this.router.navigate(['/admin/events']);
+    void this.router.navigate(['/admin/events']);
   }
 
-  private loadBookingConfiguration(eventId: number): void {
-    this.isBookingConfigurationLoading.set(true);
+  // ========================================
+  // RESET FORM
+  // ========================================
 
-    this.bookingConfigurationService.getBookingConfiguration(eventId).subscribe({
-      next: (configuration) => {
-        this.requiresTimeSlot.set(configuration.requiresTimeSlot);
-
-        this.isBookingConfigurationLoading.set(false);
-      },
-      error: (error: HttpErrorResponse) => {
-        if (error.status === 404) {
-          this.requiresTimeSlot.set(false);
-          this.isBookingConfigurationLoading.set(false);
-          return;
-        }
-
-        console.error('Failed to load booking configuration:', error);
-
-        this.feedback.error(
-          this.getErrorMessage(error, 'Failed to load booking configuration.'),
-          'Recurrence',
-        );
-
-        this.isBookingConfigurationLoading.set(false);
-      },
+  private resetForm(): void {
+    this.form.reset({
+      frequency: 'Daily',
+      interval: 1,
+      dayOfWeek: '',
+      dayOfMonth: null,
+      startDate: '',
+      startTime: null,
+      endTime: null,
+      generateMonthsAhead: 1,
     });
+
+    this.recurrenceRuleError.set(null);
+    this.timeRangeError.set(null);
   }
 
-  private loadRecurrence(eventId: number): void {
-    this.recurrenceService.getRecurrence(eventId).subscribe({
-      next: (recurrence) => {
-        this.isEditMode.set(true);
-        this.isActive.set(recurrence.isActive);
-
-        this.form.patchValue({
-          frequency: recurrence.frequency,
-          interval: recurrence.interval,
-          dayOfWeek: recurrence.dayOfWeek ?? '',
-          dayOfMonth: recurrence.dayOfMonth,
-          startDate: recurrence.startDate,
-          startTime: this.toTimeInput(recurrence.startTime),
-          endTime: this.toTimeInput(recurrence.endTime),
-          generateMonthsAhead: recurrence.generateMonthsAhead,
-        });
-
-        this.isLoading.set(false);
-      },
-      error: (error: HttpErrorResponse) => {
-        if (error.status === 404) {
-          this.isLoading.set(false);
-          return;
-        }
-
-        console.error('Failed to load recurrence:', error);
-
-        this.feedback.error(
-          this.getErrorMessage(error, 'Failed to load recurrence.'),
-          'Recurrence',
-        );
-
-        this.isLoading.set(false);
-      },
-    });
-  }
+  // ========================================
+  // ERROR HELPERS
+  // ========================================
 
   private getErrorMessage(error: HttpErrorResponse, fallback: string): string {
     if (typeof error.error?.detail === 'string') {
@@ -472,8 +676,16 @@ export class AdminEventRecurrenceComponent implements OnInit {
     return fallback;
   }
 
+  // ========================================
+  // TIME HELPERS
+  // ========================================
+
   private formatTime(value: string | null): string | null {
-    return value ? `${value}:00` : null;
+    if (!value) {
+      return null;
+    }
+
+    return value.length === 5 ? `${value}:00` : value;
   }
 
   private toTimeInput(value: string | null): string | null {

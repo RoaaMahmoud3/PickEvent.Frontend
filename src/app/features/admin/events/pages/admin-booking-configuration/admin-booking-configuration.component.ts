@@ -1,26 +1,34 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { LucideArrowLeft, LucideCalendarClock, LucideSave } from '@lucide/angular';
 
 import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
+
+import { SkeletonComponent } from '../../../../../shared/components/skeleton/skeleton.component';
+import { ErrorStateComponent } from '../../../../../shared/components/error-state/error-state.component';
+
+import { AdminHelpComponent } from '../../../../../shared/components/admin-help/admin-help.component';
+import { AdminHelpSection } from '../../../../../shared/models/admin-help.model';
+
 import {
   AdminBookingConfigurationRequest,
   BookingModel,
   PricingType,
 } from '../../models/admin-booking-configuration.model';
-import { AdminBookingConfigurationService } from '../../services/admin-booking-configuration.service';
 
-import { AdminHelpComponent } from '../../../../../shared/components/admin-help/admin-help.component';
-import { AdminHelpSection } from '../../../../../shared/models/admin-help.model';
+import { AdminBookingConfigurationService } from '../../services/admin-booking-configuration.service';
 
 @Component({
   selector: 'app-admin-booking-configuration',
   standalone: true,
   imports: [
     ReactiveFormsModule,
+    SkeletonComponent,
+    ErrorStateComponent,
     LucideArrowLeft,
     LucideCalendarClock,
     LucideSave,
@@ -30,17 +38,39 @@ import { AdminHelpSection } from '../../../../../shared/models/admin-help.model'
   styleUrl: './admin-booking-configuration.component.css',
 })
 export class AdminBookingConfigurationComponent implements OnInit {
+  // ========================================
+  // DEPENDENCIES
+  // ========================================
+
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+
   private readonly bookingConfigurationService = inject(AdminBookingConfigurationService);
+
   private readonly feedback = inject(UiFeedbackService);
 
-  readonly isLoading = signal(true);
+  // ========================================
+  // PAGE STATE
+  // ========================================
+
+  readonly isLoading = signal(false);
   readonly isSaving = signal(false);
   readonly isEditMode = signal(false);
   readonly eventId = signal<number | null>(null);
+
+  readonly errorMessage = signal<string | null>(null);
+  readonly canRetry = signal(false);
+  readonly isReady = signal(false);
+
   readonly peopleRangeError = signal(false);
+
+  private requestId = 0;
+
+  // ========================================
+  // BOOKING OPTIONS
+  // ========================================
 
   readonly bookingModels: BookingModel[] = [
     'BowlingGame',
@@ -68,20 +98,36 @@ export class AdminBookingConfigurationComponent implements OnInit {
     'VisitorCategoryTicket',
   ];
 
+  // ========================================
+  // FORM
+  // ========================================
+
   readonly form = this.fb.group({
     bookingModel: this.fb.control<BookingModel | ''>(''),
     pricingType: this.fb.control<PricingType | ''>(''),
+
     durationMinutes: this.fb.control<number | null>(null, Validators.min(1)),
+
     slotIntervalMinutes: this.fb.control<number | null>(null, Validators.min(1)),
+
     minPeople: this.fb.control<number | null>(null, Validators.min(1)),
+
     maxPeople: this.fb.control<number | null>(null, Validators.min(1)),
+
     peopleIncluded: this.fb.control<number | null>(null, Validators.min(1)),
-    requiresTimeSlot: this.fb.control(false, { nonNullable: true }),
+
+    requiresTimeSlot: this.fb.control(false, {
+      nonNullable: true,
+    }),
+
     openingHoursJson: this.fb.control<string | null>(null),
     detailsJson: this.fb.control<string | null>(null),
   });
 
-  // Admin guide content
+  // ========================================
+  // ADMIN GUIDE
+  // ========================================
+
   readonly helpSections: AdminHelpSection[] = [
     {
       title: 'Booking setup',
@@ -180,23 +226,148 @@ export class AdminBookingConfigurationComponent implements OnInit {
     },
   ];
 
-  ngOnInit(): void {
-    const eventId = Number(this.route.snapshot.paramMap.get('id'));
+  // ========================================
+  // LIFECYCLE
+  // ========================================
 
-    if (!eventId || Number.isNaN(eventId)) {
-      this.feedback.error('Invalid event id.', 'Booking Configuration');
-      this.goBack();
+  ngOnInit(): void {
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const rawId = params.get('id');
+      const id = rawId ? Number(rawId) : NaN;
+
+      ++this.requestId;
+
+      this.eventId.set(null);
+      this.isLoading.set(false);
+      this.isEditMode.set(false);
+      this.isReady.set(false);
+      this.errorMessage.set(null);
+      this.canRetry.set(false);
+      this.peopleRangeError.set(false);
+
+      this.resetForm();
+
+      if (!Number.isSafeInteger(id) || id <= 0) {
+        this.errorMessage.set('Invalid event ID.');
+        return;
+      }
+
+      this.eventId.set(id);
+      this.loadBookingConfiguration();
+    });
+  }
+
+  // ========================================
+  // LOAD CONFIGURATION
+  // ========================================
+
+  loadBookingConfiguration(): void {
+    const id = this.eventId();
+
+    if (id === null || this.isLoading() || this.isSaving()) {
       return;
     }
 
-    this.eventId.set(eventId);
-    this.loadBookingConfiguration(eventId);
+    const requestId = ++this.requestId;
+
+    this.isLoading.set(true);
+    this.isReady.set(false);
+    this.isEditMode.set(false);
+    this.errorMessage.set(null);
+    this.canRetry.set(false);
+
+    this.bookingConfigurationService
+      .getBookingConfiguration(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (configuration) => {
+          if (requestId !== this.requestId) {
+            return;
+          }
+
+          this.form.patchValue({
+            bookingModel: configuration.bookingModel ?? '',
+            pricingType: configuration.pricingType ?? '',
+            durationMinutes: configuration.durationMinutes,
+            slotIntervalMinutes: configuration.slotIntervalMinutes,
+            minPeople: configuration.minPeople,
+            maxPeople: configuration.maxPeople,
+            peopleIncluded: configuration.peopleIncluded,
+            requiresTimeSlot: configuration.requiresTimeSlot,
+            openingHoursJson: configuration.openingHoursJson,
+            detailsJson: configuration.detailsJson,
+          });
+
+          this.isEditMode.set(true);
+          this.isReady.set(true);
+          this.isLoading.set(false);
+          this.peopleRangeError.set(false);
+        },
+
+        error: (error: HttpErrorResponse) => {
+          if (requestId !== this.requestId) {
+            return;
+          }
+
+          // An existing event without configuration
+          // is a valid Create scenario.
+          if (error.status === 404 && error.error?.title === 'EventBookingConfiguration.NotFound') {
+            this.resetForm();
+            this.isEditMode.set(false);
+            this.isReady.set(true);
+            this.isLoading.set(false);
+            return;
+          }
+
+          console.error('Failed to load booking configuration:', error);
+
+          this.isLoading.set(false);
+          this.isReady.set(false);
+
+          if (error.status === 404 && error.error?.title === 'Event.NotFound') {
+            this.errorMessage.set('Event not found or no longer active.');
+            this.canRetry.set(false);
+            return;
+          }
+
+          this.errorMessage.set(
+            this.getErrorMessage(error, 'Could not load booking configuration. Please try again.'),
+          );
+
+          this.canRetry.set(
+            error.status === 0 ||
+              error.status === 408 ||
+              error.status === 429 ||
+              error.status >= 500,
+          );
+        },
+      });
   }
 
-  save(): void {
-    const eventId = this.eventId();
+  // ========================================
+  // RETRY
+  // ========================================
 
-    if (!eventId || this.form.invalid || this.isSaving()) {
+  retryLoad(): void {
+    if (!this.canRetry() || this.isLoading()) {
+      return;
+    }
+
+    this.loadBookingConfiguration();
+  }
+
+  // ========================================
+  // SAVE CONFIGURATION
+  // ========================================
+
+  save(): void {
+    const id = this.eventId();
+
+    if (id === null || !this.isReady() || this.isLoading() || this.isSaving()) {
+      return;
+    }
+
+    if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
@@ -206,9 +377,13 @@ export class AdminBookingConfigurationComponent implements OnInit {
 
     this.peopleRangeError.set(minPeople !== null && maxPeople !== null && maxPeople < minPeople);
 
-    if (this.peopleRangeError()) return;
+    if (this.peopleRangeError()) {
+      return;
+    }
 
-    if (!this.validateJsonFields()) return;
+    if (!this.validateJsonFields()) {
+      return;
+    }
 
     const payload: AdminBookingConfigurationRequest = {
       bookingModel: rawValue.bookingModel || null,
@@ -226,12 +401,12 @@ export class AdminBookingConfigurationComponent implements OnInit {
     const wasEditMode = this.isEditMode();
 
     const request$ = wasEditMode
-      ? this.bookingConfigurationService.updateBookingConfiguration(eventId, payload)
-      : this.bookingConfigurationService.createBookingConfiguration(eventId, payload);
+      ? this.bookingConfigurationService.updateBookingConfiguration(id, payload)
+      : this.bookingConfigurationService.createBookingConfiguration(id, payload);
 
     this.isSaving.set(true);
 
-    request$.subscribe({
+    request$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.isEditMode.set(true);
         this.isSaving.set(false);
@@ -243,6 +418,7 @@ export class AdminBookingConfigurationComponent implements OnInit {
           'Success',
         );
       },
+
       error: (error: HttpErrorResponse) => {
         console.error('Failed to save booking configuration:', error);
 
@@ -256,70 +432,77 @@ export class AdminBookingConfigurationComponent implements OnInit {
     });
   }
 
+  // ========================================
+  // NAVIGATION
+  // ========================================
+
   goBack(): void {
-    this.router.navigate(['/admin/events']);
+    void this.router.navigate(['/admin/events']);
   }
 
-  private loadBookingConfiguration(eventId: number): void {
-    this.bookingConfigurationService.getBookingConfiguration(eventId).subscribe({
-      next: (configuration) => {
-        this.isEditMode.set(true);
+  // ========================================
+  // RESET FORM
+  // ========================================
 
-        this.form.patchValue({
-          bookingModel: configuration.bookingModel ?? '',
-          pricingType: configuration.pricingType ?? '',
-          durationMinutes: configuration.durationMinutes,
-          slotIntervalMinutes: configuration.slotIntervalMinutes,
-          minPeople: configuration.minPeople,
-          maxPeople: configuration.maxPeople,
-          peopleIncluded: configuration.peopleIncluded,
-          requiresTimeSlot: configuration.requiresTimeSlot,
-          openingHoursJson: configuration.openingHoursJson,
-          detailsJson: configuration.detailsJson,
-        });
-
-        this.isLoading.set(false);
-      },
-      error: (error: HttpErrorResponse) => {
-        if (error.status === 404) {
-          this.isLoading.set(false);
-          return;
-        }
-
-        console.error('Failed to load booking configuration:', error);
-
-        this.feedback.error(
-          this.getErrorMessage(error, 'Failed to load booking configuration.'),
-          'Booking Configuration',
-        );
-
-        this.isLoading.set(false);
-      },
+  private resetForm(): void {
+    this.form.reset({
+      bookingModel: '',
+      pricingType: '',
+      durationMinutes: null,
+      slotIntervalMinutes: null,
+      minPeople: null,
+      maxPeople: null,
+      peopleIncluded: null,
+      requiresTimeSlot: false,
+      openingHoursJson: null,
+      detailsJson: null,
     });
+
+    this.peopleRangeError.set(false);
   }
+
+  // ========================================
+  // JSON VALIDATION
+  // ========================================
 
   private validateJsonFields(): boolean {
     const openingHours = this.cleanText(this.form.controls.openingHoursJson.value);
 
     const details = this.cleanText(this.form.controls.detailsJson.value);
 
-    this.form.controls.openingHoursJson.setErrors(null);
-    this.form.controls.detailsJson.setErrors(null);
+    const openingHoursControl = this.form.controls.openingHoursJson;
+
+    const detailsControl = this.form.controls.detailsJson;
+
+    openingHoursControl.setErrors(null);
+    detailsControl.setErrors(null);
+
+    let isValid = true;
 
     if (openingHours && !this.isValidJson(openingHours)) {
-      this.form.controls.openingHoursJson.setErrors({ invalidJson: true });
-      this.form.controls.openingHoursJson.markAsTouched();
-      return false;
+      openingHoursControl.setErrors({
+        invalidJson: true,
+      });
+
+      openingHoursControl.markAsTouched();
+      isValid = false;
     }
 
     if (details && !this.isValidJson(details)) {
-      this.form.controls.detailsJson.setErrors({ invalidJson: true });
-      this.form.controls.detailsJson.markAsTouched();
-      return false;
+      detailsControl.setErrors({
+        invalidJson: true,
+      });
+
+      detailsControl.markAsTouched();
+      isValid = false;
     }
 
-    return true;
+    return isValid;
   }
+
+  // ========================================
+  // JSON HELPERS
+  // ========================================
 
   private isValidJson(value: string): boolean {
     try {
@@ -334,6 +517,10 @@ export class AdminBookingConfigurationComponent implements OnInit {
     return value?.trim() || null;
   }
 
+  // ========================================
+  // ERROR HELPERS
+  // ========================================
+
   private getErrorMessage(error: HttpErrorResponse, fallback: string): string {
     if (typeof error.error?.detail === 'string') {
       return error.error.detail;
@@ -344,7 +531,9 @@ export class AdminBookingConfigurationComponent implements OnInit {
     if (validationErrors && typeof validationErrors === 'object') {
       const firstError = Object.values(validationErrors).flat()[0];
 
-      if (typeof firstError === 'string') return firstError;
+      if (typeof firstError === 'string') {
+        return firstError;
+      }
     }
 
     if (typeof error.error?.title === 'string') {

@@ -1,7 +1,12 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 
 import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
+
+import { SkeletonComponent } from '../../../../../shared/components/skeleton/skeleton.component';
+import { ErrorStateComponent } from '../../../../../shared/components/error-state/error-state.component';
+
 import { BasketItemComponent } from '../../components/basket-item/basket-item.component';
 import { BasketService } from '../../services/basket.service';
 import { BookingService } from '../../../booking/services/booking.service';
@@ -10,70 +15,125 @@ import { PaymentService } from '../../../payment/services/payment.service';
 @Component({
   selector: 'app-basket-page',
   standalone: true,
-  imports: [BasketItemComponent, RouterLink],
+  imports: [BasketItemComponent, RouterLink, SkeletonComponent, ErrorStateComponent],
   templateUrl: './basket-page.component.html',
   styleUrl: './basket-page.component.css',
 })
 export class BasketPageComponent implements OnInit {
+  // ========================================
+  // DEPENDENCIES
+  // ========================================
+
   private readonly basketService = inject(BasketService);
   private readonly bookingService = inject(BookingService);
   private readonly paymentService = inject(PaymentService);
   private readonly router = inject(Router);
   private readonly feedback = inject(UiFeedbackService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  isCheckingOut = signal(false);
+  // ========================================
+  // PAGE STATE
+  // ========================================
+
+  readonly isLoading = signal(true);
+  readonly errorMessage = signal<string | null>(null);
+  readonly isCheckingOut = signal(false);
+
+  // ========================================
+  // LIFECYCLE
+  // ========================================
 
   ngOnInit(): void {
     this.loadBasket();
   }
 
-  loadBasket(): void {
-    this.basketService.getBasket().subscribe({
-      error: (error) => {
-        console.error('Failed to load basket', error);
+  // ========================================
+  // LOAD BASKET
+  // ========================================
 
-        this.feedback.error('Could not load your basket.', 'Basket');
-      },
-    });
+  loadBasket(): void {
+    this.isLoading.set(true);
+    this.errorMessage.set(null);
+
+    this.basketService
+      .getBasket()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.isLoading.set(false);
+        },
+
+        error: (error) => {
+          console.error('Failed to load basket', error);
+
+          this.isLoading.set(false);
+          this.errorMessage.set('Could not load your basket. Please try again.');
+        },
+      });
   }
+
+  // ========================================
+  // UPDATE QUANTITY
+  // ========================================
 
   updateQuantity(itemId: string, quantity: number): void {
-    this.basketService.updateItemQuantity(itemId, quantity).subscribe({
-      error: (error) => {
-        console.error('Failed to update basket item', error);
+    this.basketService
+      .updateItemQuantity(itemId, quantity)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        error: (error) => {
+          console.error('Failed to update basket item', error);
 
-        this.feedback.error('Could not update the quantity.', 'Basket');
-      },
-    });
+          this.feedback.error('Could not update the quantity.', 'Basket');
+        },
+      });
   }
+
+  // ========================================
+  // REMOVE ITEM
+  // ========================================
 
   removeItem(itemId: string): void {
-    this.basketService.removeItem(itemId).subscribe({
-      next: () => {
-        this.feedback.remove('Item removed from your basket', 'Basket');
-      },
+    this.basketService
+      .removeItem(itemId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.feedback.remove('Item removed from your basket', 'Basket');
+        },
 
-      error: (error) => {
-        console.error('Failed to remove basket item', error);
+        error: (error) => {
+          console.error('Failed to remove basket item', error);
 
-         this.feedback.error('Could not remove this item from your basket.', 'Basket');
-      },
-    });
+          this.feedback.error('Could not remove this item from your basket.', 'Basket');
+        },
+      });
   }
+
+  // ========================================
+  // CLEAR BASKET
+  // ========================================
 
   clearBasket(): void {
-    this.basketService.clearBasket().subscribe({
-      next: () => {
-        this.feedback.success('Your basket has been cleared', 'Basket');
-      },
+    this.basketService
+      .clearBasket()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.feedback.success('Your basket has been cleared', 'Basket');
+        },
 
-      error: (error) => {
-        console.error('Failed to clear basket', error);
+        error: (error) => {
+          console.error('Failed to clear basket', error);
 
-        this.feedback.error('Could not clear your basket.', 'Basket');
-      },
-    });
+          this.feedback.error('Could not clear your basket.', 'Basket');
+        },
+      });
   }
+
+  // ========================================
+  // CHECKOUT
+  // ========================================
 
   proceedToCheckout(): void {
     if (this.itemCount === 0 || this.hasUnavailableItems || this.isCheckingOut()) {
@@ -121,6 +181,10 @@ export class BasketPageComponent implements OnInit {
       },
     });
   }
+
+  // ========================================
+  // BASKET DATA
+  // ========================================
 
   get basketItems() {
     return this.basketService.basket()?.items ?? [];

@@ -25,6 +25,12 @@ import { CalendarDateService } from '../../services/calendar-date.service';
 import { CalendarSelectionService } from '../../services/calendar-selection.service';
 import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
 import { AuthService } from '../../../../auth/services/auth.service';
+import { SkeletonComponent } from '../../../../../shared/components/skeleton/skeleton.component';
+import { ErrorStateComponent } from '../../../../../shared/components/error-state/error-state.component';
+
+// ========================================
+// CALENDAR INTERFACES
+// ========================================
 
 interface CalendarEntry {
   bookingId: number;
@@ -70,7 +76,11 @@ interface CalendarRestoreOptions {
   loadedBookingPage: number;
 }
 
-// Save navigation state, not booking/payment data.
+// ========================================
+// CALENDAR NAVIGATION CACHE
+// ========================================
+
+// Save navigation state only, not booking or payment data.
 let cachedCalendarState: CalendarPageState | null = null;
 
 const CALENDAR_CACHE_DURATION = 15 * 60 * 1000;
@@ -89,10 +99,16 @@ const CALENDAR_CACHE_DURATION = 15 * 60 * 1000;
     LucideRefreshCw,
     LucideTicket,
     LucideTrash2,
+    SkeletonComponent,
+    ErrorStateComponent,
   ],
   templateUrl: './my-calendar-page.component.html',
 })
 export class MyCalendarPageComponent implements OnInit, OnDestroy {
+  // ========================================
+  // DEPENDENCIES
+  // ========================================
+
   private readonly bookingService = inject(BookingService);
   private readonly dates = inject(CalendarDateService);
   private readonly feedback = inject(UiFeedbackService);
@@ -100,9 +116,17 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
 
   readonly calendar = inject(CalendarSelectionService);
 
+  // ========================================
+  // USER SESSION
+  // ========================================
+
   private readonly pageUserId = this.authService.getUserId();
 
   private readonly pageSessionVersion = this.authService.getSessionVersion();
+
+  // ========================================
+  // CALENDAR STATE
+  // ========================================
 
   readonly weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -114,26 +138,44 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
 
   readonly entries = signal<CalendarEntry[]>([]);
 
+  // ========================================
+  // LOADING AND ERROR STATE
+  // ========================================
+
   readonly loading = signal(false);
   readonly loadingMore = signal(false);
 
   readonly errorMessage = signal('');
   readonly warningMessage = signal('');
 
-  // Backend pagination
+  // ========================================
+  // BACKEND PAGINATION
+  // ========================================
+
   readonly currentPage = signal(0);
   readonly hasMoreBookings = signal(true);
 
   private readonly bookingPageSize = 20;
 
-  // Calendar manager pagination
+  // ========================================
+  // CALENDAR MANAGER PAGINATION
+  // ========================================
+
   readonly managerPage = signal(1);
   readonly managerPageSize = 6;
+
+  // ========================================
+  // REQUEST AND LIFECYCLE STATE
+  // ========================================
 
   private loadVersion = 0;
   private clock?: ReturnType<typeof setInterval>;
 
   private destroyed = false;
+
+  // ========================================
+  // TODAY AND SAVED EVENTS
+  // ========================================
 
   readonly todayKey = computed(() => this.dates.getDateKey(this.nowTimestamp()));
 
@@ -155,6 +197,10 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
     this.savedEntries().filter((entry) => entry.dateKey !== null),
   );
 
+  // ========================================
+  // EVENT COUNTS
+  // ========================================
+
   readonly upcomingCount = computed(
     () => this.scheduledEvents().filter((entry) => !this.isPast(entry)).length,
   );
@@ -164,6 +210,10 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
   );
 
   readonly totalEvents = computed(() => this.savedEntries().length);
+
+  // ========================================
+  // CALENDAR MONTH
+  // ========================================
 
   readonly monthTitle = computed(() => {
     const month = this.currentMonth();
@@ -217,6 +267,10 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
     });
   });
 
+  // ========================================
+  // SELECTED DATE EVENTS
+  // ========================================
+
   readonly selectedEvents = computed(() =>
     this.scheduledEvents()
       .filter((entry) => entry.dateKey === this.selectedKey())
@@ -224,6 +278,10 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
   );
 
   readonly selectedDateTitle = computed(() => this.formatDateKey(this.selectedKey(), true));
+
+  // ========================================
+  // EVENT MANAGER COMPUTED VALUES
+  // ========================================
 
   readonly sortedEntries = computed(() =>
     [...this.entries()].sort((a, b) => {
@@ -264,9 +322,9 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
     () => this.managerPage() < this.managerTotalPages() || this.hasMoreBookings(),
   );
 
-  // =========================================
+  // ========================================
   // LIFECYCLE
-  // =========================================
+  // ========================================
 
   ngOnInit(): void {
     this.destroyed = false;
@@ -283,8 +341,8 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    // Save the user's navigation state before
-    // invalidating pending loading operations.
+    // Save navigation state before invalidating
+    // any pending calendar loading operations.
     this.saveCurrentState();
 
     this.destroyed = true;
@@ -296,9 +354,9 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
     }
   }
 
-  // =========================================
+  // ========================================
   // SESSION AND NAVIGATION CACHE
-  // =========================================
+  // ========================================
 
   private isSameSession(): boolean {
     return (
@@ -365,9 +423,9 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
     };
   }
 
-  // =========================================
+  // ========================================
   // CALENDAR LOADING
-  // =========================================
+  // ========================================
 
   async loadCalendar(restore?: CalendarRestoreOptions): Promise<void> {
     const version = ++this.loadVersion;
@@ -378,9 +436,9 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
     this.currentPage.set(0);
     this.hasMoreBookings.set(true);
 
-    // Keep the restored month and selected day.
-    // Restore the manager page after enough
-    // bookings have been fetched.
+    // Preserve the restored month and selected day.
+    // Restore manager pagination after fetching
+    // the required booking records.
     this.managerPage.set(1);
 
     this.loading.set(true);
@@ -390,8 +448,8 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
     try {
       const savedIds = [...new Set(this.calendar.selectedItems().map((item) => item.bookingId))];
 
-      // Retrieve saved bookings even if they
-      // are not on the first backend page.
+      // Retrieve saved bookings even when they
+      // are not included in the first API page.
       const savedDetails = await this.fetchBookings(savedIds);
 
       if (!this.isActiveLoad(version)) {
@@ -420,7 +478,11 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
 
       console.error('Calendar loading error:', error);
 
-      this.errorMessage.set('Could not load your calendar. Please try refreshing.');
+      if (this.entries().length === 0) {
+        this.errorMessage.set('Could not load your calendar. Please try again.');
+      } else {
+        this.warningMessage.set('Some calendar data could not be loaded. Please try refreshing.');
+      }
     } finally {
       if (this.isActiveLoad(version)) {
         this.loading.set(false);
@@ -428,18 +490,25 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
     }
   }
 
+  // ========================================
+  // ACTIVE REQUEST CHECK
+  // ========================================
+
   private isActiveLoad(version: number): boolean {
     return !this.destroyed && version === this.loadVersion && this.isSameSession();
   }
+
+  // ========================================
+  // RESTORE MANAGER PAGINATION
+  // ========================================
 
   private async restoreManagerPagination(
     restore: CalendarRestoreOptions,
     version: number,
   ): Promise<void> {
     // Reload previously visited backend pages
-    // so the manager can restore its old page.
-    // Also retrieve more if the saved manager
-    // page needs additional records.
+    // and fetch any additional records needed
+    // to restore the selected manager page.
     const targetBackendPage = Math.max(1, restore.loadedBookingPage);
 
     const targetManagerPage = Math.max(1, restore.managerPage);
@@ -457,7 +526,7 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
         return;
       }
 
-      // Stop on API failures to avoid
+      // Stop if the API request fails to prevent
       // repeatedly requesting the same page.
       if (this.currentPage() === previousPage) {
         break;
@@ -468,10 +537,14 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
       return;
     }
 
-    // If bookings were removed or changed,
-    // keep the manager within its valid range.
+    // Keep the manager page within its valid
+    // range if bookings were removed or changed.
     this.managerPage.set(Math.min(targetManagerPage, this.managerTotalPages()));
   }
+
+  // ========================================
+  // FETCH NEXT BOOKING PAGE
+  // ========================================
 
   private async fetchNextPage(version: number): Promise<void> {
     if (!this.isActiveLoad(version) || !this.hasMoreBookings() || this.loadingMore()) {
@@ -507,6 +580,9 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
 
       this.hasMoreBookings.set(pageNumber < page.totalPages);
 
+      // Clear the previous error after a successful load.
+      this.errorMessage.set('');
+
       if (details.failed > 0) {
         this.warningMessage.set('Some bookings could not be loaded. Try refreshing.');
       }
@@ -517,13 +593,21 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
 
       console.error('Failed to load bookings:', error);
 
-      this.warningMessage.set('Could not load more bookings. Please try again.');
+      if (this.currentPage() === 0 && this.entries().length === 0) {
+        this.errorMessage.set('Could not load your calendar. Please try again.');
+      } else {
+        this.warningMessage.set('Could not load more bookings. Please try again.');
+      }
     } finally {
       if (version === this.loadVersion) {
         this.loadingMore.set(false);
       }
     }
   }
+
+  // ========================================
+  // FETCH BOOKING DETAILS
+  // ========================================
 
   private async fetchBookings(ids: number[]): Promise<{
     bookings: BookingDetailsResponse[];
@@ -556,6 +640,10 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
     };
   }
 
+  // ========================================
+  // MERGE BOOKING ENTRIES
+  // ========================================
+
   private mergeBookings(bookings: BookingDetailsResponse[]): void {
     const map = new Map<string, CalendarEntry>();
 
@@ -577,6 +665,10 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
 
     this.entries.set([...map.values()]);
   }
+
+  // ========================================
+  // MAP BOOKING TO CALENDAR ENTRY
+  // ========================================
 
   private toEntry(
     booking: BookingDetailsResponse,
@@ -612,9 +704,9 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
     };
   }
 
-  // =========================================
+  // ========================================
   // EVENT STATUS
-  // =========================================
+  // ========================================
 
   isPast(entry: CalendarEntry): boolean {
     if (!entry.dateKey) {
@@ -641,9 +733,9 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
       );
   }
 
-  // =========================================
+  // ========================================
   // ADD / REMOVE CALENDAR EVENT
-  // =========================================
+  // ========================================
 
   addEntry(entry: CalendarEntry): void {
     const success = this.calendar.add(entry.bookingId, entry.bookingItemId);
@@ -671,9 +763,9 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
     this.feedback.remove('Event removed from My Calendar.', 'Calendar');
   }
 
-  // =========================================
+  // ========================================
   // MONTH AND DATE NAVIGATION
-  // =========================================
+  // ========================================
 
   previousMonth(): void {
     const month = this.currentMonth();
@@ -717,9 +809,9 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
     return entry.dateKey ? this.formatDateKey(entry.dateKey, false) : '';
   }
 
-  // =========================================
+  // ========================================
   // MANAGER PAGINATION
-  // =========================================
+  // ========================================
 
   previousManagerPage(): void {
     if (this.managerPage() > 1) {
@@ -732,13 +824,13 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
       return;
     }
 
-    // Next manager page is already loaded.
+    // Move to the next page if it is already loaded.
     if (this.managerPage() < this.managerTotalPages()) {
       this.managerPage.update((page) => page + 1);
       return;
     }
 
-    // Request more bookings when needed.
+    // Fetch additional bookings when required.
     while (this.hasMoreBookings() && !this.destroyed) {
       const previousPage = this.currentPage();
 
@@ -755,9 +847,9 @@ export class MyCalendarPageComponent implements OnInit, OnDestroy {
     }
   }
 
-  // =========================================
+  // ========================================
   // DATE HELPERS
-  // =========================================
+  // ========================================
 
   private initialDateKey(): string {
     return this.dates.todayKey();

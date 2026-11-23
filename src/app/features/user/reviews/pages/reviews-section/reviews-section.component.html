@@ -19,7 +19,19 @@
   </div>
 
   <!-- Review Form -->
-  @if (!myReview() || editingReview()) {
+  @if (isMyReviewLoading()) {
+    <p class="mt-4 text-sm text-slate-500 dark:text-(--theme-text-muted)">
+      Checking your review...
+    </p>
+  } @else if (myReviewError()) {
+    <div class="mt-4">
+      <app-error-state
+        title="Review unavailable"
+        [message]="myReviewError()!"
+        (retry)="retryLoadMyReview()"
+      />
+    </div>
+  } @else if (!myReview() || editingReview()) {
     <div class="mt-4">
       <app-review-form
         [review]="editingReview()"
@@ -33,13 +45,13 @@
   <!-- Reviews -->
   <div class="mt-5">
     @if (isLoading()) {
-      <div
-        class="rounded-2xl bg-amber-50 px-5 py-8 text-center shadow-[0_0_0_1px_rgba(249,115,22,0.08),0_10px_28px_rgba(249,115,22,0.14)] dark:border dark:border-(--theme-border) dark:bg-(--theme-surface) dark:shadow-xl"
-      >
-        <p class="text-sm font-medium text-slate-500 dark:text-(--theme-text-muted)">
-          Loading reviews...
-        </p>
-      </div>
+      <app-skeleton variant="review" [count]="3" />
+    } @else if (reviewsError()) {
+      <app-error-state
+        title="Reviews unavailable"
+        [message]="reviewsError()!"
+        (retry)="retryLoadReviews()"
+      />
     } @else if (reviews().length === 0) {
       <div
         class="rounded-2xl border border-dashed border-orange-200 bg-amber-50 px-5 py-8 text-center dark:border-(--theme-border) dark:bg-(--theme-surface)"

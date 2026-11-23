@@ -37,7 +37,7 @@
         <button
           type="button"
           (click)="save()"
-          [disabled]="isSaving() || isLoading()"
+          [disabled]="!isReady() || isLoading() || isBusy()"
           class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-[#E9A35A] bg-linear-to-r from-[#F29A45] to-[#F6C36B] px-6 py-3 text-base font-extrabold text-[#2B2118] shadow-[0_8px_18px_rgba(231,145,63,0.22)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
         >
           <svg lucideSave [size]="18"></svg>
@@ -55,16 +55,18 @@
 
     <!-- Loading -->
     @if (isLoading()) {
-      <div class="space-y-4">
-        <div
-          class="h-44 animate-pulse rounded-2xl border border-[#EADFD4] bg-white dark:border-(--admin-border) dark:bg-(--admin-surface)"
-        ></div>
+      <app-skeleton variant="admin-form" [count]="4" />
 
-        <div
-          class="h-48 animate-pulse rounded-2xl border border-[#EADFD4] bg-white dark:border-(--admin-border) dark:bg-(--admin-surface)"
-        ></div>
-      </div>
-    } @else {
+      <!-- Error -->
+    } @else if (errorMessage()) {
+      <app-error-state
+        title="Recurrence unavailable"
+        [message]="errorMessage()!"
+        [showRetry]="canRetry()"
+        (retry)="retryLoad()"
+      />
+    } @else if (isReady()) {
+      <!-- Recurrence Form -->
       <form [formGroup]="form" class="space-y-4">
         <!-- =====================================
              RECURRENCE RULE
@@ -120,8 +122,8 @@
                 formControlName="interval"
                 class="w-full rounded-xl border border-[#E4D8CD] bg-[#FFFDFB] px-4 py-3 text-base text-[#312820] outline-none transition focus:border-[#F0A15F] focus:ring-2 focus:ring-[#F0A15F]/15 dark:scheme-dark dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:focus:border-[#F0A15F] dark:focus:bg-[#382A21] dark:focus:ring-[#F0A15F]/15"
               >
-                <option [value]="1">1</option>
-                <option [value]="2">2</option>
+                <option [ngValue]="1">1</option>
+                <option [ngValue]="2">2</option>
               </select>
 
               <p class="mt-2 text-sm text-[#9A8B7E] dark:text-(--admin-text-muted)">
@@ -347,7 +349,7 @@
               <button
                 type="button"
                 (click)="toggleStatus()"
-                [disabled]="isChangingStatus()"
+                [disabled]="isBusy()"
                 class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-[#E1D7EE] bg-[#F8F4FC] px-5 py-3 text-base font-bold text-[#7259A8] transition hover:bg-[#EFE8F8] disabled:cursor-not-allowed disabled:opacity-60 dark:border-purple-400/30 dark:bg-purple-400/15 dark:text-purple-300 dark:hover:bg-purple-400/25"
               >
                 @if (isActive()) {
@@ -363,10 +365,7 @@
                 type="button"
                 (click)="extendSessions()"
                 [disabled]="
-                  isExtending() ||
-                  !isActive() ||
-                  !requiresTimeSlot() ||
-                  isBookingConfigurationLoading()
+                  isBusy() || !isActive() || !requiresTimeSlot() || isBookingConfigurationLoading()
                 "
                 class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-[#D8E5F1] bg-[#F4F9FD] px-5 py-3 text-base font-bold text-[#557FA8] transition hover:bg-[#EAF3FA] disabled:cursor-not-allowed disabled:opacity-60 dark:border-sky-400/30 dark:bg-sky-400/15 dark:text-sky-300 dark:hover:bg-sky-400/25"
               >
@@ -411,7 +410,7 @@
           <button
             type="button"
             (click)="save()"
-            [disabled]="isSaving()"
+            [disabled]="!isReady() || isBusy()"
             class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-[#E9A35A] bg-linear-to-r from-[#F29A45] to-[#F6C36B] px-6 py-3 text-base font-extrabold text-[#2B2118] shadow-[0_8px_18px_rgba(231,145,63,0.22)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <svg lucideSave [size]="18"></svg>

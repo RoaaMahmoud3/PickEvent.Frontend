@@ -24,28 +24,15 @@
 
     <!-- Loading -->
     @if (isLoading()) {
-      <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
-        @for (item of [1, 2, 3, 4, 5, 6, 7]; track item) {
-          <div
-            class="h-28 animate-pulse rounded-2xl border border-[#EADFD4] bg-white shadow-[0_6px_18px_rgba(50,39,29,0.05)] sm:h-32 dark:border-(--admin-border) dark:bg-(--admin-surface)"
-          ></div>
-        }
-      </div>
-    } @else if (errorMessage()) {
-      <!-- Error -->
-      <div
-        class="rounded-2xl border border-red-200 bg-red-50 p-4 shadow-sm sm:p-5 dark:border-red-500/35 dark:bg-[#4C2926]"
-      >
-        <div
-          class="inline-flex rounded-full bg-red-100 px-2.5 py-1 text-[10px] font-extrabold text-red-600 dark:bg-red-500/20 dark:text-red-200"
-        >
-          Dashboard error
-        </div>
+      <app-skeleton variant="dashboard" [count]="7" />
 
-        <p class="mt-2 text-sm font-semibold text-red-700 dark:text-red-100">
-          {{ errorMessage() }}
-        </p>
-      </div>
+      <!-- Error -->
+    } @else if (errorMessage()) {
+      <app-error-state
+        title="Dashboard unavailable"
+        [message]="errorMessage()!"
+        (retry)="retryLoad()"
+      />
     } @else if (statistics(); as stats) {
       <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
         <!-- Total Events -->

@@ -11,10 +11,7 @@
   ></div>
 
   <div class="relative z-10 mx-auto max-w-7xl">
-    <!-- ========================================= -->
     <!-- HERO -->
-    <!-- ========================================= -->
-
     <section
       class="grid min-h-97.5 grid-cols-[minmax(0,1.02fr)_minmax(360px,0.98fr)] gap-7.5 overflow-hidden rounded-4xl border border-[#EFE2D6] bg-linear-to-br from-[#FFF4E8] via-[#FFFAF6] to-[#F2F5EC] p-7.5 shadow-[0_18px_50px_rgba(86,63,43,0.08)] max-lg:grid-cols-1 max-sm:gap-4.75 max-sm:rounded-3xl max-sm:p-4.5 dark:border-(--theme-border) dark:from-[#171A28] dark:via-[#1D2132] dark:to-[#232036] dark:shadow-[0_18px_50px_rgba(0,0,0,0.25)]"
     >
@@ -30,7 +27,6 @@
           >
             <svg lucideSparkles [size]="15"></svg>
           </span>
-
           <span>Made for you</span>
         </div>
 
@@ -55,7 +51,6 @@
             [disabled]="isLoading()"
           >
             <svg lucideRefreshCw [size]="17" [class.animate-spin]="isLoading()"></svg>
-
             {{ isLoading() ? 'Refreshing...' : 'Refresh picks' }}
           </button>
 
@@ -114,10 +109,7 @@
       }
     </section>
 
-    <!-- ========================================= -->
     <!-- MATCH YOUR MOOD -->
-    <!-- ========================================= -->
-
     <section
       class="relative mt-6.25 rounded-[25px] border border-[#EEE2D8] bg-white/85 px-6.5 py-6 shadow-[0_12px_32px_rgba(70,52,37,0.045)] backdrop-blur-2xl max-sm:mt-4.5 max-sm:rounded-[22px] max-sm:px-4.5 max-sm:py-5 max-[380px]:px-3.5 max-[380px]:py-4.5 dark:border-(--theme-border) dark:bg-(--theme-surface)/95 dark:shadow-[0_12px_32px_rgba(0,0,0,0.2)]"
     >
@@ -266,7 +258,6 @@
                 (click)="selectMoodFromMenu(mood.value)"
               >
                 <span class="size-3 shrink-0 rounded-full bg-(--mood)"></span>
-
                 <span>{{ mood.label }}</span>
 
                 @if (selectedMood() === mood.value) {
@@ -279,103 +270,25 @@
       </div>
     </section>
 
-    <!-- ========================================= -->
     <!-- INITIAL LOADING -->
-    <!-- ========================================= -->
-
     @if (isLoading() && events().length === 0) {
       <section class="mt-12">
-        <div class="mb-7">
-          <div
-            class="h-3 w-28 animate-pulse rounded-full bg-[#E9DCD0] dark:bg-(--theme-surface-muted)"
-          ></div>
-
-          <div
-            class="mt-3 h-9 w-72 max-w-full animate-pulse rounded-xl bg-[#E7DDD4] dark:bg-(--theme-surface-muted)"
-          ></div>
-        </div>
-
-        <div class="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
-          @for (item of [1, 2, 3, 4, 5, 6]; track item) {
-            <div
-              class="overflow-hidden rounded-[26px] border border-[#E8DCD1] bg-white/85 shadow-sm dark:border-(--theme-border) dark:bg-(--theme-surface)"
-            >
-              <div class="h-64 animate-pulse bg-[#E9E1D9] dark:bg-(--theme-surface-muted)"></div>
-
-              <div class="space-y-4 p-5">
-                <div
-                  class="h-3 w-24 animate-pulse rounded bg-[#EEE7E0] dark:bg-(--theme-surface-muted)"
-                ></div>
-
-                <div
-                  class="h-6 w-4/5 animate-pulse rounded bg-[#E6DDD5] dark:bg-(--theme-surface-muted)"
-                ></div>
-
-                <div
-                  class="h-4 w-2/3 animate-pulse rounded bg-[#EEE7E0] dark:bg-(--theme-surface-muted)"
-                ></div>
-
-                <div class="flex items-center justify-between pt-2">
-                  <div
-                    class="h-9 w-20 animate-pulse rounded-xl bg-[#EEE7E0] dark:bg-(--theme-surface-muted)"
-                  ></div>
-
-                  <div
-                    class="h-9 w-24 animate-pulse rounded-xl bg-[#EEE7E0] dark:bg-(--theme-surface-muted)"
-                  ></div>
-                </div>
-              </div>
-            </div>
-          }
-        </div>
+        <app-skeleton variant="event-card" [count]="6" />
       </section>
     }
 
-    <!-- ========================================= -->
     <!-- ERROR STATE -->
-    <!-- ========================================= -->
-
     @if (!isLoading() && errorMessage()) {
-      <section
-        class="mt-10 rounded-[28px] border border-[#E8DCD1] bg-white/85 px-6 py-13.5 text-center shadow-lg backdrop-blur-xl max-sm:rounded-[22px] max-sm:px-4.5 max-sm:py-9 dark:border-(--theme-border) dark:bg-(--theme-surface)"
-      >
-        <div
-          class="mx-auto flex size-16 items-center justify-center rounded-2xl bg-[#FBE5E8] text-2xl font-black text-[#B93445] dark:bg-red-500/15 dark:text-red-300"
-        >
-          !
-        </div>
-
-        <p
-          class="mt-6 text-xs font-black tracking-[0.17em] text-[#B93445] uppercase dark:text-red-300"
-        >
-          Something went wrong
-        </p>
-
-        <h3 class="mt-2 text-2xl font-black text-[#17233C] dark:text-(--theme-text)">
-          We couldn't build your feed
-        </h3>
-
-        <p
-          class="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-400 dark:text-(--theme-text-muted)"
-        >
-          {{ errorMessage() }}
-        </p>
-
-        <button
-          type="button"
-          class="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-2xl bg-[#17233C] px-6 py-3 text-sm font-black text-white transition hover:bg-[#B93445] dark:bg-[#F07A24] dark:hover:bg-[#DF6B21]"
-          (click)="loadRecommendations()"
-        >
-          <svg lucideRefreshCw [size]="17"></svg>
-          Try again
-        </button>
+      <section class="mt-10">
+        <app-error-state
+          title="We couldn't build your feed"
+          [message]="errorMessage()!"
+          (retry)="loadRecommendations()"
+        />
       </section>
     }
 
-    <!-- ========================================= -->
     <!-- EMPTY STATE -->
-    <!-- ========================================= -->
-
     @if (!isLoading() && !errorMessage() && events().length === 0) {
       <section
         class="mt-10 rounded-[28px] border border-[#E8DCD1] bg-white/85 px-6 py-13.5 text-center shadow-lg backdrop-blur-xl max-sm:rounded-[22px] max-sm:px-4.5 max-sm:py-9 dark:border-(--theme-border) dark:bg-(--theme-surface)"
@@ -404,10 +317,7 @@
       </section>
     }
 
-    <!-- ========================================= -->
     <!-- RECOMMENDATION RESULTS -->
-    <!-- ========================================= -->
-
     @if (!errorMessage() && events().length > 0) {
       <section class="mt-12">
         <!-- Updating Existing Feed -->
@@ -547,7 +457,6 @@
                           class="flex items-start justify-center gap-1.75 text-left text-[11px] leading-normal font-semibold text-white/90 max-sm:text-[10px]"
                         >
                           <span class="mt-1.5 size-1.25 shrink-0 rounded-full bg-orange-300"></span>
-
                           <span>{{ reason }}</span>
                         </p>
                       }
@@ -561,10 +470,7 @@
       </section>
     }
 
-    <!-- ========================================= -->
     <!-- BOTTOM NOTE -->
-    <!-- ========================================= -->
-
     @if (events().length > 0) {
       <section class="mt-12 flex justify-center pb-4">
         <div

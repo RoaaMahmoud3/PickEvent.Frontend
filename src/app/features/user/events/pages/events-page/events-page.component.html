@@ -14,17 +14,16 @@
       </span>
     </div>
 
-    <!-- Discovery Panel -->
+    <!-- Discovery panel -->
     <div
       class="relative z-20 mb-8 rounded-3xl border-3 border-orange-100 bg-white/70 px-6 py-5 shadow-md backdrop-blur-sm dark:border-(--theme-border) dark:bg-(--theme-surface)/95 dark:shadow-xl"
     >
-      <!-- Decorative shape -->
       <div
         class="pointer-events-none absolute right-0 top-0 h-24 w-24 rounded-bl-full bg-orange-100/70 dark:bg-purple-500/10"
       ></div>
 
       <div class="relative z-10">
-        <!-- Header -->
+        <!-- Header and sort -->
         <div class="mb-4 flex items-center justify-between gap-4">
           <div>
             <p
@@ -38,7 +37,6 @@
             </h2>
           </div>
 
-          <!-- Sort -->
           <div class="relative z-50">
             <button
               type="button"
@@ -404,8 +402,20 @@
       </div>
     </div>
 
-    <!-- No Results -->
-    @if (events().length === 0) {
+    <!-- Loading -->
+    @if (isLoading()) {
+      <app-skeleton variant="event-card" [count]="6" />
+
+      <!-- Error -->
+    } @else if (loadError()) {
+      <app-error-state
+        title="Couldn't load events"
+        [message]="loadError()!"
+        (retry)="retryLoad()"
+      />
+
+      <!-- Empty -->
+    } @else if (events().length === 0) {
       <div class="py-16 text-center">
         <p class="text-xl font-bold text-slate-800 dark:text-(--theme-text)">No events found</p>
 
@@ -413,10 +423,9 @@
           Try changing your search or filters.
         </p>
       </div>
-    }
 
-    <!-- Events grid -->
-    @if (events().length > 0) {
+      <!-- Events grid -->
+    } @else {
       <div
         class="relative z-0 grid grid-cols-1 items-stretch gap-8 pb-8 sm:grid-cols-2 lg:grid-cols-3"
       >

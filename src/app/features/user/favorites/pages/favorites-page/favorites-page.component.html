@@ -12,8 +12,20 @@
     </p>
   </div>
 
-  <!-- Empty State -->
-  @if (favorites().length === 0) {
+  <!-- Loading -->
+  @if (isLoading()) {
+    <app-skeleton variant="event-card" [count]="6" />
+
+    <!-- Error -->
+  } @else if (errorMessage()) {
+    <app-error-state
+      title="Favorites unavailable"
+      [message]="errorMessage()!"
+      (retry)="loadFavorites()"
+    />
+
+    <!-- Empty State -->
+  } @else if (favorites().length === 0) {
     <div
       class="rounded-3xl bg-[#FFF4E6] p-10 text-center shadow-lg dark:border dark:border-(--theme-border) dark:bg-(--theme-surface)"
     >
@@ -25,8 +37,9 @@
         Save events you like and they will appear here.
       </p>
     </div>
-  } @else {
+
     <!-- Favorites Grid -->
+  } @else {
     <div class="grid items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3">
       @for (favorite of favorites(); track favorite.eventId) {
         <app-favorite-item

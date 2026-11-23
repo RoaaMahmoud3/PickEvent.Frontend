@@ -1,12 +1,19 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { forkJoin } from 'rxjs';
 
 import { LucideArrowLeft, LucideImage } from '@lucide/angular';
 
 import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
+
+import { SkeletonComponent } from '../../../../../shared/components/skeleton/skeleton.component';
+import { ErrorStateComponent } from '../../../../../shared/components/error-state/error-state.component';
+import { AdminHelpComponent } from '../../../../../shared/components/admin-help/admin-help.component';
+import { AdminHelpSection } from '../../../../../shared/models/admin-help.model';
 
 import { CategoryResponse } from '../../../../user/categories/models/category.model';
 import { CategoriesService } from '../../../../user/categories/services/categories.service';
@@ -18,52 +25,89 @@ import { AdminOrganizerResponse } from '../../../organizers/models/admin-organiz
 import { AdminOrganizersService } from '../../../organizers/services/admin-organizers.service';
 
 import { AdminEventResponse, AdminUpdateEventRequest } from '../../models/admin-event.model';
+
 import { AdminEventsService } from '../../services/admin-events.service';
 
-import { AdminHelpComponent } from '../../../../../shared/components/admin-help/admin-help.component';
-import { AdminHelpSection } from '../../../../../shared/models/admin-help.model';
-
 import { getImageUrl, handleImageError } from '../../../../../shared/helpers/image-url.helper';
+
 @Component({
   selector: 'app-admin-edit-event',
   standalone: true,
-  imports: [ReactiveFormsModule, LucideArrowLeft, LucideImage, AdminHelpComponent],
+  imports: [
+    ReactiveFormsModule,
+    SkeletonComponent,
+    ErrorStateComponent,
+    LucideArrowLeft,
+    LucideImage,
+    AdminHelpComponent,
+  ],
   templateUrl: './admin-edit-event.component.html',
   styleUrl: './admin-edit-event.component.css',
 })
 export class AdminEditEventComponent implements OnInit {
+  // ========================================
+  // DEPENDENCIES
+  // ========================================
+
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly formBuilder = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
+
   private readonly adminEventsService = inject(AdminEventsService);
   private readonly adminAreasService = inject(AdminAreasService);
   private readonly adminOrganizersService = inject(AdminOrganizersService);
   private readonly categoriesService = inject(CategoriesService);
   private readonly feedback = inject(UiFeedbackService);
 
-  private previousAreaId: number | null = null;
-  private previousOrganizerId: number | null = null;
+  // ========================================
+  // PAGE STATE
+  // ========================================
 
-  readonly isLoading = signal(true);
+  readonly isLoading = signal(false);
   readonly isSaving = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly event = signal<AdminEventResponse | null>(null);
+
+  readonly canRetry = signal(false);
+
+  private eventId: number | null = null;
+  private requestId = 0;
+  private areaRequestId = 0;
+
+  // ========================================
+  // LOOKUP DATA
+  // ========================================
 
   readonly categories = signal<CategoryResponse[]>([]);
   readonly areas = signal<AdminAreaResponse[]>([]);
   readonly organizers = signal<AdminOrganizerResponse[]>([]);
 
-  readonly addingNewArea = signal(false);
-  readonly addingNewOrganizer = signal(false);
-
-  readonly getImageUrl = getImageUrl;
-  readonly handleImageError = handleImageError;
-  
   readonly cities = [
     { id: 2, name: 'Cairo' },
     { id: 1, name: 'Giza' },
   ];
+
+  // ========================================
+  // AREA / ORGANIZER STATE
+  // ========================================
+
+  readonly addingNewArea = signal(false);
+  readonly addingNewOrganizer = signal(false);
+
+  private previousAreaId: number | null = null;
+  private previousOrganizerId: number | null = null;
+
+  // ========================================
+  // IMAGE HELPERS
+  // ========================================
+
+  readonly getImageUrl = getImageUrl;
+  readonly handleImageError = handleImageError;
+
+  // ========================================
+  // EVENT FORM
+  // ========================================
 
   readonly form = this.formBuilder.group({
     title: ['', Validators.required],
@@ -86,7 +130,10 @@ export class AdminEditEventComponent implements OnInit {
     detailsJson: [''],
   });
 
-  // Admin guide content
+  // ========================================
+  // ADMIN GUIDE
+  // ========================================
+
   readonly helpSections: AdminHelpSection[] = [
     {
       title: 'Editing event details',
@@ -189,40 +236,253 @@ export class AdminEditEventComponent implements OnInit {
     },
   ];
 
+  // ========================================
+  // LIFECYCLE
+  // ========================================
+
   ngOnInit(): void {
-    const id = Number(this.route.snapshot.paramMap.get('id'));
-
-    if (!id || Number.isNaN(id)) {
-      this.errorMessage.set('Invalid event id.');
-      this.isLoading.set(false);
-      return;
-    }
-
     this.form.controls.cityId.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((cityId) => {
         this.previousAreaId = null;
+
         this.form.controls.areaId.setValue(null);
         this.form.controls.newAreaName.setValue('');
         this.addingNewArea.set(false);
 
+        this.areas.set([]);
+        ++this.areaRequestId;
+
         if (cityId) {
           this.loadAreas(cityId);
-        } else {
-          this.areas.set([]);
         }
       });
 
-    this.loadCategories();
-    this.loadOrganizers();
-    this.loadEvent(id);
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const rawId = params.get('id');
+      const id = rawId ? Number(rawId) : NaN;
+
+      ++this.requestId;
+      ++this.areaRequestId;
+
+      this.event.set(null);
+      this.errorMessage.set(null);
+      this.canRetry.set(false);
+      this.isLoading.set(false);
+
+      if (!Number.isSafeInteger(id) || id <= 0) {
+        this.eventId = null;
+        this.errorMessage.set('Invalid event ID.');
+        return;
+      }
+
+      this.eventId = id;
+      this.loadEvent();
+    });
   }
+
+  // ========================================
+  // NAVIGATION
+  // ========================================
 
   goBack(): void {
-    this.router.navigate(['/admin/events']);
+    void this.router.navigate(['/admin/events']);
   }
 
+  // ========================================
+  // LOAD EVENT AND LOOKUPS
+  // ========================================
+
+  loadEvent(): void {
+    const id = this.eventId;
+
+    if (id === null || this.isLoading() || this.isSaving()) {
+      return;
+    }
+
+    const requestId = ++this.requestId;
+
+    this.isLoading.set(true);
+    this.errorMessage.set(null);
+    this.canRetry.set(false);
+    this.event.set(null);
+
+    forkJoin({
+      event: this.adminEventsService.getEventById(id),
+      categories: this.categoriesService.getCategories(),
+      organizers: this.adminOrganizersService.getOrganizers(),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ event, categories, organizers }) => {
+          if (requestId !== this.requestId) {
+            return;
+          }
+
+          this.categories.set(categories);
+          this.organizers.set(organizers);
+
+          this.loadInitialAreas(event, requestId);
+        },
+
+        error: (error: HttpErrorResponse) => {
+          if (requestId !== this.requestId) {
+            return;
+          }
+
+          this.handleLoadError(error);
+        },
+      });
+  }
+
+  // ========================================
+  // LOAD INITIAL AREAS
+  // ========================================
+
+  private loadInitialAreas(event: AdminEventResponse, requestId: number): void {
+    const areaRequestId = ++this.areaRequestId;
+
+    this.adminAreasService
+      .getAreas(event.city.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (areas) => {
+          if (requestId !== this.requestId || areaRequestId !== this.areaRequestId) {
+            return;
+          }
+
+          this.areas.set(areas);
+          this.populateForm(event);
+
+          this.event.set(event);
+          this.isLoading.set(false);
+          this.errorMessage.set(null);
+          this.canRetry.set(false);
+        },
+
+        error: (error: HttpErrorResponse) => {
+          if (requestId !== this.requestId) {
+            return;
+          }
+
+          this.handleLoadError(error);
+        },
+      });
+  }
+
+  // ========================================
+  // POPULATE FORM
+  // ========================================
+
+  private populateForm(event: AdminEventResponse): void {
+    this.previousAreaId = event.area?.id ?? null;
+    this.previousOrganizerId = event.organizer?.id ?? null;
+
+    this.addingNewArea.set(false);
+    this.addingNewOrganizer.set(false);
+
+    this.form.reset(
+      {
+        title: event.title,
+        description: event.description ?? '',
+        organizerId: event.organizer?.id ?? null,
+        newOrganizerName: '',
+        categoryId: event.category.id,
+        cityId: event.city.id,
+        areaId: event.area?.id ?? null,
+        newAreaName: '',
+        venue: event.venue ?? '',
+        hall: event.hall ?? '',
+        address: event.address ?? '',
+        price: event.price,
+        currency: event.currency,
+        capacity: event.capacity,
+        isBigEvent: event.isBigEvent,
+        minimumAge: event.minimumAge,
+        imageUrl: event.imageUrl ?? '',
+        detailsJson: event.detailsJson ?? '',
+      },
+      { emitEvent: false },
+    );
+  }
+
+  // ========================================
+  // LOAD AREAS ON CITY CHANGE
+  // ========================================
+
+  private loadAreas(cityId: number): void {
+    const requestId = ++this.areaRequestId;
+
+    this.adminAreasService
+      .getAreas(cityId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (areas) => {
+          if (requestId !== this.areaRequestId) {
+            return;
+          }
+
+          this.areas.set(areas);
+        },
+
+        error: (error: HttpErrorResponse) => {
+          if (requestId !== this.areaRequestId) {
+            return;
+          }
+
+          console.error('Failed to load areas:', error);
+
+          this.feedback.error(this.getErrorMessage(error, 'Failed to load areas.'), 'Areas Error');
+        },
+      });
+  }
+
+  // ========================================
+  // RETRY LOAD
+  // ========================================
+
+  retryLoad(): void {
+    if (!this.canRetry() || this.isLoading()) {
+      return;
+    }
+
+    this.loadEvent();
+  }
+
+  // ========================================
+  // INITIAL LOAD ERROR
+  // ========================================
+
+  private handleLoadError(error: HttpErrorResponse): void {
+    console.error('Failed to load edit event:', error);
+
+    this.isLoading.set(false);
+    this.event.set(null);
+
+    if (error.status === 404) {
+      this.errorMessage.set('Event or required data not found.');
+      this.canRetry.set(false);
+      return;
+    }
+
+    this.errorMessage.set(
+      this.getErrorMessage(error, 'Could not load event information. Please try again.'),
+    );
+
+    this.canRetry.set(
+      error.status === 0 || error.status === 408 || error.status === 429 || error.status >= 500,
+    );
+  }
+
+  // ========================================
+  // AREA FORM ACTIONS
+  // ========================================
+
   startAddingArea(): void {
+    if (this.isSaving()) {
+      return;
+    }
+
     this.previousAreaId = this.form.controls.areaId.value;
     this.form.controls.areaId.setValue(null);
     this.form.controls.newAreaName.setValue('');
@@ -230,12 +490,24 @@ export class AdminEditEventComponent implements OnInit {
   }
 
   cancelAddingArea(): void {
+    if (this.isSaving()) {
+      return;
+    }
+
     this.form.controls.areaId.setValue(this.previousAreaId);
     this.form.controls.newAreaName.setValue('');
     this.addingNewArea.set(false);
   }
 
+  // ========================================
+  // ORGANIZER FORM ACTIONS
+  // ========================================
+
   startAddingOrganizer(): void {
+    if (this.isSaving()) {
+      return;
+    }
+
     this.previousOrganizerId = this.form.controls.organizerId.value;
     this.form.controls.organizerId.setValue(null);
     this.form.controls.newOrganizerName.setValue('');
@@ -243,21 +515,35 @@ export class AdminEditEventComponent implements OnInit {
   }
 
   cancelAddingOrganizer(): void {
+    if (this.isSaving()) {
+      return;
+    }
+
     this.form.controls.organizerId.setValue(this.previousOrganizerId);
     this.form.controls.newOrganizerName.setValue('');
     this.addingNewOrganizer.set(false);
   }
 
+  // ========================================
+  // SUBMIT FORM
+  // ========================================
+
   onSubmit(): void {
     const event = this.event();
 
-    if (!event || this.form.invalid || this.isSaving()) {
+    if (!event || this.isLoading() || this.isSaving()) {
+      return;
+    }
+
+    if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
 
     if (!this.form.controls.title.value?.trim()) {
-      this.form.controls.title.setErrors({ required: true });
+      this.form.controls.title.setErrors({
+        required: true,
+      });
       this.form.controls.title.markAsTouched();
       return;
     }
@@ -285,6 +571,10 @@ export class AdminEditEventComponent implements OnInit {
     this.prepareAreaAndSave(event.id);
   }
 
+  // ========================================
+  // CREATE AREA IF NEEDED
+  // ========================================
+
   private prepareAreaAndSave(eventId: number): void {
     if (!this.addingNewArea()) {
       this.prepareOrganizerAndSave(eventId);
@@ -294,30 +584,39 @@ export class AdminEditEventComponent implements OnInit {
     const cityId = this.form.controls.cityId.value!;
     const name = this.form.controls.newAreaName.value!.trim();
 
-    this.adminAreasService.createArea({ cityId, name }).subscribe({
-      next: (area) => {
-        this.areas.update((areas) =>
-          areas.some((item) => item.id === area.id)
-            ? areas
-            : [...areas, area].sort((a, b) => a.name.localeCompare(b.name)),
-        );
+    this.adminAreasService
+      .createArea({ cityId, name })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (area) => {
+          this.areas.update((areas) =>
+            areas.some((item) => item.id === area.id)
+              ? areas
+              : [...areas, area].sort((a, b) => a.name.localeCompare(b.name)),
+          );
 
-        this.form.controls.areaId.setValue(area.id);
-        this.form.controls.newAreaName.setValue('');
-        this.previousAreaId = area.id;
-        this.addingNewArea.set(false);
+          this.form.controls.areaId.setValue(area.id);
+          this.form.controls.newAreaName.setValue('');
 
-        this.prepareOrganizerAndSave(eventId);
-      },
-      error: (error: HttpErrorResponse) => {
-        console.error('Failed to create area:', error);
+          this.previousAreaId = area.id;
+          this.addingNewArea.set(false);
 
-        this.feedback.error(this.getErrorMessage(error, 'Failed to create area.'), 'Area Error');
+          this.prepareOrganizerAndSave(eventId);
+        },
 
-        this.isSaving.set(false);
-      },
-    });
+        error: (error: HttpErrorResponse) => {
+          console.error('Failed to create area:', error);
+
+          this.feedback.error(this.getErrorMessage(error, 'Failed to create area.'), 'Area Error');
+
+          this.isSaving.set(false);
+        },
+      });
   }
+
+  // ========================================
+  // CREATE ORGANIZER IF NEEDED
+  // ========================================
 
   private prepareOrganizerAndSave(eventId: number): void {
     if (!this.addingNewOrganizer()) {
@@ -327,33 +626,42 @@ export class AdminEditEventComponent implements OnInit {
 
     const name = this.form.controls.newOrganizerName.value!.trim();
 
-    this.adminOrganizersService.createOrganizer({ name }).subscribe({
-      next: (organizer) => {
-        this.organizers.update((organizers) =>
-          organizers.some((item) => item.id === organizer.id)
-            ? organizers
-            : [...organizers, organizer].sort((a, b) => a.name.localeCompare(b.name)),
-        );
+    this.adminOrganizersService
+      .createOrganizer({ name })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (organizer) => {
+          this.organizers.update((organizers) =>
+            organizers.some((item) => item.id === organizer.id)
+              ? organizers
+              : [...organizers, organizer].sort((a, b) => a.name.localeCompare(b.name)),
+          );
 
-        this.form.controls.organizerId.setValue(organizer.id);
-        this.form.controls.newOrganizerName.setValue('');
-        this.previousOrganizerId = organizer.id;
-        this.addingNewOrganizer.set(false);
+          this.form.controls.organizerId.setValue(organizer.id);
+          this.form.controls.newOrganizerName.setValue('');
 
-        this.saveEvent(eventId);
-      },
-      error: (error: HttpErrorResponse) => {
-        console.error('Failed to create organizer:', error);
+          this.previousOrganizerId = organizer.id;
+          this.addingNewOrganizer.set(false);
 
-        this.feedback.error(
-          this.getErrorMessage(error, 'Failed to create organizer.'),
-          'Organizer Error',
-        );
+          this.saveEvent(eventId);
+        },
 
-        this.isSaving.set(false);
-      },
-    });
+        error: (error: HttpErrorResponse) => {
+          console.error('Failed to create organizer:', error);
+
+          this.feedback.error(
+            this.getErrorMessage(error, 'Failed to create organizer.'),
+            'Organizer Error',
+          );
+
+          this.isSaving.set(false);
+        },
+      });
   }
+
+  // ========================================
+  // UPDATE EVENT
+  // ========================================
 
   private saveEvent(id: number): void {
     const value = this.form.getRawValue();
@@ -377,120 +685,53 @@ export class AdminEditEventComponent implements OnInit {
       detailsJson: value.detailsJson?.trim() || null,
     };
 
-    this.adminEventsService.updateEvent(id, payload).subscribe({
-      next: () => {
-        this.isSaving.set(false);
-        this.feedback.success('Event updated successfully.', 'Event Updated');
-        this.router.navigate(['/admin/events']);
-      },
-      error: (error: HttpErrorResponse) => {
-        console.error('Failed to update event:', error);
+    this.adminEventsService
+      .updateEvent(id, payload)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.isSaving.set(false);
 
-        this.feedback.error(this.getErrorMessage(error, 'Failed to update event.'), 'Update Error');
+          this.feedback.success('Event updated successfully.', 'Event Updated');
 
-        this.isSaving.set(false);
-      },
-    });
+          void this.router.navigate(['/admin/events']);
+        },
+
+        error: (error: HttpErrorResponse) => {
+          console.error('Failed to update event:', error);
+
+          this.feedback.error(
+            this.getErrorMessage(error, 'Failed to update event.'),
+            'Update Error',
+          );
+
+          this.isSaving.set(false);
+        },
+      });
   }
 
-  private loadCategories(): void {
-    this.categoriesService.getCategories().subscribe({
-      next: (categories) => this.categories.set(categories),
-      error: (error: HttpErrorResponse) => {
-        console.error('Failed to load categories:', error);
-
-        this.feedback.error(
-          this.getErrorMessage(error, 'Failed to load categories.'),
-          'Categories Error',
-        );
-      },
-    });
-  }
-
-  private loadAreas(cityId: number): void {
-    this.adminAreasService.getAreas(cityId).subscribe({
-      next: (areas) => this.areas.set(areas),
-      error: (error: HttpErrorResponse) => {
-        console.error('Failed to load areas:', error);
-
-        this.feedback.error(this.getErrorMessage(error, 'Failed to load areas.'), 'Areas Error');
-      },
-    });
-  }
-
-  private loadOrganizers(): void {
-    this.adminOrganizersService.getOrganizers().subscribe({
-      next: (organizers) => this.organizers.set(organizers),
-      error: (error: HttpErrorResponse) => {
-        console.error('Failed to load organizers:', error);
-
-        this.feedback.error(
-          this.getErrorMessage(error, 'Failed to load organizers.'),
-          'Organizers Error',
-        );
-      },
-    });
-  }
-
-  private loadEvent(id: number): void {
-    this.isLoading.set(true);
-    this.errorMessage.set(null);
-
-    this.adminEventsService.getEventById(id).subscribe({
-      next: (event) => {
-        this.event.set(event);
-        this.previousAreaId = event.area?.id ?? null;
-        this.previousOrganizerId = event.organizer?.id ?? null;
-
-        this.form.patchValue(
-          {
-            title: event.title,
-            description: event.description ?? '',
-            organizerId: event.organizer?.id ?? null,
-            categoryId: event.category.id,
-            cityId: event.city.id,
-            areaId: event.area?.id ?? null,
-            venue: event.venue ?? '',
-            hall: event.hall ?? '',
-            address: event.address ?? '',
-            price: event.price,
-            currency: event.currency,
-            capacity: event.capacity,
-            isBigEvent: event.isBigEvent,
-            minimumAge: event.minimumAge,
-            imageUrl: event.imageUrl ?? '',
-            detailsJson: event.detailsJson ?? '',
-          },
-          { emitEvent: false },
-        );
-
-        this.loadAreas(event.city.id);
-        this.isLoading.set(false);
-      },
-      error: (error: HttpErrorResponse) => {
-        console.error('Failed to load event:', error);
-
-        const message = this.getErrorMessage(error, 'Failed to load event.');
-
-        this.errorMessage.set(message);
-        this.feedback.error(message, 'Event Error');
-        this.isLoading.set(false);
-      },
-    });
-  }
+  // ========================================
+  // ERROR HELPERS
+  // ========================================
 
   private getErrorMessage(error: HttpErrorResponse, fallback: string): string {
-    if (typeof error.error?.detail === 'string') return error.error.detail;
+    if (typeof error.error?.detail === 'string') {
+      return error.error.detail;
+    }
 
     const validationErrors = error.error?.errors;
 
     if (validationErrors && typeof validationErrors === 'object') {
       const firstError = Object.values(validationErrors).flat()[0];
 
-      if (typeof firstError === 'string') return firstError;
+      if (typeof firstError === 'string') {
+        return firstError;
+      }
     }
 
-    if (typeof error.error?.title === 'string') return error.error.title;
+    if (typeof error.error?.title === 'string') {
+      return error.error.title;
+    }
 
     return fallback;
   }

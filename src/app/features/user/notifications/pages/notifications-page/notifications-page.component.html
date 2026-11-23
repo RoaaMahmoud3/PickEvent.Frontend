@@ -29,8 +29,20 @@
       }
     </div>
 
-    <!-- Empty State -->
-    @if (notifications().length === 0) {
+    <!-- Loading -->
+    @if (isLoading()) {
+      <app-skeleton variant="notification" [count]="5" />
+
+      <!-- Error -->
+    } @else if (errorMessage()) {
+      <app-error-state
+        title="Notifications unavailable"
+        [message]="errorMessage()!"
+        (retry)="retryLoad()"
+      />
+
+      <!-- Empty State -->
+    } @else if (notifications().length === 0) {
       <div
         class="rounded-3xl bg-white px-6 py-16 text-center shadow-sm dark:border dark:border-(--theme-border) dark:bg-(--theme-surface)"
       >
@@ -42,10 +54,9 @@
           Your booking updates and event reminders will appear here.
         </p>
       </div>
-    }
 
-    <!-- Notifications -->
-    @if (notifications().length > 0) {
+      <!-- Notifications -->
+    } @else {
       <div class="space-y-4">
         @for (notification of notifications(); track notification.id) {
           <app-notification-item

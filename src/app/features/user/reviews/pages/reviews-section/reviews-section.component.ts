@@ -1,5 +1,6 @@
 import {
   Component,
+  DestroyRef,
   ElementRef,
   inject,
   input,
@@ -9,14 +10,18 @@ import {
   ViewChild,
 } from '@angular/core';
 
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+
 import { AuthService } from '../../../../auth/services/auth.service';
+
 import { PaginationComponent } from '../../../../../shared/components/pagination/pagination.component';
+import { SkeletonComponent } from '../../../../../shared/components/skeleton/skeleton.component';
+import { ErrorStateComponent } from '../../../../../shared/components/error-state/error-state.component';
 
 import { ReviewFormComponent } from '../../components/review-form/review-form.component';
 import { ReviewItemComponent } from '../../components/review-item/review-item.component';
 
 import { ReviewRequest, ReviewResponse } from '../../models/review.model';
-
 import { ReviewsService } from '../../services/reviews.service';
 
 import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
@@ -24,100 +29,248 @@ import { UiFeedbackService } from '../../../../../core/services/ui-feedback.serv
 @Component({
   selector: 'app-reviews-section',
   standalone: true,
-  imports: [ReviewItemComponent, ReviewFormComponent, PaginationComponent],
+  imports: [
+    ReviewItemComponent,
+    ReviewFormComponent,
+    PaginationComponent,
+    SkeletonComponent,
+    ErrorStateComponent,
+  ],
   templateUrl: './reviews-section.component.html',
   styleUrl: './reviews-section.component.css',
 })
 export class ReviewsSectionComponent implements OnInit {
+  // ========================================
+  // DEPENDENCIES
+  // ========================================
+
   private readonly reviewsService = inject(ReviewsService);
   private readonly feedback = inject(UiFeedbackService);
   private readonly authService = inject(AuthService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  // ========================================
+  // INPUTS & OUTPUTS
+  // ========================================
 
   readonly eventId = input.required<number>();
   readonly reviewsChanged = output<void>();
+
+  // ========================================
+  // REVIEW STATE
+  // ========================================
 
   readonly reviews = signal<ReviewResponse[]>([]);
   readonly myReview = signal<ReviewResponse | null>(null);
   readonly editingReview = signal<ReviewResponse | null>(null);
 
+  // ========================================
+  // PAGINATION
+  // ========================================
+
   readonly currentPage = signal(1);
   readonly totalPages = signal(1);
   readonly totalCount = signal(0);
 
+  private readonly pageSize = 6;
+  private requestedReviewsPage = 1;
+
+  // ========================================
+  // LOADING STATE
+  // ========================================
+
   readonly isLoading = signal(false);
+  readonly isMyReviewLoading = signal(true);
+
   readonly isSubmitting = signal(false);
   readonly isDeleting = signal(false);
 
+  // ========================================
+  // ERROR STATE
+  // ========================================
+
+  readonly reviewsError = signal<string | null>(null);
+  readonly myReviewError = signal<string | null>(null);
+
+  // ========================================
+  // REQUEST CONTROL
+  // ========================================
+
+  private reviewsRequestId = 0;
+  private myReviewRequestId = 0;
+
+  // ========================================
+  // DELETE MODAL
+  // ========================================
+
   readonly showDeleteModal = signal(false);
 
-  private readonly pageSize = 6;
+  // ========================================
+  // REVIEWS SCROLLER
+  // ========================================
 
   @ViewChild('reviewsScroller')
   private reviewsScroller?: ElementRef<HTMLDivElement>;
+
+  // ========================================
+  // LIFECYCLE
+  // ========================================
 
   ngOnInit(): void {
     this.loadReviews();
     this.loadMyReview();
   }
 
+  // ========================================
+  // LOAD REVIEWS
+  // ========================================
+
   loadReviews(pageNumber = 1): void {
-    this.isLoading.set(true);
-
-    this.reviewsService.getEventReviews(this.eventId(), pageNumber, this.pageSize).subscribe({
-      next: (response) => {
-        this.reviews.set(response.data);
-        this.currentPage.set(response.currentPage);
-        this.totalPages.set(response.totalPages);
-        this.totalCount.set(response.totalCount);
-
-        this.isLoading.set(false);
-      },
-
-      error: (error) => {
-        console.error('Failed to load reviews:', error);
-
-        this.isLoading.set(false);
-
-        this.feedback.error('Could not load reviews.', 'Reviews');
-      },
-    });
-  }
-
-  private loadMyReview(pageNumber = 1): void {
-    const currentUserId = this.authService.getUserId();
-
-    if (!currentUserId) {
-      this.myReview.set(null);
+    if (!Number.isInteger(pageNumber) || pageNumber < 1) {
       return;
     }
 
-    this.reviewsService.getEventReviews(this.eventId(), pageNumber, 50).subscribe({
-      next: (response) => {
-        const ownReview = response.data.find((review) => review.userId === currentUserId);
+    const requestId = ++this.reviewsRequestId;
 
-        if (ownReview) {
-          this.myReview.set(ownReview);
-          return;
-        }
+    this.requestedReviewsPage = pageNumber;
 
-        if (response.nextPage) {
-          this.loadMyReview(response.nextPage);
-          return;
-        }
+    this.isLoading.set(true);
+    this.reviewsError.set(null);
 
-        this.myReview.set(null);
-      },
+    this.reviewsService
+      .getEventReviews(this.eventId(), pageNumber, this.pageSize)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (response) => {
+          if (requestId !== this.reviewsRequestId) {
+            return;
+          }
 
-      error: (error) => {
-        console.error('Failed to find current user review:', error);
+          this.reviews.set(response.data);
+          this.currentPage.set(response.currentPage);
+          this.totalPages.set(response.totalPages);
+          this.totalCount.set(response.totalCount);
 
-        this.myReview.set(null);
-      },
-    });
+          this.isLoading.set(false);
+          this.reviewsError.set(null);
+        },
+
+        error: (error) => {
+          if (requestId !== this.reviewsRequestId) {
+            return;
+          }
+
+          console.error('Failed to load reviews:', error);
+
+          this.isLoading.set(false);
+
+          this.reviewsError.set('Could not load reviews. Please try again.');
+        },
+      });
   }
 
+  // ========================================
+  // RETRY REVIEWS
+  // ========================================
+
+  retryLoadReviews(): void {
+    if (this.isLoading()) {
+      return;
+    }
+
+    this.loadReviews(this.requestedReviewsPage);
+  }
+
+  // ========================================
+  // LOAD MY REVIEW
+  // ========================================
+
+  private loadMyReview(pageNumber = 1, existingRequestId?: number): void {
+    const currentUserId = this.authService.getUserId();
+
+    if (!currentUserId) {
+      ++this.myReviewRequestId;
+
+      this.myReview.set(null);
+      this.isMyReviewLoading.set(false);
+      this.myReviewError.set(null);
+
+      return;
+    }
+
+    const requestId = existingRequestId ?? ++this.myReviewRequestId;
+
+    if (pageNumber === 1) {
+      this.isMyReviewLoading.set(true);
+      this.myReviewError.set(null);
+    }
+
+    this.reviewsService
+      .getEventReviews(this.eventId(), pageNumber, 50)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (response) => {
+          if (requestId !== this.myReviewRequestId) {
+            return;
+          }
+
+          const ownReview = response.data.find((review) => review.userId === currentUserId);
+
+          if (ownReview) {
+            this.myReview.set(ownReview);
+            this.isMyReviewLoading.set(false);
+            this.myReviewError.set(null);
+
+            return;
+          }
+
+          if (response.nextPage) {
+            this.loadMyReview(response.nextPage, requestId);
+            return;
+          }
+
+          this.myReview.set(null);
+          this.isMyReviewLoading.set(false);
+          this.myReviewError.set(null);
+        },
+
+        error: (error) => {
+          if (requestId !== this.myReviewRequestId) {
+            return;
+          }
+
+          console.error('Failed to find current user review:', error);
+
+          this.isMyReviewLoading.set(false);
+
+          this.myReviewError.set('Could not check your review. Please try again.');
+        },
+      });
+  }
+
+  // ========================================
+  // RETRY MY REVIEW
+  // ========================================
+
+  retryLoadMyReview(): void {
+    if (this.isMyReviewLoading()) {
+      return;
+    }
+
+    this.loadMyReview(1);
+  }
+
+  // ========================================
+  // SAVE REVIEW
+  // ========================================
+
   saveReview(request: ReviewRequest): void {
-    if (this.isSubmitting()) {
+    if (
+      this.isSubmitting() ||
+      this.isDeleting() ||
+      this.isMyReviewLoading() ||
+      this.myReviewError()
+    ) {
       return;
     }
 
@@ -126,17 +279,30 @@ export class ReviewsSectionComponent implements OnInit {
       return;
     }
 
+    if (this.myReview()) {
+      return;
+    }
+
     this.createReview(request);
   }
+
+  // ========================================
+  // CREATE REVIEW
+  // ========================================
 
   private createReview(request: ReviewRequest): void {
     this.isSubmitting.set(true);
 
     this.reviewsService.createReview(this.eventId(), request).subscribe({
       next: (createdReview) => {
+        ++this.myReviewRequestId;
+
         this.isSubmitting.set(false);
+        this.isMyReviewLoading.set(false);
 
         this.myReview.set(createdReview);
+        this.myReviewError.set(null);
+
         this.reviewsChanged.emit();
 
         this.feedback.success('Your review was added successfully.', 'Reviews');
@@ -150,7 +316,6 @@ export class ReviewsSectionComponent implements OnInit {
         this.isSubmitting.set(false);
 
         const errorTitle = error?.error?.title;
-
         const errorDetail = error?.error?.detail;
 
         if (errorTitle === 'Review.BookingRequired') {
@@ -168,6 +333,7 @@ export class ReviewsSectionComponent implements OnInit {
             'Review already exists',
           );
 
+          this.loadMyReview(1);
           return;
         }
 
@@ -176,14 +342,22 @@ export class ReviewsSectionComponent implements OnInit {
     });
   }
 
+  // ========================================
+  // UPDATE REVIEW
+  // ========================================
+
   private updateReview(request: ReviewRequest): void {
     this.isSubmitting.set(true);
 
     this.reviewsService.updateReview(this.eventId(), request).subscribe({
       next: (updatedReview) => {
+        ++this.myReviewRequestId;
+
         this.isSubmitting.set(false);
+        this.isMyReviewLoading.set(false);
 
         this.myReview.set(updatedReview);
+        this.myReviewError.set(null);
         this.editingReview.set(null);
 
         this.reviewsChanged.emit();
@@ -205,7 +379,21 @@ export class ReviewsSectionComponent implements OnInit {
     });
   }
 
+  // ========================================
+  // EDIT REVIEW
+  // ========================================
+
   startEdit(review: ReviewResponse): void {
+    if (
+      this.isSubmitting() ||
+      this.isDeleting() ||
+      this.isMyReviewLoading() ||
+      this.myReviewError() ||
+      this.myReview()?.id !== review.id
+    ) {
+      return;
+    }
+
     this.editingReview.set(review);
   }
 
@@ -213,8 +401,12 @@ export class ReviewsSectionComponent implements OnInit {
     this.editingReview.set(null);
   }
 
+  // ========================================
+  // DELETE MODAL
+  // ========================================
+
   openDeleteModal(): void {
-    if (!this.myReview()) {
+    if (!this.myReview() || this.isSubmitting() || this.isDeleting()) {
       return;
     }
 
@@ -229,8 +421,12 @@ export class ReviewsSectionComponent implements OnInit {
     this.showDeleteModal.set(false);
   }
 
+  // ========================================
+  // DELETE REVIEW
+  // ========================================
+
   confirmDelete(): void {
-    if (this.isDeleting()) {
+    if (this.isDeleting() || this.isSubmitting() || !this.myReview()) {
       return;
     }
 
@@ -238,10 +434,14 @@ export class ReviewsSectionComponent implements OnInit {
 
     this.reviewsService.deleteReview(this.eventId()).subscribe({
       next: () => {
+        ++this.myReviewRequestId;
+
         this.isDeleting.set(false);
+        this.isMyReviewLoading.set(false);
         this.showDeleteModal.set(false);
 
         this.myReview.set(null);
+        this.myReviewError.set(null);
         this.editingReview.set(null);
 
         this.reviewsChanged.emit();
@@ -270,9 +470,26 @@ export class ReviewsSectionComponent implements OnInit {
     });
   }
 
+  // ========================================
+  // PAGINATION
+  // ========================================
+
   changePage(page: number): void {
+    if (
+      !Number.isInteger(page) ||
+      page < 1 ||
+      page > this.totalPages() ||
+      (page === this.currentPage() && !this.reviewsError())
+    ) {
+      return;
+    }
+
     this.loadReviews(page);
   }
+
+  // ========================================
+  // REVIEWS SCROLLER
+  // ========================================
 
   scrollReviews(direction: 'left' | 'right'): void {
     const container = this.reviewsScroller?.nativeElement;
