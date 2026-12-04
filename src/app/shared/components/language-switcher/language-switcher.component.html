@@ -1,0 +1,5 @@
+<button type="button" class="language-button" (click)="toggleLanguage()">
+  <span class="language-label" [attr.lang]="targetLanguage()" dir="auto">
+    {{ targetLabel() }}
+  </span>
+</button>

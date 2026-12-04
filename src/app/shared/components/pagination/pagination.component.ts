@@ -1,4 +1,8 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
+
+import { LanguageService } from '../../../core/services/language.service';
+import { TranslationService } from '../../../core/services/translation.service';
+import { LocaleFormatService } from '../../../core/services/locale-format.service';
 
 type PaginationItem = number | '...';
 
@@ -9,6 +13,10 @@ type PaginationItem = number | '...';
   styleUrl: './pagination.component.css',
 })
 export class PaginationComponent {
+  protected readonly languageService = inject(LanguageService);
+  protected readonly translation = inject(TranslationService);
+  protected readonly localeFormat = inject(LocaleFormatService);
+
   readonly currentPage = input(1);
   readonly totalPages = input(1);
 

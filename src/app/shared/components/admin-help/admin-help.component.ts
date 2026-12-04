@@ -1,8 +1,9 @@
-import { Component, input, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 
 import { LucideCircleHelp, LucideX } from '@lucide/angular';
 
 import { AdminHelpSection } from '../../models/admin-help.model';
+import { TranslationService } from '../../../core/services/translation.service';
 
 @Component({
   selector: 'app-admin-help',
@@ -12,11 +13,15 @@ import { AdminHelpSection } from '../../models/admin-help.model';
   styleUrl: './admin-help.component.css',
 })
 export class AdminHelpComponent {
+  protected readonly translation = inject(TranslationService);
+
   readonly title = input.required<string>();
   readonly sections = input.required<AdminHelpSection[]>();
 
-  readonly description = input(
-    'Use this guide whenever you need a quick explanation of the settings on this page.',
+  readonly description = input<string>();
+
+  readonly displayDescription = computed(
+    () => this.description() ?? this.translation.t('adminHelp.description'),
   );
 
   readonly isOpen = signal(false);

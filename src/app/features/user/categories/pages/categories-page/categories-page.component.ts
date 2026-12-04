@@ -1,9 +1,11 @@
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, effect, inject, signal, untracked } from '@angular/core';
 
 import { CategoryResponse } from '../../models/category.model';
 import { CategoriesService } from '../../services/categories.service';
 import { CategoryItemComponent } from '../../components/category-item/category-item.component';
+
+import { LanguageService } from '../../../../../core/services/language.service';
+import { TranslationService } from '../../../../../core/services/translation.service';
 
 import { SkeletonComponent } from '../../../../../shared/components/skeleton/skeleton.component';
 import { ErrorStateComponent } from '../../../../../shared/components/error-state/error-state.component';
@@ -15,13 +17,15 @@ import { ErrorStateComponent } from '../../../../../shared/components/error-stat
   templateUrl: './categories-page.component.html',
   styleUrl: './categories-page.component.css',
 })
-export class CategoriesPageComponent implements OnInit {
+export class CategoriesPageComponent {
   // ========================================
   // DEPENDENCIES
   // ========================================
 
   private readonly categoriesService = inject(CategoriesService);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly languageService = inject(LanguageService);
+
+  protected readonly translation = inject(TranslationService);
 
   // ========================================
   // PAGE STATE
@@ -29,43 +33,71 @@ export class CategoriesPageComponent implements OnInit {
 
   readonly categories = signal<CategoryResponse[]>([]);
   readonly isLoading = signal(true);
-  readonly errorMessage = signal<string | null>(null);
+  readonly hasError = signal(false);
+
+  private readonly reloadVersion = signal(0);
 
   // ========================================
   // LIFECYCLE
   // ========================================
 
-  ngOnInit(): void {
-    this.loadCategories();
+  constructor() {
+    effect((onCleanup) => {
+      const languageVersion = this.languageService.languageVersion();
+
+      const requestVersion = this.reloadVersion();
+
+      const subscription = untracked(() => {
+        this.isLoading.set(true);
+        this.hasError.set(false);
+
+        return this.categoriesService.getCategories().subscribe({
+          next: (response) => {
+            if (!this.isCurrentRequest(languageVersion, requestVersion)) {
+              return;
+            }
+
+            this.categories.set(response);
+            this.isLoading.set(false);
+          },
+
+          error: (error) => {
+            if (!this.isCurrentRequest(languageVersion, requestVersion)) {
+              return;
+            }
+
+            console.error('Failed to load categories', error);
+
+            this.hasError.set(true);
+            this.isLoading.set(false);
+          },
+        });
+      });
+
+      onCleanup(() => subscription.unsubscribe());
+    });
   }
 
   // ========================================
-  // LOAD CATEGORIES
+  // RETRY
   // ========================================
 
   loadCategories(): void {
-    if (this.isLoading() && this.errorMessage() === null && this.categories().length > 0) {
+    if (this.isLoading()) {
       return;
     }
 
-    this.isLoading.set(true);
-    this.errorMessage.set(null);
+    this.reloadVersion.update((version) => version + 1);
+  }
 
-    this.categoriesService
-      .getCategories()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (response) => {
-          this.categories.set(response);
-          this.isLoading.set(false);
-        },
+  // ========================================
+  // REQUEST VALIDATION
+  // ========================================
 
-        error: (error) => {
-          console.error('Failed to load categories', error);
-
-          this.isLoading.set(false);
-          this.errorMessage.set('Could not load categories. Please try again.');
-        },
-      });
+  private isCurrentRequest(languageVersion: number, requestVersion: number): boolean {
+    return (
+      this.languageService.languageVersion() === languageVersion &&
+      this.reloadVersion() === requestVersion
+    );
   }
 }

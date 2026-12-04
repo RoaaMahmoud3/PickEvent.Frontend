@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { ToastrService } from '@openng/ngx-toastr';
 
 import { AudioService } from './audio.service';
+import { TranslationService } from './translation.service';
 
 @Injectable({
   providedIn: 'root',
@@ -9,27 +10,33 @@ import { AudioService } from './audio.service';
 export class UiFeedbackService {
   private readonly toastr = inject(ToastrService);
   private readonly audio = inject(AudioService);
+  private readonly translation = inject(TranslationService);
 
-  success(message: string, title = 'Success'): void {
-    this.toastr.success(message, title);
+  success(message: string, title?: string): void {
+    this.toastr.success(message, title ?? this.translation.t('feedback.success'));
+
     this.audio.playSuccess();
   }
 
-  error(message: string, title = 'Error'): void {
-    this.toastr.error(message, title);
-    this.audio.playError();
-  }
-  warning(message: string, title = 'Warning'): void {
-    this.toastr.warning(message, title);
+  error(message: string, title?: string): void {
+    this.toastr.error(message, title ?? this.translation.t('feedback.error'));
+
     this.audio.playError();
   }
 
-  remove(message: string, title = 'Removed'): void {
-    this.toastr.success(message, title);
+  warning(message: string, title?: string): void {
+    this.toastr.warning(message, title ?? this.translation.t('feedback.warning'));
+
+    this.audio.playError();
+  }
+
+  remove(message: string, title?: string): void {
+    this.toastr.success(message, title ?? this.translation.t('feedback.removed'));
+
     this.audio.playRemove();
   }
 
-  info(message: string, title = 'Info'): void {
-    this.toastr.info(message, title);
+  info(message: string, title?: string): void {
+    this.toastr.info(message, title ?? this.translation.t('feedback.info'));
   }
 }

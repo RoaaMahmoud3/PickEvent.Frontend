@@ -1,6 +1,10 @@
 import { ChangeDetectorRef, Component, effect, inject, input } from '@angular/core';
+
 import { AbstractControl } from '@angular/forms';
+
 import { PasswordRequirementErrors } from '../../helpers/password-requirements.validator';
+import { TranslationService } from '../../../core/services/translation.service';
+
 @Component({
   imports: [],
   selector: 'app-error-message',
@@ -8,11 +12,12 @@ import { PasswordRequirementErrors } from '../../helpers/password-requirements.v
   templateUrl: './error-message.component.html',
 })
 export class ErrorMessageComponent {
-  control = input.required<AbstractControl>();
-  label = input.required<string>();
-  patternMessage = input<string>();
-
+  private readonly translation = inject(TranslationService);
   private readonly cdr = inject(ChangeDetectorRef);
+
+  readonly control = input.required<AbstractControl>();
+  readonly label = input.required<string>();
+  readonly patternMessage = input<string>();
 
   constructor() {
     effect((onCleanup) => {
@@ -33,8 +38,7 @@ export class ErrorMessageComponent {
       return [];
     }
 
-    const errors: PasswordRequirementErrors | null =
-      control.getError('passwordRequirements');
+    const errors: PasswordRequirementErrors | null = control.getError('passwordRequirements');
 
     if (!errors) {
       return [];
@@ -42,11 +46,25 @@ export class ErrorMessageComponent {
 
     const messages: string[] = [];
 
-    if (errors.minLength) messages.push('At least 8 characters');
-    if (errors.uppercase) messages.push('At least one uppercase letter');
-    if (errors.lowercase) messages.push('At least one lowercase letter');
-    if (errors.digit) messages.push('At least one digit');
-    if (errors.specialChar) messages.push('At least one special character');
+    if (errors.minLength) {
+      messages.push(this.translation.t('validation.password.minLength'));
+    }
+
+    if (errors.uppercase) {
+      messages.push(this.translation.t('validation.password.uppercase'));
+    }
+
+    if (errors.lowercase) {
+      messages.push(this.translation.t('validation.password.lowercase'));
+    }
+
+    if (errors.digit) {
+      messages.push(this.translation.t('validation.password.digit'));
+    }
+
+    if (errors.specialChar) {
+      messages.push(this.translation.t('validation.password.specialChar'));
+    }
 
     return messages;
   }
@@ -58,24 +76,39 @@ export class ErrorMessageComponent {
       return null;
     }
 
+    const field = this.label();
+
     if (control.hasError('required')) {
-      return `${this.label()} is required.`;
+      return this.translation.t('validation.required', {
+        field,
+      });
     }
 
     if (control.hasError('email')) {
-      return 'Email format is invalid.';
+      return this.translation.t('validation.email');
     }
 
     if (control.hasError('maxlength')) {
-      return `${this.label()} cannot exceed ${control.getError('maxlength').requiredLength} characters.`;
+      return this.translation.t('validation.maxLength', {
+        field,
+        length: control.getError('maxlength').requiredLength,
+      });
     }
 
     if (control.hasError('minlength')) {
-      return `${this.label()} must be at least ${control.getError('minlength').requiredLength} characters.`;
+      return this.translation.t('validation.minLength', {
+        field,
+        length: control.getError('minlength').requiredLength,
+      });
     }
 
     if (control.hasError('pattern')) {
-      return this.patternMessage() ?? `${this.label()} format is invalid.`;
+      return (
+        this.patternMessage() ??
+        this.translation.t('validation.pattern', {
+          field,
+        })
+      );
     }
 
     return null;

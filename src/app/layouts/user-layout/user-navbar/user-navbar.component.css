@@ -8,16 +8,17 @@
 
   height: 5.25rem;
 
-  margin-top: 1rem;
-  margin-right: 1rem;
-  margin-bottom: 0;
-  margin-left: 1rem;
+  margin-block: 1rem 0;
+  margin-inline: 1rem;
 
   background: transparent;
   overflow: visible;
 }
 
-/* Left logo section */
+/* =========================================
+   LOGO
+========================================= */
+
 .navbar-brand {
   flex-shrink: 0;
 
@@ -28,7 +29,9 @@
   padding-inline: 1.75rem;
 
   background: var(--orange-soft);
-  border-radius: 1.6rem 0 0 1.6rem;
+
+  border-start-start-radius: 1.6rem;
+  border-end-start-radius: 1.6rem;
 }
 
 .navbar-logo {
@@ -37,12 +40,18 @@
   display: block;
 }
 
-/* Hidden outside mobile */
+/* =========================================
+   MOBILE MENU BUTTON
+========================================= */
+
 .mobile-menu-button {
   display: none;
 }
 
-/* Main navigation zone */
+/* =========================================
+   MAIN NAVIGATION ZONE
+========================================= */
+
 .nav-zone {
   position: relative;
   flex: 1;
@@ -54,7 +63,6 @@
   overflow: visible;
 }
 
-/* SVG surface */
 .nav-zone-surface {
   position: absolute;
   inset: 0;
@@ -66,13 +74,21 @@
   pointer-events: none;
 }
 
-/* Floating active indicator */
+/* =========================================
+   FLOATING ACTIVE INDICATOR
+
+   Physical left position is intentional.
+   The component computes the visual index
+   for both LTR and RTL.
+========================================= */
+
 .active-indicator {
   position: absolute;
   z-index: 3;
 
   top: -0.35rem;
   left: var(--active-center);
+
   transform: translateX(-50%);
 
   display: flex;
@@ -95,11 +111,15 @@
   transition: left 0.3s ease;
 }
 
-/* Badge inside active desktop circle */
+/* =========================================
+   ACTIVE BADGE
+========================================= */
+
 .active-badge {
   position: absolute;
+
   top: -0.2rem;
-  right: -0.2rem;
+  inset-inline-end: -0.2rem;
 
   min-width: 1.25rem;
   height: 1.25rem;
@@ -121,7 +141,10 @@
   border: 2px solid #fff;
 }
 
-/* Right section */
+/* =========================================
+   NAVBAR ACTIONS
+========================================= */
+
 .navbar-actions {
   flex-shrink: 0;
 
@@ -132,7 +155,9 @@
   padding-inline: 1rem;
 
   background: var(--orange-soft);
-  border-radius: 0 1.6rem 1.6rem 0;
+
+  border-start-end-radius: 1.6rem;
+  border-end-end-radius: 1.6rem;
 }
 
 .navbar-divider {
@@ -142,7 +167,10 @@
   background: rgba(30, 41, 59, 0.09);
 }
 
-/* All navbar items */
+/* =========================================
+   NAVIGATION ITEMS
+========================================= */
+
 .nav-item {
   position: relative;
   z-index: 2;
@@ -151,6 +179,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
+
+  min-width: 0;
 
   gap: 0.45rem;
   padding: 0.65rem 0.25rem;
@@ -178,7 +208,6 @@
   transform: translateY(-1px);
 }
 
-/* Icon wrapper for badge */
 .nav-icon-wrap {
   position: relative;
 
@@ -193,12 +222,15 @@
   flex-shrink: 0;
 }
 
-/* Static temporary badge */
+/* =========================================
+   NOTIFICATION / FAVORITE / BASKET BADGES
+========================================= */
+
 .nav-badge {
   position: absolute;
 
   top: -0.6rem;
-  right: -0.75rem;
+  inset-inline-end: -0.75rem;
 
   min-width: 1.25rem;
   height: 1.25rem;
@@ -220,13 +252,14 @@
   border: 2px solid var(--orange-soft);
 }
 
-/* Active item */
+/* =========================================
+   ACTIVE ITEM
+========================================= */
+
 .nav-item--active .nav-icon {
   visibility: hidden;
 }
 
-/* Desktop active Favorites/Basket/Notifications:
-   hide original badge because it appears on floating circle */
 .nav-item--active .nav-icon-wrap .nav-badge {
   visibility: hidden;
 }
@@ -240,14 +273,33 @@
   line-height: 1.1;
 }
 
-/* Theme Toggle */
+.nav-zone .nav-label {
+  max-width: 100%;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.mobile-action-label {
+  display: none;
+}
+
+/* =========================================
+   THEME TOGGLE
+========================================= */
+
 .nav-item--theme {
   flex-shrink: 0;
+
   width: 2.25rem;
   min-width: 2.25rem;
   height: 2.75rem;
+
   padding: 0;
   border-radius: 0.75rem;
+
+  isolation: isolate;
+  overflow: visible;
 }
 
 .nav-item--theme:hover {
@@ -255,7 +307,32 @@
   background: rgba(255, 122, 61, 0.08);
 }
 
-/* Logout */
+/* =========================================
+   LANGUAGE SWITCHER
+========================================= */
+
+.navbar-language-switcher {
+  flex-shrink: 0;
+
+  --language-switcher-bg: rgba(255, 255, 255, 0.18);
+  --language-switcher-text: #1e293b;
+
+  --language-switcher-hover-bg: rgba(255, 122, 61, 0.12);
+  --language-switcher-hover-text: var(--orange-4);
+}
+
+:host-context(.user-shell.dark) .navbar-language-switcher {
+  --language-switcher-bg: rgba(249, 115, 22, 0.12);
+  --language-switcher-text: var(--theme-text);
+
+  --language-switcher-hover-bg: rgba(249, 115, 22, 0.2);
+  --language-switcher-hover-text: var(--orange-2);
+}
+
+/* =========================================
+   LOGOUT
+========================================= */
+
 .nav-item--logout {
   flex-shrink: 0;
 }
@@ -264,11 +341,11 @@
   color: var(--orange-4);
 }
 
-/* =========================================================
-   TABLET — 850px to 1000px
-========================================================= */
+/* =========================================
+   TABLET — 1100px TO 1279px
+========================================= */
 
-@media (max-width: 1000px) and (min-width: 850px) {
+@media (1100px <= width < 1280px) {
   .navbar {
     height: 5rem;
 
@@ -324,9 +401,11 @@
 
   .nav-item--theme {
     flex-shrink: 0;
+
     min-width: 2rem;
     width: 2rem;
     height: 2.5rem;
+
     padding: 0;
   }
 
@@ -359,11 +438,11 @@
   }
 }
 
-/* =========================================================
-   MOBILE — below 850px
-========================================================= */
+/* =========================================
+   MOBILE / COMPACT LAYOUT — BELOW 1100px
+========================================= */
 
-@media (max-width: 849px) {
+@media (width < 1100px) {
   .navbar {
     display: flex;
     flex-wrap: wrap;
@@ -402,7 +481,7 @@
     width: 2.75rem;
     height: 2.75rem;
 
-    margin-right: 1rem;
+    margin-inline-end: 1rem;
 
     border: none;
     border-radius: 0.75rem;
@@ -459,7 +538,15 @@
 
     font-size: 0.93rem;
 
-    text-align: left;
+    text-align: start;
+  }
+
+  .nav-zone .nav-label {
+    text-align: start;
+  }
+
+  .mobile-action-label {
+    display: inline;
   }
 
   .nav-item:hover:not(.nav-item--active) {
@@ -514,12 +601,22 @@
 
   .nav-item--theme {
     display: flex;
+
     width: 100%;
     min-width: 0;
     height: auto;
     min-height: 2.75rem;
 
     padding: 0.7rem 1rem;
+  }
+
+  .navbar-language-switcher {
+    display: flex;
+
+    width: 100%;
+
+    padding-inline: 1rem;
+    padding-block: 0.25rem;
   }
 
   .nav-item--logout {
@@ -533,13 +630,8 @@
 }
 
 /* =========================================
-   PICK EVENT — CREATIVE THEME TOGGLE
+   CREATIVE THEME TOGGLE
 ========================================= */
-
-.nav-item--theme {
-  isolation: isolate;
-  overflow: visible;
-}
 
 .theme-icon-wrap {
   position: relative;
@@ -547,6 +639,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+
+  flex-shrink: 0;
 
   width: 2.5rem;
   height: 2.5rem;
@@ -566,6 +660,7 @@
 .theme-icon {
   display: block;
   flex-shrink: 0;
+
   animation: theme-icon-appear 350ms ease both;
 }
 
@@ -580,6 +675,7 @@
 .nav-item--theme:hover .theme-icon-wrap {
   transform: rotate(-10deg) scale(1.1);
   background: rgba(216, 139, 69, 0.12);
+
   box-shadow:
     0 0 0 5px rgba(216, 139, 69, 0.06),
     0 0 18px rgba(216, 139, 69, 0.18);
@@ -594,21 +690,22 @@
   outline-offset: 3px;
 }
 
-.user-shell.dark .theme-icon-wrap {
+:host-context(.user-shell.dark) .theme-icon-wrap {
   background: rgba(216, 139, 69, 0.12);
   color: #e0a05d;
 }
 
-.user-shell.dark .theme-icon--sun {
+:host-context(.user-shell.dark) .theme-icon--sun {
   color: #f3bb78;
 }
 
-.user-shell.dark .theme-icon--moon {
+:host-context(.user-shell.dark) .theme-icon--moon {
   color: #e0a05d;
 }
 
-.user-shell.dark .nav-item--theme:hover .theme-icon-wrap {
+:host-context(.user-shell.dark) .nav-item--theme:hover .theme-icon-wrap {
   background: rgba(216, 139, 69, 0.16);
+
   box-shadow:
     0 0 0 5px rgba(216, 139, 69, 0.07),
     0 0 18px rgba(216, 139, 69, 0.2);
@@ -626,36 +723,55 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .theme-icon,
-  .theme-icon-wrap {
-    animation: none;
-    transition: none;
-  }
-}
+/* =========================================
+   ACTIVE MY CALENDAR
+========================================= */
 
-
-/* Active My Calendar icon */
 .nav-item.calendar-nav-active .theme-icon-wrap {
   color: #ffffff;
+
   background: linear-gradient(135deg, #f97316, #ea580c);
+
   box-shadow: 0 3px 10px rgba(234, 88, 12, 0.22);
 }
 
 .nav-item.calendar-nav-active:hover .theme-icon-wrap {
   background: linear-gradient(135deg, #fb923c, #ea580c);
+
   color: #ffffff;
 }
 
-.user-shell.dark .nav-item.calendar-nav-active .theme-icon-wrap {
+:host-context(.user-shell.dark) .nav-item.calendar-nav-active .theme-icon-wrap {
   background: linear-gradient(135deg, #c96a28, #a84e19);
+
   color: #ffffff;
 }
 
-@media (max-width: 849px) {
+@media (width < 1100px) {
   .nav-item.calendar-nav-active {
     color: var(--orange-3);
     background: rgba(255, 122, 61, 0.12);
     font-weight: 700;
+  }
+}
+
+/* =========================================
+   REDUCED MOTION
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-icon,
+  .theme-icon-wrap,
+  .active-indicator,
+  .nav-item,
+  .mobile-menu-button {
+    animation: none;
+    transition: none;
+  }
+
+  .nav-item:hover,
+  .nav-item--theme:hover .theme-icon-wrap,
+  .nav-item--theme:active .theme-icon-wrap {
+    transform: none;
   }
 }

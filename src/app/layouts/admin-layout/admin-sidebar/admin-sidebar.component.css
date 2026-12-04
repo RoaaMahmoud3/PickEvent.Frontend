@@ -1,0 +1,82 @@
+/* =========================================
+   ADMIN SIDEBAR
+========================================= */
+
+.admin-sidebar {
+  --drawer-closed-position: -100%;
+  --drawer-shadow-x: 10px;
+}
+
+/* =========================================
+   RTL DIRECTION
+========================================= */
+
+.admin-sidebar:dir(rtl) {
+  --drawer-closed-position: 100%;
+  --drawer-shadow-x: -10px;
+}
+
+/* =========================================
+   MOBILE DRAWER
+========================================= */
+
+@media (width < 64rem) {
+  .admin-sidebar {
+    transform: translateX(
+      var(--drawer-closed-position)
+    );
+
+    visibility: hidden;
+
+    box-shadow:
+      var(--drawer-shadow-x)
+      0
+      30px
+      rgba(34, 28, 22, 0.18);
+
+    transition:
+      transform 300ms ease,
+      visibility 0s linear 300ms;
+  }
+
+  .admin-sidebar.sidebar-open {
+    transform: translateX(0);
+    visibility: visible;
+
+    transition-delay: 0s;
+  }
+
+  :host-context(.dark) .admin-sidebar {
+    box-shadow:
+      var(--drawer-shadow-x)
+      0
+      30px
+      rgba(0, 0, 0, 0.25);
+  }
+}
+
+/* =========================================
+   LANGUAGE SWITCHER — ADMIN THEME
+========================================= */
+
+.admin-language-switcher {
+  --language-switcher-bg: transparent;
+  --language-switcher-text: #D8CDC2;
+
+  --language-switcher-hover-bg: rgba(255, 255, 255, 0.05);
+  --language-switcher-hover-text: #FFFFFF;
+}
+
+:host-context(.dark) .admin-language-switcher {
+  --language-switcher-hover-bg: #34271F;
+}
+
+/* =========================================
+   REDUCED MOTION
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-sidebar {
+    transition: none;
+  }
+}

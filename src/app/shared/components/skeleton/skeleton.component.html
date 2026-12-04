@@ -1,5 +1,7 @@
-<div role="status" aria-label="Loading content" aria-live="polite">
-  <span class="sr-only">Loading content...</span>
+<div role="status" [attr.aria-label]="translation.t('common.loadingContent')" aria-live="polite">
+  <span class="sr-only">
+    {{ translation.t('common.loadingContent') }}
+  </span>
 
   @switch (variant()) {
     <!-- ========================================

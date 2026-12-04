@@ -4,7 +4,7 @@
   <!-- Category Image -->
   <img
     [src]="getImageUrl(category().imageUrl)"
-    [alt]="category().name"
+    [alt]="displayName()"
     (error)="handleImageError($event)"
     class="h-full w-full object-cover transition duration-500 group-hover:scale-110"
   />
@@ -14,13 +14,13 @@
 
   <!-- Category Content -->
   <div class="absolute inset-x-0 bottom-0 p-6 text-white">
-    <h2 class="text-2xl font-extrabold leading-tight">
-      {{ category().name }}
+    <h2 class="text-2xl font-extrabold leading-tight" dir="auto">
+      {{ displayName() }}
     </h2>
 
-    @if (category().description) {
-      <p class="mt-2 line-clamp-2 text-sm leading-6 text-white/85">
-        {{ category().description }}
+    @if (displayDescription(); as description) {
+      <p class="mt-2 line-clamp-2 text-sm leading-6 text-white/85" dir="auto">
+        {{ description }}
       </p>
     }
 
@@ -30,8 +30,11 @@
       [queryParams]="{ categoryId: category().id }"
       class="mt-4 inline-flex items-center gap-2 text-sm font-bold text-orange-300 transition group-hover:gap-3 dark:text-orange-300 dark:hover:text-orange-200"
     >
-      <span>Explore Events</span>
-      <span aria-hidden="true">→</span>
+      <span>
+        {{ translation.t('categories.exploreEvents') }}
+      </span>
+
+      <span class="inline-block rtl:-scale-x-100" aria-hidden="true" dir="ltr"> → </span>
     </a>
   </div>
 </article>

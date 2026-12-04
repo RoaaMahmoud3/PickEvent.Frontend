@@ -1,4 +1,4 @@
-<nav class="navbar">
+<nav class="navbar" [attr.aria-label]="translation.t('nav.mainNavigation')">
   <!-- LOGO -->
   <div class="navbar-brand">
     @if (themeService.isDark()) {
@@ -13,10 +13,10 @@
     type="button"
     class="mobile-menu-button"
     (click)="toggleMenu()"
-    aria-label="Toggle navigation menu"
-    [attr.aria-expanded]="isMenuOpen"
+    [attr.aria-label]="translation.t(isMenuOpen() ? 'nav.closeMenu' : 'nav.openMenu')"
+    [attr.aria-expanded]="isMenuOpen()"
   >
-    @if (isMenuOpen) {
+    @if (isMenuOpen()) {
       <svg lucideX [size]="24"></svg>
     } @else {
       <svg lucideMenu [size]="24"></svg>
@@ -24,7 +24,11 @@
   </button>
 
   <!-- MAIN NAVIGATION -->
-  <div class="nav-zone" [class.nav-zone--open]="isMenuOpen" [style.--active-center]="activeCenter">
+  <div
+    class="nav-zone"
+    [class.nav-zone--open]="isMenuOpen()"
+    [style.--active-center]="activeCenter()"
+  >
     <svg
       class="nav-zone-surface"
       viewBox="0 0 800 100"
@@ -35,7 +39,7 @@
         <mask id="navNotchMask">
           <rect x="0" y="0" width="800" height="100" fill="white" />
 
-          <g [attr.transform]="'translate(' + notchTranslate + ' 0)'">
+          <g [attr.transform]="'translate(' + notchTranslate() + ' 0)'">
             <path
               d="
                 M 0 0
@@ -62,9 +66,9 @@
       />
     </svg>
 
-    <!-- FLOATING INDICATOR FOR MAIN 8 ITEMS ONLY -->
+    <!-- FLOATING INDICATOR -->
     @if (activeIndex() >= 0) {
-      <div class="active-indicator">
+      <div class="active-indicator" aria-hidden="true">
         @switch (activeIndex()) {
           @case (0) {
             <svg lucideCompass [size]="22"></svg>
@@ -88,17 +92,26 @@
 
           @case (5) {
             <svg lucideHeart [size]="22"></svg>
-            <span class="active-badge">{{ favoriteCount() }}</span>
+
+            <span class="active-badge">
+              {{ localeFormat.formatNumber(favoriteCount()) }}
+            </span>
           }
 
           @case (6) {
             <svg lucideShoppingCart [size]="22"></svg>
-            <span class="active-badge">{{ basketItemCount() }}</span>
+
+            <span class="active-badge">
+              {{ localeFormat.formatNumber(basketItemCount()) }}
+            </span>
           }
 
           @case (7) {
             <svg lucideBell [size]="22"></svg>
-            <span class="active-badge">{{ notificationCount() }}</span>
+
+            <span class="active-badge">
+              {{ localeFormat.formatNumber(notificationCount()) }}
+            </span>
           }
         }
       </div>
@@ -109,10 +122,14 @@
       routerLink="/explore"
       class="nav-item"
       [class.nav-item--active]="activeIndex() === 0"
+      [attr.aria-current]="activeIndex() === 0 ? 'page' : null"
       (click)="setActive(0)"
     >
       <svg class="nav-icon" lucideCompass [size]="20"></svg>
-      <span class="nav-label">Explore</span>
+
+      <span class="nav-label">
+        {{ translation.t('nav.explore') }}
+      </span>
     </a>
 
     <!-- EVENTS -->
@@ -120,10 +137,14 @@
       routerLink="/events"
       class="nav-item"
       [class.nav-item--active]="activeIndex() === 1"
+      [attr.aria-current]="activeIndex() === 1 ? 'page' : null"
       (click)="setActive(1)"
     >
       <svg class="nav-icon" lucideCalendarDays [size]="20"></svg>
-      <span class="nav-label">Events</span>
+
+      <span class="nav-label">
+        {{ translation.t('nav.events') }}
+      </span>
     </a>
 
     <!-- CATEGORIES -->
@@ -131,10 +152,14 @@
       routerLink="/categories"
       class="nav-item"
       [class.nav-item--active]="activeIndex() === 2"
+      [attr.aria-current]="activeIndex() === 2 ? 'page' : null"
       (click)="setActive(2)"
     >
       <svg class="nav-icon" lucideLayoutGrid [size]="20"></svg>
-      <span class="nav-label">Categories</span>
+
+      <span class="nav-label">
+        {{ translation.t('nav.categories') }}
+      </span>
     </a>
 
     <!-- FOR YOU -->
@@ -142,10 +167,14 @@
       routerLink="/for-you"
       class="nav-item"
       [class.nav-item--active]="activeIndex() === 3"
+      [attr.aria-current]="activeIndex() === 3 ? 'page' : null"
       (click)="setActive(3)"
     >
       <svg class="nav-icon" lucideSparkles [size]="20"></svg>
-      <span class="nav-label">For You</span>
+
+      <span class="nav-label">
+        {{ translation.t('nav.forYou') }}
+      </span>
     </a>
 
     <!-- BOOKINGS -->
@@ -153,10 +182,14 @@
       routerLink="/bookings"
       class="nav-item"
       [class.nav-item--active]="activeIndex() === 4"
+      [attr.aria-current]="activeIndex() === 4 ? 'page' : null"
       (click)="setActive(4)"
     >
       <svg class="nav-icon" lucideTicket [size]="20"></svg>
-      <span class="nav-label">My Bookings</span>
+
+      <span class="nav-label">
+        {{ translation.t('nav.bookings') }}
+      </span>
     </a>
 
     <!-- FAVORITES -->
@@ -164,13 +197,20 @@
       routerLink="/favorites"
       class="nav-item"
       [class.nav-item--active]="activeIndex() === 5"
+      [attr.aria-current]="activeIndex() === 5 ? 'page' : null"
       (click)="setActive(5)"
     >
       <span class="nav-icon-wrap">
         <svg class="nav-icon" lucideHeart [size]="20"></svg>
-        <span class="nav-badge">{{ favoriteCount() }}</span>
+
+        <span class="nav-badge">
+          {{ localeFormat.formatNumber(favoriteCount()) }}
+        </span>
       </span>
-      <span class="nav-label">Favorites</span>
+
+      <span class="nav-label">
+        {{ translation.t('nav.favorites') }}
+      </span>
     </a>
 
     <!-- BASKET -->
@@ -178,13 +218,20 @@
       routerLink="/basket"
       class="nav-item"
       [class.nav-item--active]="activeIndex() === 6"
+      [attr.aria-current]="activeIndex() === 6 ? 'page' : null"
       (click)="setActive(6)"
     >
       <span class="nav-icon-wrap">
         <svg class="nav-icon" lucideShoppingCart [size]="20"></svg>
-        <span class="nav-badge">{{ basketItemCount() }}</span>
+
+        <span class="nav-badge">
+          {{ localeFormat.formatNumber(basketItemCount()) }}
+        </span>
       </span>
-      <span class="nav-label">Basket</span>
+
+      <span class="nav-label">
+        {{ translation.t('nav.basket') }}
+      </span>
     </a>
 
     <!-- NOTIFICATIONS -->
@@ -192,18 +239,25 @@
       routerLink="/notifications"
       class="nav-item"
       [class.nav-item--active]="activeIndex() === 7"
+      [attr.aria-current]="activeIndex() === 7 ? 'page' : null"
       (click)="setActive(7)"
     >
       <span class="nav-icon-wrap">
         <svg class="nav-icon" lucideBell [size]="20"></svg>
-        <span class="nav-badge">{{ notificationCount() }}</span>
+
+        <span class="nav-badge">
+          {{ localeFormat.formatNumber(notificationCount()) }}
+        </span>
       </span>
-      <span class="nav-label">Notifications</span>
+
+      <span class="nav-label">
+        {{ translation.t('nav.notifications') }}
+      </span>
     </a>
   </div>
 
-  <!-- RIGHT ACTIONS -->
-  <div class="navbar-actions" [class.navbar-actions--open]="isMenuOpen">
+  <!-- NAVBAR ACTIONS -->
+  <div class="navbar-actions" [class.navbar-actions--open]="isMenuOpen()">
     <div class="navbar-divider"></div>
 
     <!-- MY CALENDAR -->
@@ -212,14 +266,17 @@
       class="nav-item nav-item--theme"
       [class.calendar-nav-active]="calendarActive()"
       [attr.aria-current]="calendarActive() ? 'page' : null"
+      [attr.aria-label]="translation.t('nav.calendar')"
+      [attr.title]="translation.t('nav.calendar')"
       (click)="openCalendar()"
-      aria-label="My Calendar"
-      title="My Calendar"
     >
       <span class="theme-icon-wrap">
         <svg lucideCalendarDays [size]="21" [strokeWidth]="1.9"></svg>
       </span>
-      <span class="nav-label min-[850px]:hidden"> My Calendar </span>
+
+      <span class="nav-label mobile-action-label">
+        {{ translation.t('nav.calendar') }}
+      </span>
     </a>
 
     <!-- THEME -->
@@ -227,9 +284,13 @@
       type="button"
       class="nav-item nav-item--theme"
       (click)="toggleTheme()"
-      [attr.aria-label]="themeService.isDark() ? 'Switch to light mode' : 'Switch to dark mode'"
+      [attr.aria-label]="
+        translation.t(themeService.isDark() ? 'theme.switchToLight' : 'theme.switchToDark')
+      "
       [attr.aria-pressed]="themeService.isDark()"
-      [attr.title]="themeService.isDark() ? 'Switch to light mode' : 'Switch to dark mode'"
+      [attr.title]="
+        translation.t(themeService.isDark() ? 'theme.switchToLight' : 'theme.switchToDark')
+      "
     >
       <span class="theme-icon-wrap">
         @if (themeService.isDark()) {
@@ -248,12 +309,24 @@
           ></svg>
         }
       </span>
+
+      <span class="nav-label mobile-action-label">
+        {{ translation.t(themeService.isDark() ? 'theme.light' : 'theme.dark') }}
+      </span>
     </button>
+
+    <!-- LANGUAGE -->
+    @if (languageSwitcherEnabled) {
+      <app-language-switcher class="navbar-language-switcher" />
+    }
 
     <!-- LOGOUT -->
     <button type="button" class="nav-item nav-item--logout" (click)="logout()">
-      <svg lucideLogOut [size]="20"></svg>
-      <span class="nav-label">Logout</span>
+      <svg lucideLogOut [size]="20" class="rtl:-scale-x-100"></svg>
+
+      <span class="nav-label">
+        {{ translation.t('nav.logout') }}
+      </span>
     </button>
   </div>
 </nav>

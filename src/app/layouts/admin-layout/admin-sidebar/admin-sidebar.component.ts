@@ -1,4 +1,5 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 
 import {
@@ -16,6 +17,11 @@ import {
 
 import { AuthService } from '../../../features/auth/services/auth.service';
 import { ThemeService } from '../../../core/services/theme.service';
+import { TranslationService } from '../../../core/services/translation.service';
+
+import { LANGUAGE_SWITCHER_ENABLED } from '../../../core/localization/localization.config';
+
+import { LanguageSwitcherComponent } from '../../../shared/components/language-switcher/language-switcher.component';
 
 @Component({
   selector: 'app-admin-sidebar',
@@ -33,6 +39,7 @@ import { ThemeService } from '../../../core/services/theme.service';
     LucideMoonStar,
     LucideSunMedium,
     LucideX,
+    LanguageSwitcherComponent,
   ],
   templateUrl: './admin-sidebar.component.html',
   styleUrl: './admin-sidebar.component.css',
@@ -43,8 +50,15 @@ export class AdminSidebarComponent {
 
   readonly themeService = inject(ThemeService);
 
+  protected readonly translation = inject(TranslationService);
+
+  protected readonly languageSwitcherEnabled = LANGUAGE_SWITCHER_ENABLED;
+
   readonly isMenuOpen = signal(false);
-  readonly adminName = this.authService.getUserFullName() ?? 'Admin';
+
+  private readonly userFullName = this.authService.getUserFullName();
+
+  readonly adminName = computed(() => this.userFullName ?? this.translation.t('admin.role'));
 
   toggleMenu(): void {
     this.isMenuOpen.update((value) => !value);
@@ -62,14 +76,14 @@ export class AdminSidebarComponent {
     this.authService.logout().subscribe({
       next: () => {
         this.authService.clearTokens();
-        this.router.navigate(['/login']);
+        void this.router.navigate(['/login']);
       },
 
       error: (error) => {
         console.error('Logout failed:', error);
 
         this.authService.clearTokens();
-        this.router.navigate(['/login']);
+        void this.router.navigate(['/login']);
       },
     });
   }

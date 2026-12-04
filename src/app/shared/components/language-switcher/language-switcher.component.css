@@ -1,0 +1,103 @@
+:host {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+/* =========================================
+   LANGUAGE BUTTON
+========================================= */
+
+.language-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 3.5rem;
+  min-height: 2.75rem;
+
+  padding-inline: 0.65rem;
+  padding-block: 0.4rem;
+
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
+
+  background: var(--language-switcher-bg, rgba(249, 115, 22, 0.08));
+
+  color: var(--language-switcher-text, var(--theme-text));
+
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.4;
+
+  white-space: nowrap;
+  cursor: pointer;
+
+  transition:
+    background-color 200ms ease,
+    color 200ms ease,
+    border-color 200ms ease,
+    transform 200ms ease;
+}
+
+/* =========================================
+   INTERACTION
+========================================= */
+
+.language-button:hover {
+  background: var(--language-switcher-hover-bg, rgba(249, 115, 22, 0.15));
+
+  color: var(--language-switcher-hover-text, var(--orange-4));
+
+  transform: translateY(-1px);
+}
+
+.language-button:active {
+  transform: scale(0.96);
+}
+
+.language-button:focus-visible {
+  outline: 2px solid var(--orange-3);
+  outline-offset: 3px;
+}
+
+/* =========================================
+   LANGUAGE LABEL
+========================================= */
+
+.language-label[lang='en'] {
+  font-family: var(--app-font-en);
+}
+
+.language-label[lang='ar'] {
+  font-family: var(--app-font-ar);
+}
+
+/* =========================================
+   FULL WIDTH VARIANT
+========================================= */
+
+:host(.full-width) {
+  display: flex;
+  width: 100%;
+}
+
+:host(.full-width) .language-button {
+  width: 100%;
+  justify-content: flex-start;
+  padding-inline: 1rem;
+}
+
+/* =========================================
+   REDUCED MOTION
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .language-button {
+    transition: none;
+  }
+
+  .language-button:hover,
+  .language-button:active {
+    transform: none;
+  }
+}

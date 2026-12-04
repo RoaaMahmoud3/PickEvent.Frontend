@@ -1,0 +1,45 @@
+:host {
+  display: block;
+  min-height: 100dvh;
+}
+
+/* ==========================================
+   NOT FOUND SHELL
+========================================== */
+
+.not-found-shell {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+
+  min-height: 100dvh;
+
+  background: var(--page-bg, #F7F0E7);
+  color: var(--theme-text);
+}
+
+/* ==========================================
+   DARK MODE
+========================================== */
+
+.not-found-shell.dark {
+  background: var(--theme-page-bg);
+}
+
+/* ==========================================
+   AMBIENT BACKGROUND
+========================================== */
+
+.not-found-shell > app-ambient-background {
+  display: block;
+
+  position: fixed;
+  inset: 0;
+
+  width: 100%;
+  height: 100dvh;
+
+  z-index: 0;
+  pointer-events: none;
+  user-select: none;
+}

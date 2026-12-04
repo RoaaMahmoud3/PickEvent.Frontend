@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+
+import { TranslationService } from '../../../core/services/translation.service';
 
 @Component({
   selector: 'app-error-state',
@@ -8,15 +10,26 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ErrorStateComponent {
-  readonly title = input('Something went wrong');
+  protected readonly translation = inject(TranslationService);
 
-  readonly message = input('We could not load this content. Please try again.');
+  readonly title = input<string>();
+  readonly message = input<string>();
 
   readonly showRetry = input(true);
-  readonly retryLabel = input('Try Again');
+  readonly retryLabel = input<string>();
   readonly isRetrying = input(false);
 
   readonly retry = output<void>();
+
+  readonly displayTitle = computed(() => this.title() ?? this.translation.t('common.errorTitle'));
+
+  readonly displayMessage = computed(
+    () => this.message() ?? this.translation.t('common.errorMessage'),
+  );
+
+  readonly displayRetryLabel = computed(
+    () => this.retryLabel() ?? this.translation.t('common.tryAgain'),
+  );
 
   onRetry(): void {
     if (this.isRetrying() || !this.showRetry()) {

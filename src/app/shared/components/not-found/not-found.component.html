@@ -1,34 +1,60 @@
-<section class="flex min-h-screen items-center justify-center bg-[#B93445] px-5 py-10">
-  <div class="w-full max-w-2xl rounded-[36px] bg-[#FFF4E6] p-8 text-center shadow-2xl sm:p-12">
-    <p class="text-sm font-bold uppercase tracking-[0.22em] text-[#F07A24]">Page not found</p>
+<section class="user-shell not-found-shell" [class.dark]="themeService.isDark()">
+  <!-- Ambient Background -->
+  <app-ambient-background />
 
-    <h1 class="mt-3 text-7xl font-black text-[#B93445] sm:text-8xl">404</h1>
-
-    <h2 class="mt-4 text-3xl font-extrabold text-[#17233C] sm:text-4xl">
-      Oops! This page doesn’t exist.
-    </h2>
-
-    <p class="mx-auto mt-4 max-w-md text-base leading-7 text-[#64748B]">
-      The page you’re looking for may have been moved, deleted, or the link might be incorrect.
-    </p>
-
-    <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-      <a
-        routerLink="/explore"
-        class="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#F07A24] px-6 py-3 font-bold text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg"
+  <!-- Page Content -->
+  <main class="relative z-10 flex min-h-dvh items-center justify-center px-5 py-10">
+    <div
+      class="w-full max-w-2xl rounded-[36px] border border-(--theme-border) bg-(--theme-surface)/90 p-8 text-center shadow-2xl backdrop-blur-xl sm:p-12 dark:shadow-black/30"
+    >
+      <!-- Page Label -->
+      <p
+        class="text-sm font-bold uppercase tracking-[0.22em] text-(--orange-4) rtl:tracking-normal dark:text-(--orange-2)"
       >
-        <svg lucideCompass [size]="19"></svg>
-        Back to Explore
-      </a>
+        {{ translation.t('notFound.label') }}
+      </p>
 
-      <button
-        type="button"
-        (click)="goBack()"
-        class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-[#B93445] px-6 py-3 font-bold text-[#B93445] transition hover:bg-[#B93445] hover:text-white"
+      <!-- Error Code -->
+      <h1
+        dir="ltr"
+        class="mt-3 text-7xl font-black text-(--orange-4) sm:text-8xl dark:text-(--orange-2)"
       >
-        <svg lucideArrowLeft [size]="19"></svg>
-        Go Back
-      </button>
+        404
+      </h1>
+
+      <!-- Title -->
+      <h2 class="mt-4 text-3xl font-extrabold text-(--theme-text) sm:text-4xl">
+        {{ translation.t('notFound.title') }}
+      </h2>
+
+      <!-- Description -->
+      <p class="mx-auto mt-4 max-w-md text-base leading-7 text-(--theme-text-muted)">
+        {{ translation.t('notFound.description') }}
+      </p>
+
+      <!-- Actions -->
+      <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+        <!-- Explore Button -->
+        <a
+          routerLink="/explore"
+          class="inline-flex items-center justify-center gap-2 rounded-2xl bg-linear-to-r from-(--orange-1) to-(--orange-2) px-6 py-3 font-bold text-[#2A1608] shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg active:scale-95 motion-reduce:transform-none"
+        >
+          <svg lucideCompass [size]="19" aria-hidden="true"></svg>
+
+          {{ translation.t('notFound.explore') }}
+        </a>
+
+        <!-- Back Button -->
+        <button
+          type="button"
+          (click)="goBack()"
+          class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-(--orange-4) bg-transparent px-6 py-3 font-bold text-(--orange-4) transition-all duration-200 hover:bg-orange-50 active:scale-95 motion-reduce:transform-none dark:border-(--orange-2) dark:text-(--orange-2) dark:hover:bg-orange-400/10"
+        >
+          <svg lucideArrowLeft [size]="19" class="rtl:-scale-x-100" aria-hidden="true"></svg>
+
+          {{ translation.t('common.goBack') }}
+        </button>
+      </div>
     </div>
-  </div>
+  </main>
 </section>

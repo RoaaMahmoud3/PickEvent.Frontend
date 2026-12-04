@@ -2,17 +2,17 @@
   <div class="error-icon" aria-hidden="true">!</div>
 
   <h2 class="error-title">
-    {{ title() }}
+    {{ displayTitle() }}
   </h2>
 
   <p class="error-message">
-    {{ message() }}
+    {{ displayMessage() }}
   </p>
 
   <div class="error-actions">
     @if (showRetry()) {
       <button type="button" class="retry-button" [disabled]="isRetrying()" (click)="onRetry()">
-        {{ isRetrying() ? 'Trying Again...' : retryLabel() }}
+        {{ isRetrying() ? translation.t('common.tryingAgain') : displayRetryLabel() }}
       </button>
     }
 

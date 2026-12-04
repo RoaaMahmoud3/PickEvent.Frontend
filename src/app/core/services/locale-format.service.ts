@@ -1,0 +1,105 @@
+import { inject, Injectable } from '@angular/core';
+
+import { LanguageService } from './language.service';
+import { TranslationService } from './translation.service';
+
+@Injectable({
+  providedIn: 'root',
+})
+export class LocaleFormatService {
+  private readonly languageService = inject(LanguageService);
+  private readonly translation = inject(TranslationService);
+
+  private readonly timeZone = 'Africa/Cairo';
+
+  formatNumber(value: number, options: Intl.NumberFormatOptions = {}): string {
+    if (!Number.isFinite(value)) {
+      return this.translation.t('common.notAvailable');
+    }
+
+    return new Intl.NumberFormat(this.languageService.locale(), options).format(value);
+  }
+
+  formatCurrency(value: number, currency: string): string {
+    if (!Number.isFinite(value)) {
+      return this.translation.t('common.notAvailable');
+    }
+
+    const currencyCode = currency.trim().toUpperCase();
+
+    try {
+      return new Intl.NumberFormat(this.languageService.locale(), {
+        style: 'currency',
+        currency: currencyCode,
+        currencyDisplay: this.languageService.isArabic() ? 'symbol' : 'code',
+        minimumFractionDigits: 0,
+      }).format(value);
+    } catch {
+      return `${this.formatNumber(value)} ${currencyCode}`.trim();
+    }
+  }
+
+  formatDate(
+    timestamp: number,
+    options: Intl.DateTimeFormatOptions = {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    },
+  ): string {
+    if (!this.isValidTimestamp(timestamp)) {
+      return this.translation.t('format.dateUnavailable');
+    }
+
+    return new Intl.DateTimeFormat(this.languageService.locale(), {
+      ...options,
+      timeZone: this.timeZone,
+    }).format(timestamp);
+  }
+
+  formatTime(
+    timestamp: number,
+    options: Intl.DateTimeFormatOptions = {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    },
+  ): string {
+    if (!this.isValidTimestamp(timestamp)) {
+      return this.translation.t('common.notAvailable');
+    }
+
+    return new Intl.DateTimeFormat(this.languageService.locale(), {
+      ...options,
+      timeZone: this.timeZone,
+    }).format(timestamp);
+  }
+
+  formatDateKey(
+    dateKey: string,
+    options: Intl.DateTimeFormatOptions = {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    },
+  ): string {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
+      return this.translation.t('format.dateUnavailable');
+    }
+
+    const date = new Date(`${dateKey}T12:00:00Z`);
+
+    if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== dateKey) {
+      return this.translation.t('format.dateUnavailable');
+    }
+
+    return new Intl.DateTimeFormat(this.languageService.locale(), {
+      ...options,
+      timeZone: 'UTC',
+    }).format(date);
+  }
+
+  private isValidTimestamp(timestamp: number): boolean {
+    return Number.isFinite(timestamp) && Number.isFinite(new Date(timestamp).getTime());
+  }
+}

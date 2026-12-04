@@ -1,6 +1,13 @@
 export interface EventLookup {
   id: number;
   name: string;
+
+  // Stored translations
+  nameAr?: string | null;
+  nameEn?: string | null;
+
+  // Localized display value
+  displayName?: string | null;
 }
 
 export interface EventResponse {
@@ -34,6 +41,27 @@ export interface EventResponse {
   isFavorite: boolean;
   averageRating: number | null;
   reviewCount: number;
+
+  // Stored translations
+  titleAr?: string | null;
+  titleEn?: string | null;
+
+  descriptionAr?: string | null;
+  descriptionEn?: string | null;
+
+  addressAr?: string | null;
+  addressEn?: string | null;
+
+  detailsTranslationsJson?: string | null;
+
+  // Localized display values
+  displayTitle?: string | null;
+  displayDescription?: string | null;
+  displayAddress?: string | null;
+  displayVenue?: string | null;
+  displayHall?: string | null;
+
+  displayDetailsJson?: string | null;
 }
 
 export interface EventSessionResponse {
@@ -55,6 +83,14 @@ export interface EventSessionResponse {
 
   status: string;
   detailsJson: string | null;
+
+  // Stored translations
+  detailsTranslationsJson?: string | null;
+
+  // Localized display values
+  displayVenue?: string | null;
+  displayHall?: string | null;
+  displayDetailsJson?: string | null;
 }
 
 export interface EventTicketPackageResponse {
@@ -75,6 +111,20 @@ export interface EventTicketPackageResponse {
   imageUrl: string | null;
 
   linkedSessionIds: number[];
+
+  // Stored translations
+  nameAr?: string | null;
+  nameEn?: string | null;
+
+  descriptionAr?: string | null;
+  descriptionEn?: string | null;
+
+  detailsTranslationsJson?: string | null;
+
+  // Localized display values
+  displayName?: string | null;
+  displayDescription?: string | null;
+  displayDetailsJson?: string | null;
 }
 
 export interface EventBookingConfigurationResponse {
@@ -95,4 +145,10 @@ export interface EventBookingConfigurationResponse {
 
   openingHoursJson: string | null;
   detailsJson: string | null;
+
+  // Stored translations
+  detailsTranslationsJson?: string | null;
+
+  // Localized display value
+  displayDetailsJson?: string | null;
 }

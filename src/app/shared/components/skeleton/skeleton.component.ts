@@ -2,9 +2,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  inject,
   input,
   numberAttribute,
 } from '@angular/core';
+
+import { TranslationService } from '../../../core/services/translation.service';
 
 export type SkeletonVariant =
   | 'event-card'
@@ -38,6 +41,8 @@ export type SkeletonVariant =
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SkeletonComponent {
+  protected readonly translation = inject(TranslationService);
+
   readonly variant = input<SkeletonVariant>('event-card');
 
   readonly count = input(3, {

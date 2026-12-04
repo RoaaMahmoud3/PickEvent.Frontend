@@ -7,6 +7,8 @@ import { ActivatedRoute, NavigationEnd, Router, RouterOutlet } from '@angular/ro
 import { filter, Subscription } from 'rxjs';
 
 import { ThemeService } from '../../core/services/theme.service';
+import { TranslationService } from '../../core/services/translation.service';
+
 import { UserNavbarComponent } from './user-navbar/user-navbar.component';
 import { AmbientBackgroundComponent } from '../../shared/components/ambient-background/ambient-background.component';
 import { ChatbotBadgeComponent } from '../../features/user/chatbot/components/chatbot-badge/chatbot-badge.component';
@@ -33,10 +35,11 @@ export class UserLayoutComponent implements OnInit, OnDestroy {
 
   readonly themeService = inject(ThemeService);
 
+  protected readonly translation = inject(TranslationService);
+
   readonly pageBackground = signal('#ffffff');
   readonly isChatbotPage = signal(false);
 
-  // Show the button only after scrolling down.
   readonly showScrollToTop = signal(false);
 
   private routerSubscription?: Subscription;
@@ -49,8 +52,6 @@ export class UserLayoutComponent implements OnInit, OnDestroy {
       .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
       .subscribe((event) => {
         this.updateLayoutState(event.urlAfterRedirects);
-
-        // Re-check after route navigation.
         this.updateScrollToTopVisibility();
       });
   }
