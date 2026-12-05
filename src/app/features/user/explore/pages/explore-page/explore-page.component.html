@@ -118,7 +118,6 @@
                 [recommendationBatchId]="recommendationBatchId()"
                 [recommendationEventId]="event.id"
                 [event]="event"
-                [useStoredVenue]="true"
                 (favoriteToggle)="toggleFavorite($event)"
               />
             }
@@ -196,7 +195,6 @@
             @for (event of page; track event.id) {
               <app-event-card
                 [event]="event"
-                [useStoredVenue]="true"
                 (favoriteToggle)="toggleFavorite($event)"
               />
             }

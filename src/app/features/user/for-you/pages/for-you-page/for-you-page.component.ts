@@ -76,6 +76,8 @@ interface ForYouPageState {
 
   openedReasonEventId: number | null;
 
+  favoriteRevision: number;
+
   savedAt: number;
 }
 
@@ -144,7 +146,7 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
 
   private readonly updatingFavoriteIds = new Set<number>();
 
-  private readonly favoriteOverrides = new Map<number, boolean>();
+  private feedFavoriteRevision = 0;
 
   // ========================================
   // PAGE STATE
@@ -295,7 +297,9 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
       return false;
     }
 
-    this.events.set([...cached.events]);
+    this.events.set(this.favoritesService.reconcileEvents(cached.events, cached.favoriteRevision));
+
+    this.feedFavoriteRevision = this.favoritesService.getMutationRevision();
 
     this.explanations.set([...cached.explanations]);
 
@@ -326,12 +330,18 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
       return;
     }
 
+    const events = this.favoritesService.reconcileEvents(this.events(), this.feedFavoriteRevision);
+
+    this.events.set(events);
+
+    this.feedFavoriteRevision = this.favoritesService.getMutationRevision();
+
     cachedForYouState = {
       userId: this.pageUserId,
 
       sessionVersion: this.pageSessionVersion,
 
-      events: [...this.events()],
+      events: [...events],
 
       explanations: [...this.explanations()],
 
@@ -340,6 +350,8 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
       selectedMood: this.selectedMood(),
 
       openedReasonEventId: this.openedReasonEventId(),
+
+      favoriteRevision: this.feedFavoriteRevision,
 
       savedAt: Date.now(),
     };
@@ -444,23 +456,6 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
           return;
         }
 
-        const isFavorite = !wasFavorite;
-
-        if (this.isLoading()) {
-          this.favoriteOverrides.set(event.id, isFavorite);
-        }
-
-        this.events.update((items) =>
-          items.map((item) =>
-            item.id === event.id
-              ? {
-                  ...item,
-                  isFavorite,
-                }
-              : item,
-          ),
-        );
-
         this.saveCurrentState();
 
         const title = this.translation.t('nav.favorites');
@@ -503,7 +498,7 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
 
     const hasExistingFeed = this.batchId() !== null && this.events().length > 0;
 
-    this.favoriteOverrides.clear();
+    const favoriteRevision = this.favoritesService.getMutationRevision();
 
     this.isLoading.set(true);
 
@@ -526,11 +521,9 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
             return;
           }
 
-          const events = response.events.map((event) => ({
-            ...event,
+          const events = this.favoritesService.reconcileEvents(response.events, favoriteRevision);
 
-            isFavorite: this.favoriteOverrides.get(event.id) ?? event.isFavorite,
-          }));
+          this.feedFavoriteRevision = this.favoritesService.getMutationRevision();
 
           this.selectedMood.set(mood);
 
@@ -539,8 +532,6 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
           this.events.set(events);
 
           this.explanations.set(response.explanations);
-
-          this.favoriteOverrides.clear();
 
           this.isLoading.set(false);
 
@@ -559,8 +550,6 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
           }
 
           console.error('Failed to load recommendations', error);
-
-          this.favoriteOverrides.clear();
 
           if (hasExistingFeed) {
             this.feedback.error(

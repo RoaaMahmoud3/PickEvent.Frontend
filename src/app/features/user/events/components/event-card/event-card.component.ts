@@ -40,8 +40,6 @@ export class EventCardComponent {
 
   readonly favoriteToggle = output<EventResponse>();
 
-  readonly useStoredVenue = input(false);
-
   // ========================================
   // IMAGE HELPERS
   // ========================================
@@ -58,11 +56,7 @@ export class EventCardComponent {
 
   protected readonly displayCategory = computed(() => this.eventDisplay.category(this.event()));
 
-  protected readonly displayVenue = computed(() => {
-    const event = this.event();
-
-    return this.eventDisplay.venue(event);
-  });
+  protected readonly displayVenue = computed(() => this.eventDisplay.venue(this.event()));
 
   // ========================================
   // FORMATTED VALUES
