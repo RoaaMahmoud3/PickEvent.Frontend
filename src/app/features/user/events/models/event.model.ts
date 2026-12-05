@@ -54,6 +54,13 @@ export interface EventResponse {
 
   detailsTranslationsJson?: string | null;
 
+  // Resolved location translations
+  venueAr?: string | null;
+  venueEn?: string | null;
+
+  hallAr?: string | null;
+  hallEn?: string | null;
+
   // Localized display values
   displayTitle?: string | null;
   displayDescription?: string | null;

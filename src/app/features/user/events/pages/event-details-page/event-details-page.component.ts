@@ -42,6 +42,8 @@ import { getImageUrl, handleImageError } from '../../../../../shared/helpers/ima
 import { SkeletonComponent } from '../../../../../shared/components/skeleton/skeleton.component';
 import { ErrorStateComponent } from '../../../../../shared/components/error-state/error-state.component';
 
+import { EventDisplayService } from '../../services/event-display.service';
+
 // ==========================================
 // INTERFACES
 // ==========================================
@@ -120,6 +122,7 @@ export class EventDetailsPageComponent implements OnInit, OnDestroy {
 
   private readonly route = inject(ActivatedRoute);
   private readonly eventsService = inject(EventsService);
+  private readonly eventDisplay = inject(EventDisplayService);
   private readonly basketService = inject(BasketService);
   private readonly favoritesService = inject(FavoritesService);
   private readonly feedback = inject(UiFeedbackService);
@@ -226,13 +229,13 @@ export class EventDetailsPageComponent implements OnInit, OnDestroy {
   readonly displayVenue = computed(() => {
     const event = this.event();
 
-    return this.displayText(event?.displayVenue, event?.venue);
+    return event ? this.eventDisplay.venue(event) : '';
   });
 
   readonly displayHall = computed(() => {
     const event = this.event();
 
-    return this.displayText(event?.displayHall, event?.hall);
+    return event ? this.eventDisplay.hall(event) : '';
   });
 
   readonly displayAddress = computed(() => {

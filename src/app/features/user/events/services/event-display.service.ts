@@ -46,6 +46,14 @@ export class EventDisplayService {
     return this.localize(event.address, event.addressAr, event.addressEn);
   }
 
+  venue(event: EventResponse): string {
+    return this.localize(event.venue, event.venueAr, event.venueEn);
+  }
+
+  hall(event: EventResponse): string {
+    return this.localize(event.hall, event.hallAr, event.hallEn);
+  }
+
   // ========================================
   // EVENT LOOKUPS
   // ========================================

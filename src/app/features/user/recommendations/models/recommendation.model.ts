@@ -17,6 +17,9 @@ export interface RecommendationExplanationResponse {
 
   // Localized reasons returned by the backend.
   displayReasons?: string[] | null;
+
+  // Arabic reasons for reactive language switching.
+  reasonsAr?: string[] | null;
 }
 
 export interface RecommendedEventsResponse {

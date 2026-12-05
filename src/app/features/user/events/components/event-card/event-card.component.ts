@@ -39,6 +39,7 @@ export class EventCardComponent {
   readonly event = input.required<EventResponse>();
 
   readonly favoriteToggle = output<EventResponse>();
+
   readonly useStoredVenue = input(false);
 
   // ========================================
@@ -60,11 +61,7 @@ export class EventCardComponent {
   protected readonly displayVenue = computed(() => {
     const event = this.event();
 
-    if (this.useStoredVenue()) {
-      return event.venue;
-    }
-
-    return event.displayVenue?.trim() || event.venue;
+    return this.eventDisplay.venue(event);
   });
 
   // ========================================

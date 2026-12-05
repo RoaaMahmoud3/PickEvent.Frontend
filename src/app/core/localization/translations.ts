@@ -24,6 +24,8 @@ import {exploreEn,exploreAr} from './explore.translations';
 
 import {forYouEn,forYouAr} from './for-you.translations';
 
+import { chatbotEn, chatbotAr} from './chatbot.translations';
+
 const en = {
   // Common actions
   'common.save': 'Save',
@@ -202,6 +204,9 @@ const en = {
 
   // For You feature
   ...forYouEn,
+
+  // Chatbot feature
+  ...chatbotEn,
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -382,6 +387,9 @@ const ar: Record<TranslationKey, string> = {
 
   // For You feature
   ...forYouAr,
+
+  // Chatbot feature
+  ...chatbotAr,
 };
 
 export const translations: Readonly<Record<Language, Readonly<Record<TranslationKey, string>>>> = {

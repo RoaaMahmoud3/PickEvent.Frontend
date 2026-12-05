@@ -9,6 +9,8 @@ import {
 import { EventResponse, EventSessionResponse } from '../../events/models/event.model';
 import { PaginatedResult } from '../../../../shared/models/paginated-result.model';
 
+import { RecommendationExplanationResponse } from '../../recommendations/models/recommendation.model';
+
 export interface ChatRequest {
   conversationId: number | null;
   message: string;
@@ -29,6 +31,7 @@ export interface ChatResponse {
   bookings: PaginatedResult<BookingListItemResponse> | null;
   bookingDetails: BookingDetailsResponse | null;
   recommendationBatchId: string | null;
+  recommendationExplanations?: RecommendationExplanationResponse[] | null;
   searchContext: SearchContext | null;
 }
 
