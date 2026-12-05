@@ -1,14 +1,18 @@
 <section class="mx-auto w-full max-w-7xl px-5 py-10 sm:px-8 lg:px-10">
   <!-- Header -->
   <div class="mb-8">
-    <p class="text-sm font-bold uppercase tracking-[0.2em] text-[#D65A16] dark:text-orange-300">
-      Your Picks
+    <p
+      class="text-sm font-bold uppercase tracking-[0.2em] rtl:tracking-normal text-[#D65A16] dark:text-orange-300"
+    >
+      {{ translation.t('favorites.heading') }}
     </p>
 
-    <h1 class="mt-2 text-4xl font-extrabold text-[#25283B] dark:text-(--theme-text)">Favorites</h1>
+    <h1 class="mt-2 text-4xl font-extrabold text-[#25283B] dark:text-(--theme-text)">
+      {{ translation.t('nav.favorites') }}
+    </h1>
 
     <p class="mt-2 text-sm text-[#766B65] dark:text-(--theme-text-muted)">
-      Events you saved for later.
+      {{ translation.t('favorites.subtitle') }}
     </p>
   </div>
 
@@ -17,11 +21,11 @@
     <app-skeleton variant="event-card" [count]="6" />
 
     <!-- Error -->
-  } @else if (errorMessage()) {
+  } @else if (hasError()) {
     <app-error-state
-      title="Favorites unavailable"
-      [message]="errorMessage()!"
-      (retry)="loadFavorites()"
+      [title]="translation.t('favorites.errorTitle')"
+      [message]="translation.t('favorites.errorMessage')"
+      (retry)="retryLoad()"
     />
 
     <!-- Empty State -->
@@ -30,11 +34,11 @@
       class="rounded-3xl bg-[#FFF4E6] p-10 text-center shadow-lg dark:border dark:border-(--theme-border) dark:bg-(--theme-surface)"
     >
       <h2 class="text-xl font-extrabold text-[#17233C] dark:text-(--theme-text)">
-        No favorites yet
+        {{ translation.t('favorites.emptyTitle') }}
       </h2>
 
       <p class="mt-2 text-sm text-slate-500 dark:text-(--theme-text-muted)">
-        Save events you like and they will appear here.
+        {{ translation.t('favorites.emptyMessage') }}
       </p>
     </div>
 
@@ -45,8 +49,9 @@
         <app-favorite-item
           class="h-full"
           [favorite]="favorite"
+          [isRemoving]="removingFavoriteIds().has(favorite.eventId)"
           (remove)="removeFavorite($event)"
-        ></app-favorite-item>
+        />
       }
     </div>
   }

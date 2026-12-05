@@ -1,30 +1,37 @@
 <section class="min-h-screen">
   <div class="mx-auto w-full max-w-4xl px-6 py-14">
     <!-- Header -->
-    <div class="mb-8 flex items-end justify-between gap-6">
+    <div class="mb-8 flex flex-wrap items-end justify-between gap-6">
       <div>
         <p
-          class="text-sm font-bold uppercase tracking-[0.2em] text-(--orange-4) dark:text-orange-300"
+          class="text-sm font-bold uppercase tracking-[0.2em] rtl:tracking-normal text-(--orange-4) dark:text-orange-300"
         >
-          Stay Updated
+          {{ translation.t('notifications.heading') }}
         </p>
 
         <h1 class="mt-2 text-4xl font-extrabold text-slate-900 dark:text-(--theme-text)">
-          Notifications
+          {{ translation.t('nav.notifications') }}
         </h1>
 
         <p class="mt-2 text-sm text-slate-500 dark:text-(--theme-text-muted)">
-          Booking updates, reminders and important event changes.
+          {{ translation.t('notifications.subtitle') }}
         </p>
       </div>
 
-      @if (notificationCount() > 0) {
+      <!-- Mark All As Read -->
+      @if (notificationCount() > 0 || isMarkingAllAsRead()) {
         <button
           type="button"
           (click)="markAllAsRead()"
-          class="cursor-pointer rounded-xl bg-(--orange-4) px-4 py-2.5 text-sm font-bold text-white transition hover:bg-(--orange-3)"
+          [disabled]="!canMarkAllAsRead()"
+          [attr.aria-busy]="isMarkingAllAsRead()"
+          class="cursor-pointer rounded-xl bg-(--orange-4) px-4 py-2.5 text-sm font-bold text-white transition hover:bg-(--orange-3) disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Mark all as read
+          {{
+            translation.t(
+              isMarkingAllAsRead() ? 'notifications.markingAllRead' : 'notifications.markAllRead'
+            )
+          }}
         </button>
       }
     </div>
@@ -34,12 +41,16 @@
       <app-skeleton variant="notification" [count]="5" />
 
       <!-- Error -->
-    } @else if (errorMessage()) {
+    } @else if (hasError()) {
       <app-error-state
-        title="Notifications unavailable"
-        [message]="errorMessage()!"
+        [title]="translation.t('notifications.errorTitle')"
+        [message]="translation.t('notifications.loadError')"
         (retry)="retryLoad()"
       />
+
+      <!-- Language Refresh Pending -->
+    } @else if (!isLanguageCurrent()) {
+      <app-skeleton variant="notification" [count]="5" />
 
       <!-- Empty State -->
     } @else if (notifications().length === 0) {
@@ -47,36 +58,38 @@
         class="rounded-3xl bg-white px-6 py-16 text-center shadow-sm dark:border dark:border-(--theme-border) dark:bg-(--theme-surface)"
       >
         <p class="text-xl font-bold text-slate-800 dark:text-(--theme-text)">
-          No notifications yet
+          {{ translation.t('notifications.emptyTitle') }}
         </p>
 
         <p class="mt-2 text-sm text-slate-500 dark:text-(--theme-text-muted)">
-          Your booking updates and event reminders will appear here.
+          {{ translation.t('notifications.emptyMessage') }}
         </p>
       </div>
 
       <!-- Notifications -->
     } @else {
-      <div class="space-y-4">
+      <div class="space-y-4" [attr.aria-busy]="isRefreshing()">
         @for (notification of notifications(); track notification.id) {
           <app-notification-item
             [notification]="notification"
+            [disabled]="controlsDisabled()"
+            [isMarkingRead]="updatingNotificationIds().has(notification.id)"
             (markRead)="markAsRead($event)"
             (notificationClick)="openNotification($event)"
           />
         }
       </div>
+    }
 
-      <!-- Pagination -->
-      @if (totalPages() > 1) {
-        <div class="mt-10">
-          <app-pagination
-            [currentPage]="currentPage()"
-            [totalPages]="totalPages()"
-            (pageChange)="onPageChange($event)"
-          />
-        </div>
-      }
+    <!-- Pagination -->
+    @if (!isLoading() && !hasError() && isLanguageCurrent() && totalPages() > 1) {
+      <div class="mt-10">
+        <app-pagination
+          [currentPage]="currentPage()"
+          [totalPages]="totalPages()"
+          (pageChange)="onPageChange($event)"
+        />
+      </div>
     }
   </div>
 </section>

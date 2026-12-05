@@ -26,12 +26,19 @@ export interface BasketItemResponse {
 
   isAvailable: boolean;
   availabilityMessage: string | null;
+
+  // Localized availability
+  availabilityCode?: string | null;
+  displayAvailabilityMessage?: string | null;
 }
 
 export interface BasketEventResponse {
   id: number;
   title: string;
   imageUrl: string | null;
+
+  // Localized display value
+  displayTitle?: string | null;
 }
 
 export interface BasketSessionResponse {
@@ -43,4 +50,7 @@ export interface BasketSessionResponse {
 export interface BasketTicketPackageResponse {
   id: number;
   name: string;
+
+  // Localized display value
+  displayName?: string | null;
 }

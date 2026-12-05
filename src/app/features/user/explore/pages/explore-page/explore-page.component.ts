@@ -25,6 +25,14 @@ import { getImageUrl, handleImageError } from '../../../../../shared/helpers/ima
 import { RecommendationsService } from '../../../recommendations/services/recommendations.service';
 import { RecommendationImpressionDirective } from '../../../recommendations/directives/recommendation-impression.directive';
 
+import { TranslationService } from '../../../../../core/services/translation.service';
+
+import { LocaleFormatService } from '../../../../../core/services/locale-format.service';
+
+import { EventDisplayService } from '../../../events/services/event-display.service';
+
+import type { TranslationKey } from '../../../../../core/localization/translations';
+
 // ========================================
 // CACHE MODEL
 // ========================================
@@ -81,6 +89,9 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
   private readonly recommendationsService = inject(RecommendationsService);
   private readonly authService = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
+  readonly translation = inject(TranslationService);
+  readonly localeFormat = inject(LocaleFormatService);
+  readonly display = inject(EventDisplayService);
 
   // ========================================
   // SESSION
@@ -113,10 +124,13 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
   readonly isExploreLoading = signal(true);
   readonly isCategoriesLoading = signal(true);
 
-  readonly heroError = signal<string | null>(null);
-  readonly recommendedError = signal<string | null>(null);
-  readonly exploreError = signal<string | null>(null);
-  readonly categoriesError = signal<string | null>(null);
+  readonly heroError = signal<TranslationKey | null>(null);
+
+  readonly recommendedError = signal<TranslationKey | null>(null);
+
+  readonly exploreError = signal<TranslationKey | null>(null);
+
+  readonly categoriesError = signal<TranslationKey | null>(null);
 
   // ========================================
   // PAGE STATE
@@ -308,19 +322,22 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
 
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
+        this.updatingFavoriteIds.delete(event.id);
+
         if (!this.isSameSession()) {
-          this.updatingFavoriteIds.delete(event.id);
           return;
         }
 
         this.updateFavoriteState(event.id, !wasFavorite);
-        this.updatingFavoriteIds.delete(event.id);
+
         this.saveCurrentState();
 
+        const title = this.translation.t('nav.favorites');
+
         if (wasFavorite) {
-          this.feedback.remove('Event removed from your favorites', 'Favorites');
+          this.feedback.remove(this.translation.t('favorites.removed'), title);
         } else {
-          this.feedback.success('Event added to your favorites', 'Favorites');
+          this.feedback.success(this.translation.t('favorites.added'), title);
         }
       },
 
@@ -333,7 +350,10 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
 
         console.error('Failed to update favorite', error);
 
-        this.feedback.error('Could not update your favorites. Please try again.', 'Favorites');
+        this.feedback.error(
+          this.translation.t(wasFavorite ? 'favorites.removeError' : 'favorites.addError'),
+          this.translation.t('nav.favorites'),
+        );
       },
     });
   }
@@ -381,7 +401,7 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
           console.error('Failed to load hero events', error);
 
           this.isHeroLoading.set(false);
-          this.heroError.set('Could not load featured events. Please try again.');
+          this.heroError.set('explore.heroError');
         },
       });
   }
@@ -427,7 +447,7 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
           this.recommendedEvents.set([]);
 
           this.isRecommendedLoading.set(false);
-          this.recommendedError.set('Could not load your recommendations. Please try again.');
+          this.recommendedError.set('explore.recommendationsError');
         },
       });
   }
@@ -471,7 +491,7 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
           console.error('Failed to load explore events', error);
 
           this.isExploreLoading.set(false);
-          this.exploreError.set('Could not load events. Please try again.');
+          this.exploreError.set('explore.eventsError');
         },
       });
   }
@@ -509,7 +529,7 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
           console.error('Failed to load categories', error);
 
           this.isCategoriesLoading.set(false);
-          this.categoriesError.set('Could not load categories. Please try again.');
+          this.categoriesError.set('categories.errorMessage');
         },
       });
   }

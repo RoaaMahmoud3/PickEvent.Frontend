@@ -1,7 +1,19 @@
-import { Component, DestroyRef, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  OnDestroy,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 
+import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap } from '@angular/router';
+import { Subscription } from 'rxjs';
 
 import { PaginationComponent } from '../../../../../shared/components/pagination/pagination.component';
 import { SkeletonComponent } from '../../../../../shared/components/skeleton/skeleton.component';
@@ -20,6 +32,12 @@ import { FavoritesService } from '../../../favorites/services/favorites.service'
 import { AuthService } from '../../../../auth/services/auth.service';
 import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
 
+import { LanguageService, type Language } from '../../../../../core/services/language.service';
+
+import { TranslationService } from '../../../../../core/services/translation.service';
+import { LocaleFormatService } from '../../../../../core/services/locale-format.service';
+import type { TranslationKey } from '../../../../../core/localization/translations';
+
 interface EventsPageState {
   userId: number;
   sessionVersion: number;
@@ -27,6 +45,9 @@ interface EventsPageState {
 
   events: EventResponse[];
   categories: CategoryResponse[];
+
+  eventsLanguage: Language | null;
+  categoriesLanguage: Language | null;
 
   categoriesLoaded: boolean;
   resultsCurrent: boolean;
@@ -51,7 +72,11 @@ interface EventsPageState {
   savedAt: number;
 }
 
-// In-memory cache; no authentication tokens stored.
+interface FavoriteMutation {
+  revision: number;
+  isFavorite: boolean;
+}
+
 let cachedEventsPage: EventsPageState | null = null;
 
 const EVENTS_CACHE_DURATION = 15 * 60 * 1000;
@@ -75,18 +100,33 @@ export class EventsPageComponent implements OnInit, OnDestroy {
   private readonly feedback = inject(UiFeedbackService);
   private readonly authService = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly languageService = inject(LanguageService);
+
+  readonly translation = inject(TranslationService);
+  readonly localeFormat = inject(LocaleFormatService);
 
   // -----------------------------------------
   // SESSION AND REQUEST STATE
   // -----------------------------------------
 
   private readonly pageUserId = this.authService.getUserId();
+
   private readonly pageSessionVersion = this.authService.getSessionVersion();
 
   private routeCategoryId: number | null = null;
   private routeInitialized = false;
 
+  private handledLanguageVersion = this.languageService.languageVersion();
+
   private eventsRequestId = 0;
+  private categoriesRequestId = 0;
+
+  private eventsSubscription?: Subscription;
+  private categoriesSubscription?: Subscription;
+
+  private eventsLanguage: Language | null = null;
+  private categoriesLanguage: Language | null = null;
+
   private categoriesLoaded = false;
   private resultsCurrent = false;
   private requestedPage = 1;
@@ -95,6 +135,10 @@ export class EventsPageComponent implements OnInit, OnDestroy {
 
   private readonly updatingFavoriteIds = new Set<number>();
 
+  private favoriteRevision = 0;
+
+  private readonly favoriteMutations = new Map<number, FavoriteMutation>();
+
   // -----------------------------------------
   // EVENTS AND UI STATE
   // -----------------------------------------
@@ -102,7 +146,7 @@ export class EventsPageComponent implements OnInit, OnDestroy {
   readonly events = signal<EventResponse[]>([]);
 
   readonly isLoading = signal(true);
-  readonly loadError = signal<string | null>(null);
+  readonly hasLoadError = signal(false);
 
   readonly searchTerm = signal('');
   readonly hasSearched = signal(false);
@@ -115,13 +159,18 @@ export class EventsPageComponent implements OnInit, OnDestroy {
   readonly totalPages = signal(1);
   readonly pageSize = signal(20);
 
+  readonly pageSizes = [10, 20, 50] as const;
+
   readonly categories = signal<CategoryResponse[]>([]);
   readonly selectedCategoryId = signal<number | null>(null);
   readonly categoryOpen = signal(false);
 
-  readonly cities = [
-    { id: 2, name: 'Cairo' },
-    { id: 1, name: 'Giza' },
+  readonly cities: ReadonlyArray<{
+    id: number;
+    nameKey: TranslationKey;
+  }> = [
+    { id: 2, nameKey: 'events.city.cairo' },
+    { id: 1, nameKey: 'events.city.giza' },
   ];
 
   readonly selectedCityId = signal<number | null>(null);
@@ -135,18 +184,70 @@ export class EventsPageComponent implements OnInit, OnDestroy {
 
   readonly freeOnly = signal(false);
 
-  readonly sortLabels: Record<EventSort, string> = {
-    newest: 'Newest',
-    oldest: 'Oldest',
-    titleAsc: 'Title A–Z',
-    titleDesc: 'Title Z–A',
-    priceAsc: 'Price Low–High',
-    priceDesc: 'Price High–Low',
+  readonly sortOptions: readonly EventSort[] = [
+    'newest',
+    'oldest',
+    'titleAsc',
+    'titleDesc',
+    'priceAsc',
+    'priceDesc',
+  ];
+
+  readonly sortLabels: Record<EventSort, TranslationKey> = {
+    newest: 'events.sort.newest',
+    oldest: 'events.sort.oldest',
+    titleAsc: 'events.sort.titleAsc',
+    titleDesc: 'events.sort.titleDesc',
+    priceAsc: 'events.sort.priceAsc',
+    priceDesc: 'events.sort.priceDesc',
   };
+
+  readonly selectedCategoryName = computed(() => {
+    const category = this.categories().find((item) => item.id === this.selectedCategoryId());
+
+    return category ? this.getCategoryDisplayName(category) : this.translation.t('events.category');
+  });
+
+  readonly selectedCityName = computed(() => {
+    const city = this.cities.find((item) => item.id === this.selectedCityId());
+
+    return this.translation.t(city?.nameKey ?? 'events.city');
+  });
+
+  readonly selectedDateLabel = computed(() => {
+    const date = this.selectedDate();
+
+    return date ? this.localeFormat.formatDateKey(date) : this.translation.t('events.date');
+  });
+
+  readonly maxPriceLabel = computed(() => {
+    const price = this.maxPrice();
+
+    return price === null
+      ? this.translation.t('events.price')
+      : this.translation.t('events.upToPrice', {
+          price: this.localeFormat.formatNumber(price),
+        });
+  });
 
   // -----------------------------------------
   // LIFECYCLE
   // -----------------------------------------
+
+  constructor() {
+    effect(() => {
+      const version = this.languageService.languageVersion();
+
+      untracked(() => {
+        if (!this.routeInitialized || version === this.handledLanguageVersion) {
+          return;
+        }
+
+        this.handledLanguageVersion = version;
+        this.handleLanguageChange();
+      });
+    });
+  }
 
   ngOnInit(): void {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
@@ -156,8 +257,10 @@ export class EventsPageComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.saveCurrentState();
+
     this.cancelSearchTimeout();
-    this.eventsRequestId++;
+    this.cancelEventsRequest();
+    this.cancelCategoriesRequest();
   }
 
   // -----------------------------------------
@@ -170,6 +273,51 @@ export class EventsPageComponent implements OnInit, OnDestroy {
       this.authService.getUserId() === this.pageUserId &&
       this.authService.getSessionVersion() === this.pageSessionVersion
     );
+  }
+
+  // -----------------------------------------
+  // LANGUAGE
+  // -----------------------------------------
+
+  private handleLanguageChange(): void {
+    if (!this.isSameSession()) {
+      return;
+    }
+
+    if (this.searchTimeout !== undefined) {
+      this.hasSearched.set(true);
+    }
+
+    this.cancelSearchTimeout();
+
+    this.cancelEventsRequest();
+    this.cancelCategoriesRequest();
+
+    this.resultsCurrent = false;
+    this.categoriesLoaded = false;
+
+    this.eventsLanguage = null;
+    this.categoriesLanguage = null;
+
+    this.events.set([]);
+    this.categories.set([]);
+
+    this.closeDropdowns();
+
+    this.loadCategories();
+    this.loadEvents(this.requestedPage);
+  }
+
+  getCategoryDisplayName(category: CategoryResponse): string {
+    return category.displayName?.trim() || category.name;
+  }
+
+  private closeDropdowns(): void {
+    this.sortOpen.set(false);
+    this.categoryOpen.set(false);
+    this.cityOpen.set(false);
+    this.dateOpen.set(false);
+    this.priceOpen.set(false);
   }
 
   // -----------------------------------------
@@ -193,6 +341,8 @@ export class EventsPageComponent implements OnInit, OnDestroy {
       this.routeInitialized = true;
       this.routeCategoryId = categoryId;
 
+      this.handledLanguageVersion = this.languageService.languageVersion();
+
       const restored = this.restorePreviousState();
 
       if (restored) {
@@ -211,6 +361,7 @@ export class EventsPageComponent implements OnInit, OnDestroy {
 
       this.loadCategories();
       this.loadEvents(1);
+
       return;
     }
 
@@ -222,6 +373,7 @@ export class EventsPageComponent implements OnInit, OnDestroy {
 
     this.routeCategoryId = categoryId;
     this.selectedCategoryId.set(categoryId);
+
     this.categoryOpen.set(false);
 
     this.loadEvents(1);
@@ -254,11 +406,22 @@ export class EventsPageComponent implements OnInit, OnDestroy {
       return false;
     }
 
-    this.events.set([...cached.events]);
-    this.categories.set([...cached.categories]);
+    const language = this.languageService.language();
 
-    this.categoriesLoaded = cached.categoriesLoaded;
-    this.resultsCurrent = cached.resultsCurrent;
+    const validEvents = cached.resultsCurrent && cached.eventsLanguage === language;
+
+    const validCategories = cached.categoriesLoaded && cached.categoriesLanguage === language;
+
+    this.events.set(validEvents ? [...cached.events] : []);
+
+    this.categories.set(validCategories ? [...cached.categories] : []);
+
+    this.eventsLanguage = validEvents ? cached.eventsLanguage : null;
+
+    this.categoriesLanguage = validCategories ? cached.categoriesLanguage : null;
+
+    this.categoriesLoaded = validCategories;
+    this.resultsCurrent = validEvents;
 
     this.searchTerm.set(cached.searchTerm);
     this.hasSearched.set(cached.hasSearched);
@@ -278,15 +441,11 @@ export class EventsPageComponent implements OnInit, OnDestroy {
     this.maxPrice.set(cached.maxPrice);
     this.freeOnly.set(cached.freeOnly);
 
-    this.sortOpen.set(false);
-    this.categoryOpen.set(false);
-    this.cityOpen.set(false);
-    this.dateOpen.set(false);
-    this.priceOpen.set(false);
+    this.closeDropdowns();
 
-    // Valid cached results must not show a Skeleton.
-    this.isLoading.set(!cached.resultsCurrent);
-    this.loadError.set(null);
+    // Valid same-language cached results must not show a skeleton.
+    this.isLoading.set(!validEvents);
+    this.hasLoadError.set(false);
 
     return true;
   }
@@ -304,8 +463,15 @@ export class EventsPageComponent implements OnInit, OnDestroy {
       events: [...this.events()],
       categories: [...this.categories()],
 
+      eventsLanguage: this.eventsLanguage,
+      categoriesLanguage: this.categoriesLanguage,
+
       categoriesLoaded: this.categoriesLoaded,
-      resultsCurrent: this.resultsCurrent && this.searchTimeout === undefined,
+
+      resultsCurrent:
+        this.resultsCurrent &&
+        this.searchTimeout === undefined &&
+        this.updatingFavoriteIds.size === 0,
 
       searchTerm: this.searchTerm(),
       hasSearched: this.hasSearched(),
@@ -329,9 +495,23 @@ export class EventsPageComponent implements OnInit, OnDestroy {
   }
 
   private invalidateResults(): void {
-    this.eventsRequestId++;
+    this.cancelEventsRequest();
     this.resultsCurrent = false;
     cachedEventsPage = null;
+  }
+
+  private cancelEventsRequest(): void {
+    this.eventsRequestId++;
+
+    this.eventsSubscription?.unsubscribe();
+    this.eventsSubscription = undefined;
+  }
+
+  private cancelCategoriesRequest(): void {
+    this.categoriesRequestId++;
+
+    this.categoriesSubscription?.unsubscribe();
+    this.categoriesSubscription = undefined;
   }
 
   private cancelSearchTimeout(): void {
@@ -346,25 +526,47 @@ export class EventsPageComponent implements OnInit, OnDestroy {
   // -----------------------------------------
 
   loadCategories(): void {
-    this.categoriesService
+    if (!this.isSameSession()) {
+      return;
+    }
+
+    this.cancelCategoriesRequest();
+
+    const requestId = this.categoriesRequestId;
+    const language = this.languageService.language();
+    const languageVersion = this.languageService.languageVersion();
+
+    this.categoriesSubscription = this.categoriesService
       .getCategories()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response) => {
-          if (!this.isSameSession()) {
+          if (
+            requestId !== this.categoriesRequestId ||
+            languageVersion !== this.languageService.languageVersion() ||
+            !this.isSameSession()
+          ) {
             return;
           }
 
           this.categories.set(response);
+
+          this.categoriesLanguage = language;
           this.categoriesLoaded = true;
 
           this.saveCurrentState();
         },
 
         error: (error) => {
-          if (!this.isSameSession()) {
+          if (
+            requestId !== this.categoriesRequestId ||
+            languageVersion !== this.languageService.languageVersion() ||
+            !this.isSameSession()
+          ) {
             return;
           }
+
+          this.categoriesLoaded = false;
 
           console.error('Categories error:', error);
         },
@@ -381,14 +583,20 @@ export class EventsPageComponent implements OnInit, OnDestroy {
     }
 
     this.requestedPage = pageNumber;
+
     this.invalidateResults();
 
     const requestId = this.eventsRequestId;
+    const language = this.languageService.language();
+
+    const languageVersion = this.languageService.languageVersion();
+
+    const favoriteRevision = this.favoriteRevision;
 
     this.isLoading.set(true);
-    this.loadError.set(null);
+    this.hasLoadError.set(false);
 
-    this.eventsService
+    this.eventsSubscription = this.eventsService
       .getEvents({
         search: this.searchTerm().trim() || undefined,
         categoryId: this.selectedCategoryId() ?? undefined,
@@ -403,38 +611,71 @@ export class EventsPageComponent implements OnInit, OnDestroy {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response) => {
-          if (requestId !== this.eventsRequestId || !this.isSameSession()) {
+          if (!this.isCurrentEventsRequest(requestId, languageVersion)) {
             return;
           }
 
-          this.events.set(response.data);
+          const events = response.data.map((event) => {
+            const mutation = this.favoriteMutations.get(event.id);
+
+            if (mutation && mutation.revision > favoriteRevision) {
+              return {
+                ...event,
+                isFavorite: mutation.isFavorite,
+              };
+            }
+
+            return event;
+          });
+
+          this.events.set(events);
+
           this.currentPage.set(response.currentPage);
           this.totalPages.set(response.totalPages);
+
           this.requestedPage = response.currentPage;
 
+          this.eventsLanguage = language;
           this.resultsCurrent = true;
 
           this.isLoading.set(false);
-          this.loadError.set(null);
+          this.hasLoadError.set(false);
 
           this.saveCurrentState();
         },
 
-        error: (error) => {
-          if (requestId !== this.eventsRequestId || !this.isSameSession()) {
+        error: (error: HttpErrorResponse) => {
+          if (!this.isCurrentEventsRequest(requestId, languageVersion)) {
+            return;
+          }
+
+          if (
+            pageNumber > 1 &&
+            error.status === 400 &&
+            error.error?.title === 'Event.PageOutOfRange'
+          ) {
+            this.loadEvents(1);
             return;
           }
 
           console.error('Events error:', error);
 
           this.resultsCurrent = false;
-          this.isLoading.set(false);
 
-          this.loadError.set('Could not load events. Please try again.');
+          this.isLoading.set(false);
+          this.hasLoadError.set(true);
 
           this.saveCurrentState();
         },
       });
+  }
+
+  private isCurrentEventsRequest(requestId: number, languageVersion: number): boolean {
+    return (
+      requestId === this.eventsRequestId &&
+      languageVersion === this.languageService.languageVersion() &&
+      this.isSameSession()
+    );
   }
 
   // -----------------------------------------
@@ -447,6 +688,11 @@ export class EventsPageComponent implements OnInit, OnDestroy {
     }
 
     this.cancelSearchTimeout();
+
+    if (!this.categoriesLoaded) {
+      this.loadCategories();
+    }
+
     this.loadEvents(this.requestedPage);
   }
 
@@ -456,14 +702,15 @@ export class EventsPageComponent implements OnInit, OnDestroy {
 
   onSearchInput(value: string): void {
     this.searchTerm.set(value);
+
     this.cancelSearchTimeout();
 
     this.requestedPage = 1;
+
     this.invalidateResults();
 
-    // Hide stale results during the search debounce.
     this.isLoading.set(true);
-    this.loadError.set(null);
+    this.hasLoadError.set(false);
 
     this.searchTimeout = setTimeout(() => {
       this.searchTimeout = undefined;
@@ -514,6 +761,14 @@ export class EventsPageComponent implements OnInit, OnDestroy {
 
   toggleCategory(): void {
     this.categoryOpen.update((value) => !value);
+
+    if (
+      this.categoryOpen() &&
+      !this.categoriesLoaded &&
+      (!this.categoriesSubscription || this.categoriesSubscription.closed)
+    ) {
+      this.loadCategories();
+    }
   }
 
   selectCategory(categoryId: number): void {
@@ -532,13 +787,6 @@ export class EventsPageComponent implements OnInit, OnDestroy {
     this.categoryOpen.set(false);
 
     this.loadEvents(1);
-  }
-
-  selectedCategoryName(): string {
-    return (
-      this.categories().find((category) => category.id === this.selectedCategoryId())?.name ??
-      'Category'
-    );
   }
 
   // -----------------------------------------
@@ -565,10 +813,6 @@ export class EventsPageComponent implements OnInit, OnDestroy {
     this.cityOpen.set(false);
 
     this.loadEvents(1);
-  }
-
-  selectedCityName(): string {
-    return this.cities.find((city) => city.id === this.selectedCityId())?.name ?? 'City';
   }
 
   // -----------------------------------------
@@ -652,7 +896,7 @@ export class EventsPageComponent implements OnInit, OnDestroy {
   changePageSize(value: string): void {
     const size = Number(value);
 
-    if (!Number.isInteger(size) || size <= 0) {
+    if (!Number.isInteger(size) || !this.pageSizes.some((option) => option === size)) {
       return;
     }
 
@@ -668,6 +912,7 @@ export class EventsPageComponent implements OnInit, OnDestroy {
     }
 
     this.cancelSearchTimeout();
+
     this.loadEvents(pageNumber);
   }
 
@@ -690,24 +935,33 @@ export class EventsPageComponent implements OnInit, OnDestroy {
 
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
+        this.updatingFavoriteIds.delete(event.id);
+
         if (!this.isSameSession()) {
-          this.updatingFavoriteIds.delete(event.id);
           return;
         }
 
+        const isFavorite = !wasFavorite;
+
+        this.favoriteRevision++;
+
+        this.favoriteMutations.set(event.id, {
+          revision: this.favoriteRevision,
+          isFavorite,
+        });
+
         this.events.update((items) =>
-          items.map((item) =>
-            item.id === event.id ? { ...item, isFavorite: !wasFavorite } : item,
-          ),
+          items.map((item) => (item.id === event.id ? { ...item, isFavorite } : item)),
         );
 
-        this.updatingFavoriteIds.delete(event.id);
         this.saveCurrentState();
 
+        const title = this.translation.t('nav.favorites');
+
         if (wasFavorite) {
-          this.feedback.remove('Event removed from your favorites', 'Favorites');
+          this.feedback.remove(this.translation.t('favorites.removed'), title);
         } else {
-          this.feedback.success('Event added to your favorites', 'Favorites');
+          this.feedback.success(this.translation.t('favorites.added'), title);
         }
       },
 
@@ -721,11 +975,11 @@ export class EventsPageComponent implements OnInit, OnDestroy {
         console.error('Failed to update favorite:', error);
 
         this.feedback.error(
-          wasFavorite
-            ? 'Could not remove this event from your favorites.'
-            : 'Could not add this event to your favorites.',
-          'Favorites',
+          this.translation.t(wasFavorite ? 'favorites.removeError' : 'favorites.addError'),
+          this.translation.t('nav.favorites'),
         );
+
+        this.saveCurrentState();
       },
     });
   }

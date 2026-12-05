@@ -5,4 +5,7 @@ export interface FavoriteEventResponse {
   price: number;
   currency: string;
   isAvailable: boolean;
+
+  // Localized display value
+  displayTitle?: string | null;
 }

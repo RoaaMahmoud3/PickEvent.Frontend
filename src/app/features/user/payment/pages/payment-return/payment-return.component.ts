@@ -1,10 +1,21 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, OnDestroy, OnInit, signal } from '@angular/core';
+
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+
 import { Router } from '@angular/router';
 
-import { timer, switchMap, takeWhile } from 'rxjs';
+import { exhaustMap, takeWhile, timer } from 'rxjs';
+
+import { AuthService } from '../../../../auth/services/auth.service';
 
 import { PaymentService } from '../../services/payment.service';
+
 import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
+import { TranslationService } from '../../../../../core/services/translation.service';
+
+import type { PaymentStatusResponse } from '../../models/payment.model';
+
+type PaymentReturnState = 'checking' | 'success';
 
 @Component({
   selector: 'app-payment-return',
@@ -13,98 +24,244 @@ import { UiFeedbackService } from '../../../../../core/services/ui-feedback.serv
   templateUrl: './payment-return.component.html',
   styleUrl: './payment-return.component.css',
 })
-export class PaymentReturnComponent implements OnInit {
+export class PaymentReturnComponent implements OnInit, OnDestroy {
+  // ========================================
+  // DEPENDENCIES
+  // ========================================
+
   private readonly paymentService = inject(PaymentService);
+
   private readonly router = inject(Router);
+
   private readonly feedback = inject(UiFeedbackService);
+
+  private readonly authService = inject(AuthService);
+
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly translation = inject(TranslationService);
+
+  // ========================================
+  // SESSION STATE
+  // ========================================
+
+  private readonly pageUserId = this.authService.getUserId();
+
+  private readonly pageSessionVersion = this.authService.getSessionVersion();
+
+  private destroyed = false;
+
+  // ========================================
+  // PAYMENT STATE
+  // ========================================
+
+  readonly state = signal<PaymentReturnState>('checking');
+
+  private readonly maxAttempts = 8;
+
+  private attempts = 0;
+
+  private redirectTimeout?: ReturnType<typeof setTimeout>;
+
+  // ========================================
+  // LIFECYCLE
+  // ========================================
 
   ngOnInit(): void {
     const storedBookingId = sessionStorage.getItem('paymentBookingId');
 
-    if (!storedBookingId) {
+    const bookingId = Number(storedBookingId);
+
+    if (!storedBookingId || !Number.isSafeInteger(bookingId) || bookingId <= 0) {
+      sessionStorage.removeItem('paymentBookingId');
+
       this.router.navigate(['/bookings']);
+
       return;
     }
 
-    const bookingId = Number(storedBookingId);
-    let attempts = 0;
-    const maxAttempts = 8;
+    if (!this.isSameSession()) {
+      return;
+    }
+
+    this.verifyPayment(bookingId);
+  }
+
+  ngOnDestroy(): void {
+    this.destroyed = true;
+
+    if (this.redirectTimeout !== undefined) {
+      clearTimeout(this.redirectTimeout);
+
+      this.redirectTimeout = undefined;
+    }
+  }
+
+  // ========================================
+  // SESSION VALIDATION
+  // ========================================
+
+  private isSameSession(): boolean {
+    return (
+      !this.destroyed &&
+      this.pageUserId !== null &&
+      this.authService.getUserId() === this.pageUserId &&
+      this.authService.getSessionVersion() === this.pageSessionVersion
+    );
+  }
+
+  // ========================================
+  // PAYMENT STATUS HELPERS
+  // ========================================
+
+  private isSuccessful(payment: PaymentStatusResponse): boolean {
+    return (
+      payment.paymentStatus?.toLowerCase() === 'paid' &&
+      payment.bookingStatus.toLowerCase() === 'confirmed'
+    );
+  }
+
+  private isFinalFailure(payment: PaymentStatusResponse): boolean {
+    const paymentStatus = payment.paymentStatus?.toLowerCase();
+
+    const bookingStatus = payment.bookingStatus.toLowerCase();
+
+    return paymentStatus === 'failed' || paymentStatus === 'expired' || bookingStatus === 'expired';
+  }
+
+  // ========================================
+  // PAYMENT VERIFICATION
+  // ========================================
+
+  private verifyPayment(bookingId: number): void {
+    this.attempts = 0;
 
     timer(0, 1000)
       .pipe(
-        switchMap(() => this.paymentService.getPaymentStatus(bookingId)),
+        takeWhile(() => this.isSameSession()),
+
+        // Never cancel an active verification
+        // just because another timer tick occurs.
+        exhaustMap(() => this.paymentService.getPaymentStatus(bookingId)),
+
         takeWhile((payment) => {
-          attempts++;
+          this.attempts++;
 
-          const paymentStatus = payment.paymentStatus?.toLowerCase();
-          const bookingStatus = payment.bookingStatus.toLowerCase();
-
-          const isSuccessful = paymentStatus === 'paid' && bookingStatus === 'confirmed';
-
-          const isFinalFailure =
-            paymentStatus === 'failed' ||
-            paymentStatus === 'expired' ||
-            bookingStatus === 'expired';
-
-          return !isSuccessful && !isFinalFailure && attempts < maxAttempts;
+          return (
+            this.isSameSession() &&
+            !this.isSuccessful(payment) &&
+            !this.isFinalFailure(payment) &&
+            this.attempts < this.maxAttempts
+          );
         }, true),
+
+        takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
         next: (payment) => {
-          const paymentStatus = payment.paymentStatus?.toLowerCase();
-          const bookingStatus = payment.bookingStatus.toLowerCase();
-
-          if (paymentStatus === 'paid' && bookingStatus === 'confirmed') {
-            sessionStorage.removeItem('paymentBookingId');
-
-            this.feedback.success('Payment completed successfully.', 'Payment');
-
-            setTimeout(() => {
-              this.router.navigate(['/basket'], {
-                state: {
-                  paymentSuccess: true,
-                  bookingReference: payment.bookingReference,
-                },
-              });
-            }, 5000);
-
+          if (!this.isSameSession()) {
             return;
           }
 
-          if (
-            paymentStatus === 'failed' ||
-            paymentStatus === 'expired' ||
-            bookingStatus === 'expired'
-          ) {
-            sessionStorage.removeItem('paymentBookingId');
-
-            this.feedback.warning('Your payment was not completed successfully.', 'Payment');
-
-            this.router.navigate(['/bookings', bookingId]);
-            return;
-          }
-
-          if (attempts >= maxAttempts) {
-            sessionStorage.removeItem('paymentBookingId');
-
-            this.feedback.warning(
-              'Payment is still being confirmed. Please check your booking shortly.',
-              'Payment',
-            );
-
-            this.router.navigate(['/bookings', bookingId]);
-          }
+          this.handlePaymentStatus(payment, bookingId);
         },
 
         error: (error) => {
-          console.error('Failed to check payment status', error);
+          if (!this.isSameSession()) {
+            return;
+          }
 
-          sessionStorage.removeItem('paymentBookingId');
+          console.error('Failed to check payment status:', error);
 
-          this.feedback.error('Could not verify your payment status.', 'Payment');
+          this.clearStoredBookingId(bookingId);
+
+          this.feedback.error(
+            this.translation.t('payment.verificationError'),
+            this.translation.t('basket.paymentTitle'),
+          );
 
           this.router.navigate(['/bookings', bookingId]);
         },
       });
+  }
+
+  // ========================================
+  // PAYMENT RESULT
+  // ========================================
+
+  private handlePaymentStatus(payment: PaymentStatusResponse, bookingId: number): void {
+    if (this.isSuccessful(payment)) {
+      this.handleSuccessfulPayment(payment, bookingId);
+
+      return;
+    }
+
+    if (this.isFinalFailure(payment)) {
+      this.clearStoredBookingId(bookingId);
+
+      this.feedback.warning(
+        this.translation.t('payment.failed'),
+        this.translation.t('basket.paymentTitle'),
+      );
+
+      this.router.navigate(['/bookings', bookingId]);
+
+      return;
+    }
+
+    if (this.attempts >= this.maxAttempts) {
+      this.clearStoredBookingId(bookingId);
+
+      this.feedback.warning(
+        this.translation.t('payment.pending'),
+        this.translation.t('basket.paymentTitle'),
+      );
+
+      this.router.navigate(['/bookings', bookingId]);
+    }
+  }
+
+  // ========================================
+  // SUCCESSFUL PAYMENT
+  // ========================================
+
+  private handleSuccessfulPayment(payment: PaymentStatusResponse, bookingId: number): void {
+    this.clearStoredBookingId(bookingId);
+
+    this.state.set('success');
+
+    this.feedback.success(
+      this.translation.t('payment.completed'),
+      this.translation.t('basket.paymentTitle'),
+    );
+
+    // Preserve the existing success navigation.
+    this.redirectTimeout = setTimeout(() => {
+      this.redirectTimeout = undefined;
+
+      if (!this.isSameSession()) {
+        return;
+      }
+
+      this.router.navigate(['/basket'], {
+        state: {
+          paymentSuccess: true,
+
+          bookingReference: payment.bookingReference,
+        },
+      });
+    }, 5000);
+  }
+
+  // ========================================
+  // SESSION STORAGE
+  // ========================================
+
+  private clearStoredBookingId(bookingId: number): void {
+    const storedBookingId = sessionStorage.getItem('paymentBookingId');
+
+    if (storedBookingId === bookingId.toString()) {
+      sessionStorage.removeItem('paymentBookingId');
+    }
   }
 }

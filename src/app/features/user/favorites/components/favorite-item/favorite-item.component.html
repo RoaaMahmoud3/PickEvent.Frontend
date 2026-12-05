@@ -5,7 +5,7 @@
   <div class="relative h-56 overflow-hidden">
     <img
       [src]="getImageUrl(favorite().imageUrl)"
-      [alt]="favorite().title"
+      [alt]="displayTitle()"
       (error)="handleImageError($event)"
       class="h-full w-full object-cover object-center"
     />
@@ -14,8 +14,10 @@
     <button
       type="button"
       (click)="removeFavorite()"
-      class="absolute right-4 top-4 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/90 text-orange-500 shadow-sm transition hover:scale-105 dark:border dark:border-white/15 dark:bg-(--theme-page-bg)/90 dark:text-orange-400"
-      aria-label="Remove from favorites"
+      [disabled]="isRemoving()"
+      [attr.aria-label]="translation.t('favorites.remove')"
+      [attr.aria-busy]="isRemoving()"
+      class="absolute inset-e-4 top-4 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/90 text-orange-500 shadow-sm transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-60 dark:border dark:border-white/15 dark:bg-(--theme-page-bg)/90 dark:text-orange-400"
     >
       <svg
         lucideHeart
@@ -29,16 +31,16 @@
   <div class="flex flex-1 flex-col p-5">
     <!-- Title -->
     <h3
+      dir="auto"
       class="min-h-14 text-lg font-extrabold leading-snug text-[#17233C] dark:text-(--theme-text)"
     >
-      {{ favorite().title }}
+      {{ displayTitle() }}
     </h3>
 
     <!-- Price + Availability -->
-    <div class="mt-auto flex items-center justify-between pt-4">
+    <div class="mt-auto flex items-center justify-between gap-2 pt-4">
       <p class="font-bold text-orange-600 dark:text-orange-300">
-        {{ favorite().price }}
-        {{ favorite().currency }}
+        <bdi>{{ displayPrice() }}</bdi>
       </p>
 
       <span
@@ -52,7 +54,7 @@
         [class.dark:bg-red-500/15]="!favorite().isAvailable"
         [class.dark:text-red-300]="!favorite().isAvailable"
       >
-        {{ favorite().isAvailable ? 'Available' : 'Unavailable' }}
+        {{ availabilityLabel() }}
       </span>
     </div>
 
@@ -61,8 +63,11 @@
       [routerLink]="['/events', favorite().eventId]"
       class="mt-5 flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-(--orange-4) px-4 py-3 text-sm font-bold text-white transition hover:bg-(--orange-3)"
     >
-      <span>View Details</span>
-      <span aria-hidden="true">→</span>
+      <span>
+        {{ translation.t('common.viewDetails') }}
+      </span>
+
+      <span aria-hidden="true" class="inline-block rtl:-scale-x-100"> → </span>
     </a>
   </div>
 </article>

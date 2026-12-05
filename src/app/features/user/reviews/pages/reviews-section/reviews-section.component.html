@@ -2,17 +2,19 @@
   <!-- Header -->
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div>
-      <p class="text-xs font-bold uppercase tracking-[0.16em] text-orange-500">
-        Community Feedback
+      <p class="text-xs font-bold uppercase tracking-[0.16em] rtl:tracking-normal text-orange-500">
+        {{ translation.t('reviews.heading') }}
       </p>
 
       <div class="mt-1 flex items-center gap-2">
-        <h2 class="text-2xl font-extrabold text-slate-900 dark:text-(--theme-text)">Reviews</h2>
+        <h2 class="text-2xl font-extrabold text-slate-900 dark:text-(--theme-text)">
+          {{ translation.t('reviews.title') }}
+        </h2>
 
         <span
           class="rounded-full bg-orange-50 px-2.5 py-1 text-xs font-bold text-orange-500 dark:bg-(--theme-surface-muted) dark:text-orange-300"
         >
-          {{ totalCount() }}
+          {{ localeFormat.formatNumber(totalCount()) }}
         </span>
       </div>
     </div>
@@ -20,14 +22,14 @@
 
   <!-- Review Form -->
   @if (isMyReviewLoading()) {
-    <p class="mt-4 text-sm text-slate-500 dark:text-(--theme-text-muted)">
-      Checking your review...
+    <p role="status" class="mt-4 text-sm text-slate-500 dark:text-(--theme-text-muted)">
+      {{ translation.t('reviews.checkingOwnReview') }}
     </p>
-  } @else if (myReviewError()) {
+  } @else if (myReviewError(); as error) {
     <div class="mt-4">
       <app-error-state
-        title="Review unavailable"
-        [message]="myReviewError()!"
+        [title]="translation.t('reviews.ownReviewErrorTitle')"
+        [message]="translation.t(error)"
         (retry)="retryLoadMyReview()"
       />
     </div>
@@ -35,7 +37,7 @@
     <div class="mt-4">
       <app-review-form
         [review]="editingReview()"
-        [isSubmitting]="isSubmitting()"
+        [isSubmitting]="isSubmitting() || isDeleting()"
         (submitReview)="saveReview($event)"
         (cancelEdit)="cancelEdit()"
       />
@@ -46,34 +48,36 @@
   <div class="mt-5">
     @if (isLoading()) {
       <app-skeleton variant="review" [count]="3" />
-    } @else if (reviewsError()) {
+    } @else if (reviewsError(); as error) {
       <app-error-state
-        title="Reviews unavailable"
-        [message]="reviewsError()!"
+        [title]="translation.t('reviews.errorTitle')"
+        [message]="translation.t(error)"
         (retry)="retryLoadReviews()"
       />
     } @else if (reviews().length === 0) {
       <div
         class="rounded-2xl border border-dashed border-orange-200 bg-amber-50 px-5 py-8 text-center dark:border-(--theme-border) dark:bg-(--theme-surface)"
       >
-        <p class="text-2xl">⭐</p>
+        <p class="text-2xl" aria-hidden="true">⭐</p>
 
-        <h3 class="mt-2 font-bold text-slate-900 dark:text-(--theme-text)">No reviews yet</h3>
+        <h3 class="mt-2 font-bold text-slate-900 dark:text-(--theme-text)">
+          {{ translation.t('reviews.emptyTitle') }}
+        </h3>
 
         <p class="mt-1 text-sm text-slate-500 dark:text-(--theme-text-muted)">
-          Be the first to share your experience.
+          {{ translation.t('reviews.emptyMessage') }}
         </p>
       </div>
     } @else {
       <div class="relative px-12 sm:px-14">
-        <!-- Left Arrow -->
+        <!-- Previous Arrow -->
         <button
           type="button"
-          (click)="scrollReviews('left')"
-          aria-label="Previous reviews"
-          class="absolute left-0 top-1/2 z-10 flex h-14 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-orange-200 bg-white text-xl font-bold text-orange-500 shadow-sm transition-all duration-200 hover:border-(--orange-3) hover:bg-(--orange-3) hover:text-white hover:shadow-md active:scale-95 dark:border-(--theme-border) dark:bg-(--theme-surface-raised) dark:text-orange-300 dark:hover:border-(--orange-3) dark:hover:bg-(--orange-3) dark:hover:text-white dark:hover:shadow-lg dark:hover:shadow-orange-500/30"
+          (click)="scrollReviews('previous')"
+          [attr.aria-label]="translation.t('reviews.previous')"
+          class="absolute inset-s-0 top-1/2 z-10 flex h-14 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-orange-200 bg-white text-xl font-bold text-orange-500 shadow-sm transition-all duration-200 hover:border-(--orange-3) hover:bg-(--orange-3) hover:text-white hover:shadow-md active:scale-95 dark:border-(--theme-border) dark:bg-(--theme-surface-raised) dark:text-orange-300 dark:hover:border-(--orange-3) dark:hover:bg-(--orange-3) dark:hover:text-white dark:hover:shadow-lg dark:hover:shadow-orange-500/30"
         >
-          ‹
+          <span class="inline-block rtl:-scale-x-100" aria-hidden="true"> ‹ </span>
         </button>
 
         <!-- Reviews Scroller -->
@@ -85,7 +89,8 @@
             <div class="w-[88%] shrink-0 snap-start sm:w-[60%] lg:w-[42%] xl:w-[32%]">
               <app-review-item
                 [review]="review"
-                [isOwnReview]="review.userId === myReview()?.userId"
+                [isOwnReview]="review.id === myReview()?.id"
+                [disabled]="isSubmitting() || isDeleting()"
                 (editReview)="startEdit($event)"
                 (deleteReview)="openDeleteModal()"
               />
@@ -93,27 +98,27 @@
           }
         </div>
 
-        <!-- Right Arrow -->
+        <!-- Next Arrow -->
         <button
           type="button"
-          (click)="scrollReviews('right')"
-          aria-label="Next reviews"
-          class="absolute right-0 top-1/2 z-10 flex h-14 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-orange-200 bg-white text-xl font-bold text-orange-500 shadow-sm transition-all duration-200 hover:border-(--orange-3) hover:bg-(--orange-3) hover:text-white hover:shadow-md active:scale-95 dark:border-(--theme-border) dark:bg-(--theme-surface-raised) dark:text-orange-300 dark:hover:border-(--orange-3) dark:hover:bg-(--orange-3) dark:hover:text-white dark:hover:shadow-lg dark:hover:shadow-orange-500/30"
+          (click)="scrollReviews('next')"
+          [attr.aria-label]="translation.t('reviews.next')"
+          class="absolute inset-e-0 top-1/2 z-10 flex h-14 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-orange-200 bg-white text-xl font-bold text-orange-500 shadow-sm transition-all duration-200 hover:border-(--orange-3) hover:bg-(--orange-3) hover:text-white hover:shadow-md active:scale-95 dark:border-(--theme-border) dark:bg-(--theme-surface-raised) dark:text-orange-300 dark:hover:border-(--orange-3) dark:hover:bg-(--orange-3) dark:hover:text-white dark:hover:shadow-lg dark:hover:shadow-orange-500/30"
         >
-          ›
+          <span class="inline-block rtl:-scale-x-100" aria-hidden="true"> › </span>
         </button>
       </div>
+    }
 
-      <!-- Pagination -->
-      @if (totalPages() > 1) {
-        <div class="mt-4 flex justify-center">
-          <app-pagination
-            [currentPage]="currentPage()"
-            [totalPages]="totalPages()"
-            (pageChange)="changePage($event)"
-          />
-        </div>
-      }
+    <!-- Pagination -->
+    @if (!isLoading() && !reviewsError() && totalPages() > 1) {
+      <div class="mt-4 flex justify-center">
+        <app-pagination
+          [currentPage]="currentPage()"
+          [totalPages]="totalPages()"
+          (pageChange)="changePage($event)"
+        />
+      </div>
     }
   </div>
 </section>
@@ -133,6 +138,7 @@
     >
       <div class="text-center">
         <div
+          aria-hidden="true"
           class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-rose-100 text-xl text-rose-500 dark:bg-rose-500/15 dark:text-rose-400"
         >
           !
@@ -142,31 +148,32 @@
           id="delete-review-title"
           class="mt-4 text-xl font-extrabold text-slate-900 dark:text-(--theme-text)"
         >
-          Delete your review?
+          {{ translation.t('reviews.deleteTitle') }}
         </h3>
 
         <p class="mt-2 text-sm leading-6 text-slate-500 dark:text-(--theme-text-muted)">
-          Are you sure you want to delete your review? This action cannot be undone.
+          {{ translation.t('reviews.deleteDescription') }}
         </p>
       </div>
 
-      <div class="mt-6 flex items-center justify-center gap-3">
+      <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
         <button
           type="button"
           (click)="closeDeleteModal()"
           [disabled]="isDeleting()"
           class="cursor-pointer rounded-xl border border-orange-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-orange-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-(--theme-border) dark:bg-(--theme-surface-muted) dark:text-(--theme-text) dark:hover:bg-(--theme-surface)"
         >
-          Cancel
+          {{ translation.t('common.cancel') }}
         </button>
 
         <button
           type="button"
           (click)="confirmDelete()"
           [disabled]="isDeleting()"
+          [attr.aria-busy]="isDeleting()"
           class="cursor-pointer rounded-xl bg-rose-500 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-rose-600 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {{ isDeleting() ? 'Deleting...' : 'Delete Review' }}
+          {{ translation.t(isDeleting() ? 'reviews.deleting' : 'reviews.delete') }}
         </button>
       </div>
     </div>

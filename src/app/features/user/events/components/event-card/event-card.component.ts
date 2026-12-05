@@ -6,9 +6,12 @@ import { LucideHeart, LucideMapPin, LucideStar } from '@lucide/angular';
 
 import { EventResponse } from '../../models/event.model';
 
+import { EventDisplayService } from '../../services/event-display.service';
+
 import { getImageUrl, handleImageError } from '../../../../../shared/helpers/image-url.helper';
 
 import { TranslationService } from '../../../../../core/services/translation.service';
+
 import { LocaleFormatService } from '../../../../../core/services/locale-format.service';
 
 @Component({
@@ -19,35 +22,47 @@ import { LocaleFormatService } from '../../../../../core/services/locale-format.
   styleUrl: './event-card.component.css',
 })
 export class EventCardComponent {
+  // ========================================
+  // DEPENDENCIES
+  // ========================================
+
   protected readonly translation = inject(TranslationService);
 
   private readonly localeFormat = inject(LocaleFormatService);
 
+  private readonly eventDisplay = inject(EventDisplayService);
+
+  // ========================================
+  // INPUTS & OUTPUTS
+  // ========================================
+
   readonly event = input.required<EventResponse>();
 
   readonly favoriteToggle = output<EventResponse>();
+  readonly useStoredVenue = input(false);
+
+  // ========================================
+  // IMAGE HELPERS
+  // ========================================
 
   readonly getImageUrl = getImageUrl;
+
   readonly handleImageError = handleImageError;
 
   // ========================================
   // LOCALIZED CONTENT
   // ========================================
 
-  protected readonly displayTitle = computed(() => {
-    const event = this.event();
+  protected readonly displayTitle = computed(() => this.eventDisplay.title(this.event()));
 
-    return event.displayTitle?.trim() || event.title;
-  });
-
-  protected readonly displayCategory = computed(() => {
-    const category = this.event().category;
-
-    return category.displayName?.trim() || category.name;
-  });
+  protected readonly displayCategory = computed(() => this.eventDisplay.category(this.event()));
 
   protected readonly displayVenue = computed(() => {
     const event = this.event();
+
+    if (this.useStoredVenue()) {
+      return event.venue;
+    }
 
     return event.displayVenue?.trim() || event.venue;
   });
@@ -56,11 +71,9 @@ export class EventCardComponent {
   // FORMATTED VALUES
   // ========================================
 
-  protected readonly displayPrice = computed(() => {
-    const event = this.event();
-
-    return this.localeFormat.formatCurrency(event.price, event.currency);
-  });
+  protected readonly displayPrice = computed(() =>
+    this.localeFormat.formatCurrency(this.event().price, this.event().currency),
+  );
 
   protected readonly displayRating = computed(() =>
     this.localeFormat.formatNumber(this.event().averageRating ?? 0),

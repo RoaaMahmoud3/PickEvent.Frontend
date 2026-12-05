@@ -1,369 +1,435 @@
 <section class="min-h-screen dark:text-(--theme-text)">
   <div class="mx-auto w-full max-w-7xl px-6 py-10">
-    <!-- LOADING STATE -->
-    @if (isEventLoading()) {
+    <!-- Initial loading -->
+    @if (isEventLoading() && !event()) {
       <app-skeleton variant="event-details" />
 
-      <!-- ERROR STATE -->
-    } @else if (eventError()) {
+      <!-- Initial error -->
+    } @else if (!event() && eventError(); as error) {
       <app-error-state
-        title="Event unavailable"
-        [message]="eventError()!"
+        [title]="translation.t('eventDetails.errorTitle')"
+        [message]="translation.t(error)"
         [showRetry]="pageEventIdIsValid"
         (retry)="retryLoadEvent()"
       />
-
-      <!-- EVENT CONTENT -->
-    } @else if (event()) {
+    } @else if (event(); as currentEvent) {
       <!-- Back -->
       <div class="mb-6">
         <a
           routerLink="/events"
           class="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 transition hover:text-(--orange-4) dark:text-(--theme-text-muted) dark:hover:text-orange-300"
         >
-          <span>←</span>
-          <span>Back to Events</span>
+          <span class="inline-block rtl:-scale-x-100"> ← </span>
+
+          <span>
+            {{ translation.t('eventDetails.backToEvents') }}
+          </span>
         </a>
       </div>
 
-      <!-- Top Section -->
-      <div class="grid gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-start">
-        <!-- Image -->
-        <div class="relative flex w-fit max-w-full items-start justify-start">
-          <img
-            [src]="getImageUrl(event()!.imageUrl)"
-            [alt]="event()!.title"
-            (error)="handleImageError($event)"
-            class="block max-h-[44vh] w-auto max-w-full rounded-3xl object-contain shadow-lg"
-          />
+      <!-- Localized event refresh -->
+      @if (isEventLoading()) {
+        <app-skeleton variant="event-details" />
+      } @else if (eventError(); as error) {
+        <app-error-state
+          [title]="translation.t('eventDetails.errorTitle')"
+          [message]="translation.t(error)"
+          [showRetry]="pageEventIdIsValid"
+          (retry)="retryLoadEvent()"
+        />
+      } @else if (isEventLanguageCurrent()) {
+        <!-- Top Section -->
+        <div class="grid gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-start">
+          <!-- Image -->
+          <div class="relative flex w-fit max-w-full items-start justify-start">
+            <img
+              [src]="getImageUrl(currentEvent.imageUrl)"
+              [alt]="displayTitle()"
+              (error)="handleImageError($event)"
+              class="block max-h-[44vh] w-auto max-w-full rounded-3xl object-contain shadow-lg"
+            />
 
-          <button
-            type="button"
-            (click)="toggleFavorite()"
-            [disabled]="isUpdatingFavorite()"
-            class="absolute right-4 top-4 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/90 shadow-md transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-60 dark:border dark:border-(--theme-border) dark:bg-(--theme-surface-raised)/90"
-            [class.text-orange-500]="event()!.isFavorite"
-            [class.text-slate-800]="!event()!.isFavorite"
-            [class.dark:text-(--theme-text)]="!event()!.isFavorite"
-            [attr.aria-label]="event()!.isFavorite ? 'Remove from favorites' : 'Add to favorites'"
-          >
-            <svg lucideHeart [size]="22" [class.fill-orange-500]="event()!.isFavorite"></svg>
-          </button>
-        </div>
-
-        <!-- Main Information -->
-        <div class="flex flex-col gap-4">
-          <!-- Category -->
-          <span
-            class="w-fit rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-xs font-semibold text-(--orange-4) dark:border-(--theme-border) dark:bg-(--theme-surface-muted) dark:text-orange-300"
-          >
-            {{ event()!.category.name }}
-          </span>
-
-          <!-- Title -->
-          <div>
-            <h1
-              class="text-4xl font-extrabold leading-tight text-slate-900 dark:text-(--theme-text)"
+            <button
+              type="button"
+              (click)="toggleFavorite()"
+              [disabled]="isUpdatingFavorite()"
+              class="absolute inset-e-4 top-4 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/90 shadow-md transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-60 dark:border dark:border-(--theme-border) dark:bg-(--theme-surface-raised)/90"
+              [class.text-orange-500]="currentEvent.isFavorite"
+              [class.text-slate-800]="!currentEvent.isFavorite"
+              [class.dark:text-(--theme-text)]="!currentEvent.isFavorite"
+              [attr.aria-pressed]="currentEvent.isFavorite"
+              [attr.aria-label]="
+                translation.t(currentEvent.isFavorite ? 'favorites.remove' : 'favorites.add')
+              "
             >
-              {{ event()!.title }}
-            </h1>
-
-            <div class="mt-2 h-1 w-14 rounded-full bg-(--orange-2)"></div>
+              <svg lucideHeart [size]="22" [class.fill-orange-500]="currentEvent.isFavorite"></svg>
+            </button>
           </div>
 
-          <!-- Rating + Location -->
-          <div class="flex flex-wrap items-center gap-2.5">
-            <div
-              class="flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-sm text-slate-700 dark:border-(--theme-border) dark:bg-(--theme-surface-raised) dark:text-(--theme-text-muted)"
+          <!-- Main Information -->
+          <div class="flex flex-col gap-4">
+            <!-- Category -->
+            <span
+              dir="auto"
+              class="w-fit rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-xs font-semibold text-(--orange-4) dark:border-(--theme-border) dark:bg-(--theme-surface-muted) dark:text-orange-300"
             >
-              <span class="text-amber-500">★</span>
+              {{ displayCategory() }}
+            </span>
 
-              <strong class="text-slate-900 dark:text-(--theme-text)">
-                {{ event()!.averageRating ?? 0 }}
-              </strong>
+            <!-- Title -->
+            <div>
+              <h1
+                dir="auto"
+                class="text-4xl font-extrabold leading-tight text-slate-900 dark:text-(--theme-text)"
+              >
+                {{ displayTitle() }}
+              </h1>
 
-              <span> ({{ event()!.reviewCount }} reviews) </span>
+              <div class="mt-2 h-1 w-14 rounded-full bg-(--orange-2)"></div>
             </div>
 
-            <div
-              class="rounded-full border border-rose-200 bg-rose-50 px-3 py-1.5 text-sm font-medium text-rose-700 dark:border-(--theme-border) dark:bg-(--theme-surface-raised) dark:text-rose-300"
-            >
-              📍 {{ event()!.city.name }}
-
-              @if (event()!.area) {
-                -
-                {{ event()!.area!.name }}
-              }
-            </div>
-          </div>
-
-          <!-- Compact Info Box -->
-          <div
-            class="rounded-2xl bg-amber-50 p-4 shadow-[0_0_0_1px_rgba(249,115,22,0.08),0_10px_28px_rgba(249,115,22,0.16)] dark:border dark:border-(--theme-border) dark:bg-(--theme-surface) dark:shadow-xl"
-          >
-            <div class="space-y-3">
-              @if (event()!.venue) {
-                <div>
-                  <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-orange-500">
-                    Venue
-                  </p>
-
-                  <p class="mt-1 text-base font-semibold text-slate-900 dark:text-(--theme-text)">
-                    {{ event()!.venue }}
-                  </p>
-                </div>
-              }
-
-              @if (event()!.hall) {
-                <div>
-                  <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-orange-500">
-                    Hall
-                  </p>
-
-                  <p class="mt-1 text-sm font-medium text-slate-700 dark:text-(--theme-text-muted)">
-                    {{ event()!.hall }}
-                  </p>
-                </div>
-              }
-
-              @if (event()!.address) {
-                <div class="border-t border-slate-100 pt-3 dark:border-(--theme-border)">
-                  <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-orange-500">
-                    Address
-                  </p>
-
-                  <p class="mt-1 text-sm leading-6 text-slate-600 dark:text-(--theme-text-muted)">
-                    {{ event()!.address }}
-                  </p>
-                </div>
-              }
-
-              @if (event()!.organizer) {
-                <div class="border-t border-slate-100 pt-3 dark:border-(--theme-border)">
-                  <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-orange-500">
-                    Organized by
-                  </p>
-
-                  <p class="mt-1 font-semibold text-slate-900 dark:text-(--theme-text)">
-                    {{ event()!.organizer!.name }}
-                  </p>
-                </div>
-              }
-            </div>
-          </div>
-
-          <!-- Price + Age -->
-          <div class="flex flex-wrap gap-3">
-            <div
-              class="rounded-2xl border border-orange-200 bg-orange-50 px-4 py-3 shadow-sm dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
-            >
-              <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-orange-500">
-                Starting from
-              </p>
-
-              <p class="mt-1 text-xl font-extrabold text-(--orange-4) dark:text-orange-300">
-                {{ event()!.currency }}
-                {{ event()!.price }}
-
-                @if (isPerPerson()) {
-                  <span
-                    class="ml-1 text-xs font-semibold text-slate-500 dark:text-(--theme-text-muted)"
-                  >
-                    per person
-                  </span>
-                } @else if (isPerSession()) {
-                  <span
-                    class="ml-1 text-xs font-semibold text-slate-500 dark:text-(--theme-text-muted)"
-                  >
-                    per session
-                  </span>
-                }
-              </p>
-            </div>
-
-            @if (event()!.minimumAge !== null) {
+            <!-- Rating and Location -->
+            <div class="flex flex-wrap items-center gap-2.5">
               <div
-                class="rounded-2xl border border-violet-200 bg-violet-50 px-4 py-3 shadow-sm dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
+                class="flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-sm text-slate-700 dark:border-(--theme-border) dark:bg-(--theme-surface-raised) dark:text-(--theme-text-muted)"
+              >
+                <span class="text-amber-500">★</span>
+
+                <strong class="text-slate-900 dark:text-(--theme-text)">
+                  {{ localeFormat.formatNumber(currentEvent.averageRating ?? 0) }}
+                </strong>
+
+                <span>
+                  ({{
+                    translation.t('eventDetails.reviewsCount', {
+                      count: localeFormat.formatNumber(currentEvent.reviewCount),
+                    })
+                  }})
+                </span>
+              </div>
+
+              <div
+                class="rounded-full border border-rose-200 bg-rose-50 px-3 py-1.5 text-sm font-medium text-rose-700 dark:border-(--theme-border) dark:bg-(--theme-surface-raised) dark:text-rose-300"
+              >
+                📍 <bdi>{{ displayCity() }}</bdi>
+
+                @if (displayArea()) {
+                  -
+                  <bdi>{{ displayArea() }}</bdi>
+                }
+              </div>
+            </div>
+
+            <!-- Compact Information -->
+            <div
+              class="rounded-2xl bg-amber-50 p-4 shadow-[0_0_0_1px_rgba(249,115,22,0.08),0_10px_28px_rgba(249,115,22,0.16)] dark:border dark:border-(--theme-border) dark:bg-(--theme-surface) dark:shadow-xl"
+            >
+              <div class="space-y-3">
+                @if (displayVenue()) {
+                  <div>
+                    <p
+                      class="text-[11px] font-bold uppercase tracking-[0.16em] rtl:tracking-normal text-orange-500"
+                    >
+                      {{ translation.t('eventDetails.venue') }}
+                    </p>
+
+                    <p
+                      dir="auto"
+                      class="mt-1 text-base font-semibold text-slate-900 dark:text-(--theme-text)"
+                    >
+                      {{ displayVenue() }}
+                    </p>
+                  </div>
+                }
+
+                @if (displayHall()) {
+                  <div>
+                    <p
+                      class="text-[11px] font-bold uppercase tracking-[0.16em] rtl:tracking-normal text-orange-500"
+                    >
+                      {{ translation.t('eventDetails.hall') }}
+                    </p>
+
+                    <p
+                      dir="auto"
+                      class="mt-1 text-sm font-medium text-slate-700 dark:text-(--theme-text-muted)"
+                    >
+                      {{ displayHall() }}
+                    </p>
+                  </div>
+                }
+
+                @if (displayAddress()) {
+                  <div class="border-t border-slate-100 pt-3 dark:border-(--theme-border)">
+                    <p
+                      class="text-[11px] font-bold uppercase tracking-[0.16em] rtl:tracking-normal text-orange-500"
+                    >
+                      {{ translation.t('eventDetails.address') }}
+                    </p>
+
+                    <p
+                      dir="auto"
+                      class="mt-1 text-sm leading-6 text-slate-600 dark:text-(--theme-text-muted)"
+                    >
+                      {{ displayAddress() }}
+                    </p>
+                  </div>
+                }
+
+                @if (displayOrganizer()) {
+                  <div class="border-t border-slate-100 pt-3 dark:border-(--theme-border)">
+                    <p
+                      class="text-[11px] font-bold uppercase tracking-[0.16em] rtl:tracking-normal text-orange-500"
+                    >
+                      {{ translation.t('eventDetails.organizedBy') }}
+                    </p>
+
+                    <p
+                      dir="auto"
+                      class="mt-1 font-semibold text-slate-900 dark:text-(--theme-text)"
+                    >
+                      {{ displayOrganizer() }}
+                    </p>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <!-- Price and Age -->
+            <div class="flex flex-wrap gap-3">
+              <div
+                class="rounded-2xl border border-orange-200 bg-orange-50 px-4 py-3 shadow-sm dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
               >
                 <p
-                  class="text-[11px] font-bold uppercase tracking-[0.16em] text-violet-500 dark:text-violet-300"
+                  class="text-[11px] font-bold uppercase tracking-[0.16em] rtl:tracking-normal text-orange-500"
                 >
-                  Minimum age
+                  {{ translation.t('eventDetails.startingFrom') }}
                 </p>
 
-                <p class="mt-1 text-lg font-bold text-slate-900 dark:text-(--theme-text)">
-                  {{ event()!.minimumAge }}+
-                </p>
-              </div>
-            }
-          </div>
-        </div>
-      </div>
+                <p class="mt-1 text-xl font-extrabold text-(--orange-4) dark:text-orange-300">
+                  <bdi>
+                    {{ formatPrice(currentEvent.price) }}
+                  </bdi>
 
-      <!-- About -->
-      <div
-        class="mt-10 rounded-2xl bg-amber-50 p-5 shadow-[0_0_0_1px_rgba(249,115,22,0.08),0_10px_28px_rgba(249,115,22,0.14)] dark:border dark:border-(--theme-border) dark:bg-(--theme-surface) dark:shadow-xl"
-      >
-        <p class="text-2xl font-bold tracking-[0.16em] text-orange-500">About This Event</p>
-
-        <p class="mt-2 text-lg leading-7 text-slate-600 dark:text-(--theme-text-muted)">
-          @let description = event()!.description;
-
-          @if (
-            description &&
-            !description.toLowerCase().includes('not provided') &&
-            !description.toLowerCase().includes('source file')
-          ) {
-            {{ description }}
-          } @else {
-            More details about this event will be available soon.
-          }
-        </p>
-
-        <!-- Extra Event Details -->
-        @if (
-          eventDuration() ||
-          bookingConfiguration()?.peopleIncluded ||
-          bookingConfiguration()?.minPeople ||
-          bookingConfiguration()?.maxPeople ||
-          openingHours().length > 0 ||
-          bookingExtraDetails().activityType ||
-          bookingExtraDetails().includes
-        ) {
-          <div
-            class="mt-4 flex flex-wrap items-start gap-3 border-t border-orange-100 pt-4 dark:border-(--theme-border)"
-          >
-            <!-- Duration -->
-            @if (eventDuration()) {
-              <div
-                class="w-fit rounded-xl border border-orange-100 bg-white/70 px-4 py-2.5 dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
-              >
-                <p class="text-[10px] font-bold uppercase tracking-[0.15em] text-orange-500">
-                  Duration
-                </p>
-
-                <p class="mt-1 text-sm font-semibold text-slate-800 dark:text-(--theme-text)">
-                  {{ eventDuration() }}
-                </p>
-              </div>
-            }
-
-            <!-- People Included -->
-            @if (bookingConfiguration()?.peopleIncluded) {
-              <div
-                class="w-fit rounded-xl border border-orange-100 bg-white/70 px-4 py-2.5 dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
-              >
-                <p class="text-[10px] font-bold uppercase tracking-[0.15em] text-orange-500">
-                  People Included
-                </p>
-
-                <p class="mt-1 text-sm font-semibold text-slate-800 dark:text-(--theme-text)">
-                  {{ bookingConfiguration()!.peopleIncluded }}
-                  {{ bookingConfiguration()!.peopleIncluded === 1 ? 'person' : 'people' }}
-                </p>
-              </div>
-            }
-
-            <!-- Minimum People -->
-            @if (bookingConfiguration()?.minPeople) {
-              <div
-                class="w-fit rounded-xl border border-orange-100 bg-white/70 px-4 py-2.5 dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
-              >
-                <p class="text-[10px] font-bold uppercase tracking-[0.15em] text-orange-500">
-                  Minimum People
-                </p>
-
-                <p class="mt-1 text-sm font-semibold text-slate-800 dark:text-(--theme-text)">
-                  {{ bookingConfiguration()!.minPeople }}
-                </p>
-              </div>
-            }
-
-            <!-- Maximum People -->
-            @if (bookingConfiguration()?.maxPeople) {
-              <div
-                class="w-fit rounded-xl border border-orange-100 bg-white/70 px-4 py-2.5 dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
-              >
-                <p class="text-[10px] font-bold uppercase tracking-[0.15em] text-orange-500">
-                  Maximum People
-                </p>
-
-                <p class="mt-1 text-sm font-semibold text-slate-800 dark:text-(--theme-text)">
-                  {{ bookingConfiguration()!.maxPeople }}
-                </p>
-              </div>
-            }
-
-            <!-- Opening Hours -->
-            @if (openingHours().length > 0) {
-              <div
-                class="w-fit rounded-xl border border-orange-100 bg-white/70 px-4 py-2.5 dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
-              >
-                <p class="text-[10px] font-bold uppercase tracking-[0.15em] text-orange-500">
-                  Opening Hours
-                </p>
-
-                <div class="mt-1 space-y-1">
-                  @for (openingHour of openingHours(); track openingHour.label) {
-                    <p class="text-sm text-slate-700 dark:text-(--theme-text-muted)">
-                      <span class="font-semibold">{{ openingHour.label }}:</span>
-                      {{ openingHour.value }}
-                    </p>
+                  @if (isPerPerson()) {
+                    <span
+                      class="ms-1 text-xs font-semibold text-slate-500 dark:text-(--theme-text-muted)"
+                    >
+                      {{ translation.t('eventDetails.perPerson') }}
+                    </span>
+                  } @else if (isPerSession()) {
+                    <span
+                      class="ms-1 text-xs font-semibold text-slate-500 dark:text-(--theme-text-muted)"
+                    >
+                      {{ translation.t('eventDetails.perSession') }}
+                    </span>
                   }
+                </p>
+              </div>
+
+              @if (currentEvent.minimumAge !== null) {
+                <div
+                  class="rounded-2xl border border-violet-200 bg-violet-50 px-4 py-3 shadow-sm dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
+                >
+                  <p
+                    class="text-[11px] font-bold uppercase tracking-[0.16em] rtl:tracking-normal text-violet-500 dark:text-violet-300"
+                  >
+                    {{ translation.t('eventDetails.minimumAge') }}
+                  </p>
+
+                  <p class="mt-1 text-lg font-bold text-slate-900 dark:text-(--theme-text)">
+                    <bdi> {{ localeFormat.formatNumber(currentEvent.minimumAge) }}+ </bdi>
+                  </p>
                 </div>
-              </div>
-            }
-
-            <!-- Activity Type -->
-            @if (bookingExtraDetails().activityType) {
-              <div
-                class="w-fit rounded-xl border border-orange-100 bg-white/70 px-4 py-2.5 dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
-              >
-                <p class="text-[10px] font-bold uppercase tracking-[0.15em] text-orange-500">
-                  Activity Type
-                </p>
-
-                <p class="mt-1 text-sm font-semibold text-slate-800 dark:text-(--theme-text)">
-                  {{ bookingExtraDetails().activityType }}
-                </p>
-              </div>
-            }
-
-            <!-- What's Included -->
-            @if (bookingExtraDetails().includes) {
-              <div
-                class="w-fit max-w-2xl rounded-xl border border-orange-100 bg-white/70 px-4 py-2.5 dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
-              >
-                <p class="text-[10px] font-bold uppercase tracking-[0.15em] text-orange-500">
-                  What's Included
-                </p>
-
-                <p class="mt-1 text-sm leading-6 text-slate-700 dark:text-(--theme-text-muted)">
-                  {{ bookingExtraDetails().includes }}
-                </p>
-              </div>
-            }
+              }
+            </div>
           </div>
-        }
-      </div>
-
-      <!-- Reviews -->
-      <app-reviews-section [eventId]="event()!.id" (reviewsChanged)="onReviewsChanged()" />
-
-      <!-- BOOKING DATA -->
-      @if (bookingDataError()) {
-        <div class="mt-8 max-w-5xl">
-          <app-error-state
-            title="Booking options unavailable"
-            [message]="bookingDataError()!"
-            (retry)="retryBookingData()"
-          />
         </div>
-      } @else if (isBookingDataLoading()) {
+
+        <!-- About -->
+        <div
+          class="mt-10 rounded-2xl bg-amber-50 p-5 shadow-[0_0_0_1px_rgba(249,115,22,0.08),0_10px_28px_rgba(249,115,22,0.14)] dark:border dark:border-(--theme-border) dark:bg-(--theme-surface) dark:shadow-xl"
+        >
+          <p class="text-2xl font-bold tracking-[0.16em] rtl:tracking-normal text-orange-500">
+            {{ translation.t('eventDetails.about') }}
+          </p>
+
+          <p
+            dir="auto"
+            class="mt-2 text-lg leading-7 text-slate-600 dark:text-(--theme-text-muted)"
+          >
+            {{ displayDescription() || translation.t('eventDetails.descriptionUnavailable') }}
+          </p>
+
+          <!-- Extra Event Details -->
+          @if (
+            !isBookingDataLoading() &&
+            !bookingDataError() &&
+            (eventDuration() ||
+              bookingConfiguration()?.peopleIncluded ||
+              bookingConfiguration()?.minPeople ||
+              bookingConfiguration()?.maxPeople ||
+              openingHours().length > 0 ||
+              bookingExtraDetails().activityType ||
+              bookingExtraDetails().includes)
+          ) {
+            <div
+              class="mt-4 flex flex-wrap items-start gap-3 border-t border-orange-100 pt-4 dark:border-(--theme-border)"
+            >
+              <!-- Duration -->
+              @if (eventDuration()) {
+                <div
+                  class="w-fit rounded-xl border border-orange-100 bg-white/70 px-4 py-2.5 dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
+                >
+                  <p
+                    class="text-[10px] font-bold uppercase tracking-[0.15em] rtl:tracking-normal text-orange-500"
+                  >
+                    {{ translation.t('eventDetails.duration') }}
+                  </p>
+
+                  <p class="mt-1 text-sm font-semibold text-slate-800 dark:text-(--theme-text)">
+                    {{ eventDuration() }}
+                  </p>
+                </div>
+              }
+
+              <!-- People Included -->
+              @if (bookingConfiguration()?.peopleIncluded; as people) {
+                <div
+                  class="w-fit rounded-xl border border-orange-100 bg-white/70 px-4 py-2.5 dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
+                >
+                  <p
+                    class="text-[10px] font-bold uppercase tracking-[0.15em] rtl:tracking-normal text-orange-500"
+                  >
+                    {{ translation.t('eventDetails.peopleIncluded') }}
+                  </p>
+
+                  <p class="mt-1 text-sm font-semibold text-slate-800 dark:text-(--theme-text)">
+                    {{ localeFormat.formatNumber(people) }}
+                  </p>
+                </div>
+              }
+
+              <!-- Minimum People -->
+              @if (bookingConfiguration()?.minPeople; as minimum) {
+                <div
+                  class="w-fit rounded-xl border border-orange-100 bg-white/70 px-4 py-2.5 dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
+                >
+                  <p
+                    class="text-[10px] font-bold uppercase tracking-[0.15em] rtl:tracking-normal text-orange-500"
+                  >
+                    {{ translation.t('eventDetails.minimumPeople') }}
+                  </p>
+
+                  <p class="mt-1 text-sm font-semibold text-slate-800 dark:text-(--theme-text)">
+                    {{ localeFormat.formatNumber(minimum) }}
+                  </p>
+                </div>
+              }
+
+              <!-- Maximum People -->
+              @if (bookingConfiguration()?.maxPeople; as maximum) {
+                <div
+                  class="w-fit rounded-xl border border-orange-100 bg-white/70 px-4 py-2.5 dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
+                >
+                  <p
+                    class="text-[10px] font-bold uppercase tracking-[0.15em] rtl:tracking-normal text-orange-500"
+                  >
+                    {{ translation.t('eventDetails.maximumPeople') }}
+                  </p>
+
+                  <p class="mt-1 text-sm font-semibold text-slate-800 dark:text-(--theme-text)">
+                    {{ localeFormat.formatNumber(maximum) }}
+                  </p>
+                </div>
+              }
+
+              <!-- Opening Hours -->
+              @if (openingHours().length > 0) {
+                <div
+                  class="w-fit rounded-xl border border-orange-100 bg-white/70 px-4 py-2.5 dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
+                >
+                  <p
+                    class="text-[10px] font-bold uppercase tracking-[0.15em] rtl:tracking-normal text-orange-500"
+                  >
+                    {{ translation.t('eventDetails.openingHours') }}
+                  </p>
+
+                  <div class="mt-1 space-y-1">
+                    @for (openingHour of openingHours(); track openingHour.key) {
+                      <p class="text-sm text-slate-700 dark:text-(--theme-text-muted)">
+                        <span class="font-semibold"> {{ openingHour.label }}: </span>
+
+                        <bdi>{{ openingHour.value }}</bdi>
+                      </p>
+                    }
+                  </div>
+                </div>
+              }
+
+              <!-- Activity Type -->
+              @if (bookingExtraDetails().activityType) {
+                <div
+                  class="w-fit rounded-xl border border-orange-100 bg-white/70 px-4 py-2.5 dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
+                >
+                  <p
+                    class="text-[10px] font-bold uppercase tracking-[0.15em] rtl:tracking-normal text-orange-500"
+                  >
+                    {{ translation.t('eventDetails.activityType') }}
+                  </p>
+
+                  <p
+                    dir="auto"
+                    class="mt-1 text-sm font-semibold text-slate-800 dark:text-(--theme-text)"
+                  >
+                    {{ bookingExtraDetails().activityType }}
+                  </p>
+                </div>
+              }
+
+              <!-- What's Included -->
+              @if (bookingExtraDetails().includes) {
+                <div
+                  class="w-fit max-w-2xl rounded-xl border border-orange-100 bg-white/70 px-4 py-2.5 dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
+                >
+                  <p
+                    class="text-[10px] font-bold uppercase tracking-[0.15em] rtl:tracking-normal text-orange-500"
+                  >
+                    {{ translation.t('eventDetails.whatsIncluded') }}
+                  </p>
+
+                  <p
+                    dir="auto"
+                    class="mt-1 text-sm leading-6 text-slate-700 dark:text-(--theme-text-muted)"
+                  >
+                    {{ bookingExtraDetails().includes }}
+                  </p>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Keep reviews mounted during language refresh -->
+      <app-reviews-section [eventId]="currentEvent.id" (reviewsChanged)="onReviewsChanged()" />
+
+      <!-- Booking Loading -->
+      @if (isBookingDataLoading() || isEventLoading()) {
         <div class="mt-8 max-w-5xl">
           <app-skeleton variant="checkout" [count]="2" />
         </div>
-      } @else {
+
+        <!-- Booking Error -->
+      } @else if (bookingDataError(); as error) {
+        <div class="mt-8 max-w-5xl">
+          <app-error-state
+            [title]="translation.t('eventDetails.bookingErrorTitle')"
+            [message]="translation.t(error)"
+            (retry)="retryBookingData()"
+          />
+        </div>
+      } @else if (isEventLanguageCurrent() && !eventError()) {
         <!-- Booking Area -->
         <div class="mt-8 max-w-5xl">
           <div
@@ -373,15 +439,18 @@
             <div>
               <div class="flex items-center gap-2">
                 <span
-                  class="flex h-7 w-7 items-center justify-center rounded-full bg-orange-500 text-xs font-bold text-white"
+                  class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-orange-500 text-xs font-bold text-white"
                 >
-                  1
+                  {{ localeFormat.formatNumber(1) }}
                 </span>
 
                 <div>
-                  <p class="text-sm font-bold text-orange-500">Choose a Date</p>
+                  <p class="text-sm font-bold text-orange-500">
+                    {{ translation.t('eventDetails.chooseDate') }}
+                  </p>
+
                   <p class="text-[11px] text-slate-500 dark:text-(--theme-text-muted)">
-                    Select an available date
+                    {{ translation.t('eventDetails.chooseDateDescription') }}
                   </p>
                 </div>
               </div>
@@ -393,6 +462,7 @@
                       type="button"
                       (click)="selectDate(day.dateKey)"
                       [disabled]="!bookingConfiguration() || isDateUnavailable(day.dateKey)"
+                      [attr.aria-pressed]="selectedDate() === day.dateKey"
                       class="flex min-w-14.5 flex-col items-center justify-center rounded-xl border px-2 py-2 transition disabled:cursor-not-allowed disabled:opacity-40 dark:border-(--theme-border) dark:hover:border-orange-500"
                       [class.border-orange-500]="selectedDate() === day.dateKey"
                       [class.bg-orange-50]="selectedDate() === day.dateKey"
@@ -405,7 +475,7 @@
                       <span
                         class="text-[8px] font-bold uppercase text-slate-400 dark:text-(--theme-text-muted)"
                       >
-                        {{ day.date | date: 'EEE' }}
+                        {{ localeFormat.formatDateKey(day.dateKey, { weekday: 'short' }) }}
                       </span>
 
                       <span
@@ -414,18 +484,18 @@
                         [class.text-slate-800]="selectedDate() !== day.dateKey"
                         [class.dark:text-orange-300]="selectedDate() === day.dateKey"
                       >
-                        {{ day.date | date: 'dd' }}
+                        {{ localeFormat.formatDateKey(day.dateKey, { day: '2-digit' }) }}
                       </span>
 
                       <span class="text-[9px] text-slate-400 dark:text-(--theme-text-muted)">
-                        {{ day.date | date: 'MMM' }}
+                        {{ localeFormat.formatDateKey(day.dateKey, { month: 'short' }) }}
                       </span>
                     </button>
                   }
                 </div>
               } @else {
                 <p class="mt-3 text-sm text-slate-500 dark:text-(--theme-text-muted)">
-                  No dates are currently scheduled.
+                  {{ translation.t('eventDetails.noDates') }}
                 </p>
               }
             </div>
@@ -435,15 +505,18 @@
               <div class="mt-4 border-t border-slate-100 pt-4 dark:border-(--theme-border)">
                 <div class="flex items-center gap-2">
                   <span
-                    class="flex h-7 w-7 items-center justify-center rounded-full bg-orange-500 text-xs font-bold text-white"
+                    class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-orange-500 text-xs font-bold text-white"
                   >
-                    2
+                    {{ localeFormat.formatNumber(2) }}
                   </span>
 
                   <div>
-                    <p class="text-sm font-bold text-orange-500">Choose a Time</p>
+                    <p class="text-sm font-bold text-orange-500">
+                      {{ translation.t('eventDetails.chooseTime') }}
+                    </p>
+
                     <p class="text-[11px] text-slate-500 dark:text-(--theme-text-muted)">
-                      Select an available time
+                      {{ translation.t('eventDetails.chooseTimeDescription') }}
                     </p>
                   </div>
                 </div>
@@ -454,6 +527,7 @@
                       type="button"
                       [disabled]="isSessionUnavailable(session)"
                       (click)="selectSession(session.id)"
+                      [attr.aria-pressed]="selectedSessionId() === session.id"
                       class="rounded-lg border px-3 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed dark:border-(--theme-border) dark:text-(--theme-text) dark:hover:border-orange-500 dark:disabled:opacity-40"
                       [class.border-orange-500]="selectedSessionId() === session.id"
                       [class.bg-orange-500]="selectedSessionId() === session.id"
@@ -466,19 +540,29 @@
                       [class.dark:bg-orange-500]="selectedSessionId() === session.id"
                       [class.dark:text-white]="selectedSessionId() === session.id"
                     >
-                      {{ session.startDateTime | date: 'h:mm a' }}
+                      <bdi>
+                        {{ formatSessionTime(session.startDateTime) }}
+                      </bdi>
 
                       @if (session.endDateTime) {
                         -
-                        {{ session.endDateTime | date: 'h:mm a' }}
+                        <bdi>
+                          {{ formatSessionTime(session.endDateTime) }}
+                        </bdi>
                       }
 
                       @if (session.availableTickets <= 0) {
-                        <span class="ml-1 font-bold">Sold Out</span>
+                        <span class="ms-1 font-bold">
+                          {{ translation.t('eventDetails.soldOut') }}
+                        </span>
                       } @else if (session.status.toLowerCase() !== 'active') {
-                        <span class="ml-1 font-bold">Unavailable</span>
+                        <span class="ms-1 font-bold">
+                          {{ translation.t('eventDetails.unavailable') }}
+                        </span>
                       } @else if (isSessionUnavailable(session)) {
-                        <span class="ml-1 font-bold">Started</span>
+                        <span class="ms-1 font-bold">
+                          {{ translation.t('eventDetails.started') }}
+                        </span>
                       }
                     </button>
                   }
@@ -491,22 +575,27 @@
               <div class="mt-4 border-t border-slate-100 pt-4 dark:border-(--theme-border)">
                 <div class="flex items-center gap-2">
                   <span
-                    class="flex h-7 w-7 items-center justify-center rounded-full bg-orange-500 text-xs font-bold text-white"
+                    class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-orange-500 text-xs font-bold text-white"
                   >
-                    {{ bookingConfiguration()?.requiresTimeSlot ? 3 : 2 }}
+                    {{
+                      localeFormat.formatNumber(bookingConfiguration()?.requiresTimeSlot ? 3 : 2)
+                    }}
                   </span>
 
                   <div>
-                    <p class="text-sm font-bold text-orange-500">Choose Your Option</p>
+                    <p class="text-sm font-bold text-orange-500">
+                      {{ translation.t('eventDetails.chooseOption') }}
+                    </p>
+
                     <p class="text-[11px] text-slate-500 dark:text-(--theme-text-muted)">
-                      Select the ticket or package you want
+                      {{ translation.t('eventDetails.chooseOptionDescription') }}
                     </p>
                   </div>
                 </div>
 
                 @if (allPackagesSoldOut()) {
                   <p class="mt-3 text-sm font-semibold text-rose-500">
-                    All ticket options are currently sold out.
+                    {{ translation.t('eventDetails.allPackagesSoldOut') }}
                   </p>
                 }
 
@@ -514,11 +603,14 @@
                   @for (packageItem of availableTicketPackages(); track packageItem.id) {
                     @let details = getPackageDetails(packageItem);
 
+                    @let description = getPackageDescription(packageItem);
+
                     <button
                       type="button"
                       [disabled]="packageItem.availableTickets <= 0"
                       (click)="selectPackage(packageItem.id)"
-                      class="flex h-full flex-col rounded-xl border p-3 text-left transition dark:border-(--theme-border) dark:text-(--theme-text) dark:disabled:opacity-50"
+                      [attr.aria-pressed]="selectedPackageId() === packageItem.id"
+                      class="flex h-full flex-col rounded-xl border p-3 text-start transition dark:border-(--theme-border) dark:text-(--theme-text) dark:disabled:opacity-50"
                       [class.border-orange-500]="selectedPackageId() === packageItem.id"
                       [class.bg-orange-50]="selectedPackageId() === packageItem.id"
                       [class.border-slate-200]="selectedPackageId() !== packageItem.id"
@@ -535,34 +627,38 @@
                     >
                       <div class="flex items-start justify-between gap-2">
                         <div>
-                          <p class="text-sm font-bold text-slate-900 dark:text-(--theme-text)">
-                            {{ packageItem.name }}
+                          <p
+                            dir="auto"
+                            class="text-sm font-bold text-slate-900 dark:text-(--theme-text)"
+                          >
+                            {{ getPackageName(packageItem) }}
                           </p>
 
                           <p class="mt-0.5 text-base font-extrabold text-orange-500">
-                            {{ event()!.currency }}
-                            {{ packageItem.price }}
+                            <bdi>
+                              {{ formatPrice(packageItem.price) }}
+                            </bdi>
 
                             @if (isPerPerson()) {
                               <span
                                 class="text-[10px] font-semibold text-slate-500 dark:text-(--theme-text-muted)"
                               >
-                                per person
+                                {{ translation.t('eventDetails.perPerson') }}
                               </span>
                             } @else if (isPerSession()) {
                               <span
                                 class="text-[10px] font-semibold text-slate-500 dark:text-(--theme-text-muted)"
                               >
-                                per session
+                                {{ translation.t('eventDetails.perSession') }}
                               </span>
                             }
                           </p>
 
                           @if (packageItem.availableTickets <= 0) {
                             <p
-                              class="mt-1 text-[10px] font-bold uppercase tracking-[0.12em] text-rose-500"
+                              class="mt-1 text-[10px] font-bold uppercase tracking-[0.12em] rtl:tracking-normal text-rose-500"
                             >
-                              Sold Out
+                              {{ translation.t('eventDetails.soldOut') }}
                             </p>
                           }
                         </div>
@@ -576,24 +672,27 @@
                         }
                       </div>
 
-                      @if (packageItem.description) {
+                      <!-- Package Description -->
+                      @if (description) {
                         <div
                           class="mt-2 border-t border-slate-100 pt-2 dark:border-(--theme-border)"
                         >
                           <p
-                            class="text-[9px] font-bold uppercase tracking-[0.12em] text-orange-500"
+                            class="text-[9px] font-bold uppercase tracking-[0.12em] rtl:tracking-normal text-orange-500"
                           >
-                            Includes
+                            {{ translation.t('eventDetails.includes') }}
                           </p>
 
                           <p
+                            dir="auto"
                             class="mt-1 line-clamp-3 text-[11px] leading-4 text-slate-600 dark:text-(--theme-text-muted)"
                           >
-                            {{ packageItem.description }}
+                            {{ description }}
                           </p>
                         </div>
                       }
 
+                      <!-- Package Details -->
                       @if (
                         details.durationMinutes ||
                         details.peopleIncluded ||
@@ -603,27 +702,37 @@
                         <div
                           class="mt-auto flex flex-wrap gap-1.5 border-t border-slate-100 pt-2 dark:border-(--theme-border)"
                         >
-                          @if (details.durationMinutes) {
+                          @if (details.durationMinutes; as duration) {
                             <span
                               class="rounded-full bg-orange-50 px-2 py-1 text-[10px] font-semibold text-orange-600 dark:bg-(--theme-surface-muted) dark:text-orange-300"
                             >
-                              ⏱ {{ formatDuration(details.durationMinutes) }}
+                              ⏱ {{ formatDuration(duration) }}
                             </span>
                           }
 
-                          @if (details.peopleIncluded) {
+                          @if (details.peopleIncluded; as people) {
                             <span
                               class="rounded-full bg-orange-50 px-2 py-1 text-[10px] font-semibold text-orange-600 dark:bg-(--theme-surface-muted) dark:text-orange-300"
                             >
-                              👥 {{ details.peopleIncluded }} people
+                              👥
+                              {{
+                                translation.t('eventDetails.peopleCount', {
+                                  count: localeFormat.formatNumber(people),
+                                })
+                              }}
                             </span>
                           }
 
-                          @if (details.credits) {
+                          @if (details.credits; as credits) {
                             <span
                               class="rounded-full bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-700 dark:bg-(--theme-surface-muted) dark:text-amber-300"
                             >
-                              🎮 {{ details.credits }} credits
+                              🎮
+                              {{
+                                translation.t('eventDetails.creditsCount', {
+                                  count: localeFormat.formatNumber(credits),
+                                })
+                              }}
                             </span>
                           }
 
@@ -631,7 +740,7 @@
                             <span
                               class="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700 dark:bg-(--theme-surface-muted) dark:text-emerald-300"
                             >
-                              Rechargeable
+                              {{ translation.t('eventDetails.rechargeable') }}
                             </span>
                           }
                         </div>
@@ -642,31 +751,48 @@
               </div>
             }
 
-            <!-- Quantity + Summary -->
+            <!-- Quantity and Summary -->
             @if (quantityStepVisible()) {
               <div
                 class="mt-4 grid gap-3 border-t border-slate-100 pt-4 md:grid-cols-[auto_1fr] dark:border-(--theme-border)"
               >
-                <!-- Quantity / People -->
+                <!-- Quantity -->
                 <div>
                   <p class="text-sm font-bold text-slate-900 dark:text-(--theme-text)">
-                    {{ isPerPerson() ? 'Number of People' : 'Quantity' }}
+                    {{
+                      translation.t(
+                        isPerPerson() ? 'eventDetails.numberOfPeople' : 'eventDetails.quantity'
+                      )
+                    }}
                   </p>
 
                   @if (isPerPerson()) {
                     <p class="text-[11px] text-slate-500 dark:text-(--theme-text-muted)">
-                      Minimum {{ minimumQuantity() }} · Maximum {{ maximumQuantity() }}
+                      {{
+                        translation.t('eventDetails.quantityRange', {
+                          min: localeFormat.formatNumber(minimumQuantity()),
+                          max: localeFormat.formatNumber(maximumQuantity()),
+                        })
+                      }}
                     </p>
                   } @else {
                     <p class="text-[11px] text-slate-500 dark:text-(--theme-text-muted)">
-                      Up to {{ maximumQuantity() }} available
+                      {{
+                        translation.t('eventDetails.availableQuantity', {
+                          count: localeFormat.formatNumber(maximumQuantity()),
+                        })
+                      }}
                     </p>
                   }
 
                   @if (availabilityBelowMinimum()) {
                     <p class="mt-2 max-w-xs text-xs font-semibold text-rose-500">
-                      Only {{ availableQuantity() }} spots remaining — minimum booking is
-                      {{ minimumQuantity() }} people.
+                      {{
+                        translation.t('eventDetails.insufficientAvailability', {
+                          available: localeFormat.formatNumber(availableQuantity()),
+                          minimum: localeFormat.formatNumber(minimumQuantity()),
+                        })
+                      }}
                     </p>
                   }
 
@@ -677,8 +803,8 @@
                       type="button"
                       (click)="decreaseQuantity()"
                       [disabled]="availabilityBelowMinimum() || quantity() <= minimumQuantity()"
+                      [attr.aria-label]="translation.t('eventDetails.decreaseQuantity')"
                       class="h-9 w-9 text-base font-bold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted)"
-                      aria-label="Decrease quantity"
                     >
                       −
                     </button>
@@ -686,22 +812,22 @@
                     <span
                       class="flex h-9 min-w-10 items-center justify-center border-x border-slate-200 px-2 text-sm font-bold text-slate-900 dark:border-(--theme-border) dark:text-(--theme-text)"
                     >
-                      {{ quantity() }}
+                      {{ localeFormat.formatNumber(quantity()) }}
                     </span>
 
                     <button
                       type="button"
                       (click)="increaseQuantity()"
                       [disabled]="availabilityBelowMinimum() || quantity() >= maximumQuantity()"
+                      [attr.aria-label]="translation.t('eventDetails.increaseQuantity')"
                       class="h-9 w-9 text-base font-bold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted)"
-                      aria-label="Increase quantity"
                     >
                       +
                     </button>
                   </div>
                 </div>
 
-                <!-- Summary -->
+                <!-- Booking Summary -->
                 @if (summaryVisible()) {
                   <div
                     class="rounded-xl border border-orange-100 bg-orange-50 px-4 py-3 dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
@@ -709,42 +835,68 @@
                     <div
                       class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-(--theme-text-muted)"
                     >
-                      <span> 📅 {{ selectedDate() | date: 'dd MMM' }} </span>
-
-                      @if (bookingConfiguration()?.requiresTimeSlot && selectedSession()) {
-                        <span> 🕒 {{ selectedSession()!.startDateTime | date: 'h:mm a' }} </span>
+                      @if (selectedDate(); as dateKey) {
+                        <span>
+                          📅
+                          {{
+                            localeFormat.formatDateKey(dateKey, {
+                              day: '2-digit',
+                              month: 'short',
+                            })
+                          }}
+                        </span>
                       }
 
-                      @if (selectedPackage()) {
-                        <span> 🎟 {{ selectedPackage()!.name }} </span>
+                      @if (bookingConfiguration()?.requiresTimeSlot && selectedSession()) {
+                        <span>
+                          🕒
+                          <bdi>
+                            {{ formatSessionTime(selectedSession()!.startDateTime) }}
+                          </bdi>
+                        </span>
+                      }
+
+                      @if (selectedPackage(); as packageItem) {
+                        <span>
+                          🎟
+                          <bdi>{{ getPackageName(packageItem) }}</bdi>
+                        </span>
                       }
 
                       @if (isPerPerson()) {
                         <span>
-                          👥 {{ quantity() }}
-                          {{ quantity() === 1 ? 'person' : 'people' }}
+                          👥
+                          {{
+                            translation.t('eventDetails.peopleCount', {
+                              count: localeFormat.formatNumber(quantity()),
+                            })
+                          }}
                         </span>
                       } @else {
-                        <span>× {{ quantity() }}</span>
+                        <span> × {{ localeFormat.formatNumber(quantity()) }} </span>
                       }
                     </div>
 
                     <div class="mt-2 flex items-center justify-between gap-4">
                       <div>
                         <span class="text-[11px] text-slate-500 dark:text-(--theme-text-muted)">
-                          Total
+                          {{ translation.t('eventDetails.total') }}
                         </span>
 
                         <p class="text-lg font-extrabold text-orange-500">
-                          {{ event()!.currency }}
-                          {{ selectedTotalPrice() }}
+                          <bdi>
+                            {{ formatPrice(selectedTotalPrice()) }}
+                          </bdi>
                         </p>
 
                         @if (isPerPerson()) {
                           <p class="text-[10px] text-slate-500 dark:text-(--theme-text-muted)">
-                            {{ event()!.currency }}
-                            {{ selectedUnitPrice() }}
-                            × {{ quantity() }} people
+                            {{
+                              translation.t('eventDetails.personPriceSummary', {
+                                price: formatPrice(selectedUnitPrice()),
+                                count: localeFormat.formatNumber(quantity()),
+                              })
+                            }}
                           </p>
                         }
                       </div>
@@ -755,7 +907,13 @@
                         [disabled]="isAddingToBasket()"
                         class="rounded-lg bg-orange-500 px-5 py-2 text-sm font-bold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-60"
                       >
-                        {{ isAddingToBasket() ? 'Adding...' : 'Add to Basket' }}
+                        {{
+                          translation.t(
+                            isAddingToBasket()
+                              ? 'eventDetails.addingToBasket'
+                              : 'eventDetails.addToBasket'
+                          )
+                        }}
                       </button>
                     </div>
                   </div>

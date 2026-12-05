@@ -1,40 +1,48 @@
 <article
   class="h-full rounded-2xl border border-orange-100 bg-amber-50 p-5 dark:border-(--theme-border) dark:bg-(--theme-surface)"
 >
+  <!-- Review Header -->
   <div class="flex items-start justify-between gap-4">
     <div class="min-w-0">
       <div class="flex flex-wrap items-center gap-2">
-        <h3 class="font-bold text-slate-900 dark:text-(--theme-text)">
+        <!-- Original Reviewer Name -->
+        <h3 dir="auto" class="font-bold text-slate-900 dark:text-(--theme-text)">
           {{ review().reviewerName }}
         </h3>
 
         @if (isOwnReview()) {
           <span
-            class="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-orange-500 dark:bg-(--theme-surface-muted) dark:text-orange-300"
+            class="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide rtl:tracking-normal text-orange-500 dark:bg-(--theme-surface-muted) dark:text-orange-300"
           >
-            Your review
+            {{ translation.t('reviews.yourReview') }}
           </span>
         }
       </div>
 
+      <!-- Review Date -->
       <p class="mt-1 text-xs text-slate-500 dark:text-(--theme-text-muted)">
-        {{ review().updatedAt ?? review().createdAt | date: 'dd MMM yyyy' }}
+        {{ displayDate() }}
 
         @if (review().updatedAt) {
-          <span class="ml-1 text-slate-400 dark:text-(--theme-text-muted)"> · Edited </span>
+          <span class="ms-1 text-slate-400 dark:text-(--theme-text-muted)">
+            · {{ translation.t('reviews.edited') }}
+          </span>
         }
       </p>
     </div>
 
+    <!-- Rating Badge -->
     <div
       class="flex shrink-0 items-center gap-1 rounded-full bg-white/70 px-3 py-1 text-sm font-bold text-slate-700 dark:bg-(--theme-surface-raised) dark:text-(--theme-text)"
     >
-      <span class="text-amber-500">★</span>
-      {{ review().rating }}/5
+      <span class="text-amber-500" aria-hidden="true"> ★ </span>
+
+      <bdi>{{ displayRating() }}</bdi>
     </div>
   </div>
 
-  <div class="mt-3 flex gap-0.5">
+  <!-- Review Stars -->
+  <div class="mt-3 flex gap-0.5" aria-hidden="true">
     @for (star of stars; track star) {
       <span
         class="text-lg"
@@ -47,30 +55,35 @@
     }
   </div>
 
+  <!-- Original User Comment -->
   <p
-    class="mt-3 whitespace-pre-line text-sm leading-6 text-slate-600 dark:text-(--theme-text-muted)"
+    dir="auto"
+    class="mt-3 wrap-break-word whitespace-pre-line text-sm leading-6 text-slate-600 dark:text-(--theme-text-muted)"
   >
     {{ review().comment }}
   </p>
 
+  <!-- Review Actions -->
   @if (isOwnReview()) {
     <div
-      class="mt-4 flex items-center justify-between border-t border-orange-100 pt-4 dark:border-(--theme-border)"
+      class="mt-4 flex items-center justify-between gap-2 border-t border-orange-100 pt-4 dark:border-(--theme-border)"
     >
       <button
         type="button"
         (click)="onEdit()"
-        class="cursor-pointer rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-xs font-bold text-orange-500 transition hover:bg-orange-100 dark:border-(--theme-border) dark:bg-(--theme-surface-raised) dark:text-orange-300 dark:hover:bg-(--theme-surface-muted)"
+        [disabled]="disabled()"
+        class="cursor-pointer rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-xs font-bold text-orange-500 transition hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-(--theme-border) dark:bg-(--theme-surface-raised) dark:text-orange-300 dark:hover:bg-(--theme-surface-muted)"
       >
-        Edit
+        {{ translation.t('common.edit') }}
       </button>
 
       <button
         type="button"
         (click)="onDelete()"
-        class="cursor-pointer rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-bold text-rose-500 transition hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-400 dark:hover:bg-rose-500/20"
+        [disabled]="disabled()"
+        class="cursor-pointer rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-bold text-rose-500 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-400 dark:hover:bg-rose-500/20"
       >
-        Delete
+        {{ translation.t('common.delete') }}
       </button>
     </div>
   }

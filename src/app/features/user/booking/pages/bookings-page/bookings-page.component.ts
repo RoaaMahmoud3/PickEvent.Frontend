@@ -2,20 +2,26 @@ import { Component, DestroyRef, OnDestroy, OnInit, inject, signal } from '@angul
 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
+import { Subscription } from 'rxjs';
+
 import { AuthService } from '../../../../auth/services/auth.service';
+
 import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
+import { TranslationService } from '../../../../../core/services/translation.service';
 
 import { PaginationComponent } from '../../../../../shared/components/pagination/pagination.component';
 import { SkeletonComponent } from '../../../../../shared/components/skeleton/skeleton.component';
 import { ErrorStateComponent } from '../../../../../shared/components/error-state/error-state.component';
 
 import { BookingItemComponent } from '../../components/booking-item/booking-item.component';
+
 import { BookingListItemResponse } from '../../models/booking.model';
+
 import { BookingService } from '../../services/booking.service';
 
-// -----------------------------------------
+// ========================================
 // BOOKING PAGE CACHE MODEL
-// -----------------------------------------
+// ========================================
 
 interface BookingsPageState {
   userId: number;
@@ -27,23 +33,21 @@ interface BookingsPageState {
   totalPages: number;
   pageSize: number;
 
-  // Tracks the requested page even if its
-  // API request has not succeeded yet.
   requestedPage: number;
 
-  // True only when the displayed bookings
-  // belong to the current page.
   resultsCurrent: boolean;
 
   savedAt: number;
 }
 
-// -----------------------------------------
-// SESSION-AWARE IN-MEMORY CACHE
-// -----------------------------------------
+// ========================================
+// SESSION-AWARE CACHE
+// ========================================
 
-// Cache is temporary and limited to the current session.
-// Access and refresh tokens are never stored here.
+// Booking list responses are language-independent.
+// Cached raw values can safely be reused across
+// language changes.
+
 let cachedBookingsPage: BookingsPageState | null = null;
 
 const BOOKINGS_CACHE_DURATION = 15 * 60 * 1000;
@@ -56,57 +60,70 @@ const BOOKINGS_CACHE_DURATION = 15 * 60 * 1000;
   styleUrl: './bookings-page.component.css',
 })
 export class BookingsPageComponent implements OnInit, OnDestroy {
-  // -----------------------------------------
-  // DEPENDENCY INJECTION
-  // -----------------------------------------
+  // ========================================
+  // DEPENDENCIES
+  // ========================================
 
   private readonly bookingService = inject(BookingService);
+
   private readonly feedback = inject(UiFeedbackService);
+
   private readonly authService = inject(AuthService);
+
   private readonly destroyRef = inject(DestroyRef);
 
-  // -----------------------------------------
-  // SESSION AND REQUEST TRACKING
-  // -----------------------------------------
+  readonly translation = inject(TranslationService);
+
+  // ========================================
+  // SESSION STATE
+  // ========================================
 
   private readonly pageUserId = this.authService.getUserId();
 
   private readonly pageSessionVersion = this.authService.getSessionVersion();
 
-  // Prevent outdated responses from replacing newer results.
+  private destroyed = false;
+
+  // ========================================
+  // REQUEST STATE
+  // ========================================
+
   private requestId = 0;
 
+  private bookingsRequest?: Subscription;
+
   private resultsCurrent = false;
+
   private requestedPage = 1;
 
-  // -----------------------------------------
-  // BOOKING AND PAGINATION STATE
-  // -----------------------------------------
+  // ========================================
+  // BOOKINGS AND PAGINATION
+  // ========================================
 
   readonly bookings = signal<BookingListItemResponse[]>([]);
 
   readonly currentPage = signal(1);
+
   readonly totalPages = signal(1);
+
   readonly pageSize = signal(20);
 
-  // -----------------------------------------
-  // LOADING AND ERROR STATE
-  // -----------------------------------------
+  // ========================================
+  // LOADING AND ERROR
+  // ========================================
 
   readonly isLoading = signal(true);
 
-  readonly loadError = signal<string | null>(null);
+  readonly hasError = signal(false);
 
-  // -----------------------------------------
+  // ========================================
   // LIFECYCLE
-  // -----------------------------------------
+  // ========================================
 
   ngOnInit(): void {
     if (this.restorePreviousState()) {
-      // Restore the saved page immediately, then refresh
-      // booking/payment statuses without resetting to page 1.
-      // Cached results stay visible during this refresh.
       this.loadBookings(this.requestedPage);
+
       return;
     }
 
@@ -114,29 +131,41 @@ export class BookingsPageComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    // Preserve pagination and only valid displayed results.
     this.saveCurrentState();
 
-    // Invalidate callbacks from this page instance.
-    // takeUntilDestroyed also cleans up subscriptions.
-    this.requestId++;
+    this.destroyed = true;
+
+    this.cancelBookingsRequest();
   }
 
-  // -----------------------------------------
+  // ========================================
   // SESSION VALIDATION
-  // -----------------------------------------
+  // ========================================
 
   private isSameSession(): boolean {
     return (
+      !this.destroyed &&
       this.pageUserId !== null &&
       this.authService.getUserId() === this.pageUserId &&
       this.authService.getSessionVersion() === this.pageSessionVersion
     );
   }
 
-  // -----------------------------------------
-  // CACHE RESTORATION
-  // -----------------------------------------
+  // ========================================
+  // REQUEST MANAGEMENT
+  // ========================================
+
+  private cancelBookingsRequest(): void {
+    this.requestId++;
+
+    this.bookingsRequest?.unsubscribe();
+
+    this.bookingsRequest = undefined;
+  }
+
+  // ========================================
+  // RESTORE CACHE
+  // ========================================
 
   private restorePreviousState(): boolean {
     const cached = cachedBookingsPage;
@@ -154,121 +183,121 @@ export class BookingsPageComponent implements OnInit, OnDestroy {
 
     if (!validSession || expired) {
       cachedBookingsPage = null;
+
       return false;
     }
 
     this.pageSize.set(cached.pageSize);
 
     this.currentPage.set(cached.currentPage);
+
     this.totalPages.set(cached.totalPages);
 
     this.requestedPage = cached.requestedPage;
-    this.resultsCurrent = cached.resultsCurrent;
 
-    // Only restore booking data when it matches
-    // the page currently being displayed.
-    if (cached.resultsCurrent) {
-      this.bookings.set([...cached.bookings]);
-    } else {
-      this.bookings.set([]);
-    }
+    this.resultsCurrent = cached.resultsCurrent && cached.currentPage === cached.requestedPage;
 
-    this.loadError.set(null);
+    this.bookings.set(this.resultsCurrent ? [...cached.bookings] : []);
 
-    // Valid cached results do not need a Skeleton flash.
-    // An empty successful result is valid cached data too.
-    this.isLoading.set(!cached.resultsCurrent);
+    this.hasError.set(false);
+
+    this.isLoading.set(!this.resultsCurrent);
 
     return true;
   }
 
-  // -----------------------------------------
-  // CACHE SAVING
-  // -----------------------------------------
+  // ========================================
+  // SAVE CACHE
+  // ========================================
 
   private saveCurrentState(): void {
     if (!this.isSameSession() || this.pageUserId === null) {
       return;
     }
 
-    // Never save stale booking items as results
-    // belonging to a different requested page.
+    const resultsCurrent = this.resultsCurrent && this.currentPage() === this.requestedPage;
+
     cachedBookingsPage = {
       userId: this.pageUserId,
+
       sessionVersion: this.pageSessionVersion,
 
-      bookings: this.resultsCurrent ? [...this.bookings()] : [],
+      bookings: resultsCurrent ? [...this.bookings()] : [],
 
       currentPage: this.currentPage(),
+
       totalPages: this.totalPages(),
+
       pageSize: this.pageSize(),
 
       requestedPage: this.requestedPage,
-      resultsCurrent: this.resultsCurrent,
+
+      resultsCurrent,
 
       savedAt: Date.now(),
     };
   }
 
-  // -----------------------------------------
-  // BOOKINGS API LOADING
-  // -----------------------------------------
+  // ========================================
+  // LOAD BOOKINGS
+  // ========================================
 
   loadBookings(pageNumber: number = 1): void {
-    if (!this.isSameSession()) {
+    if (!this.isSameSession() || !Number.isSafeInteger(pageNumber) || pageNumber < 1) {
       return;
     }
 
-    if (!Number.isInteger(pageNumber) || pageNumber < 1) {
-      return;
-    }
-
-    // Keep existing bookings visible when refreshing the same page in the background.
     const isSameDisplayedPage = this.resultsCurrent && this.currentPage() === pageNumber;
+
+    this.cancelBookingsRequest();
 
     this.requestedPage = pageNumber;
 
-    this.loadError.set(null);
+    this.hasError.set(false);
 
     if (!isSameDisplayedPage) {
-      // A different page needs new results.Never display old page data as new page content.
       this.resultsCurrent = false;
+
       this.bookings.set([]);
 
       this.isLoading.set(true);
     } else {
-      // Background refresh should not replace valid cached content with placeholders.
+      // Preserve valid cached content.
       this.isLoading.set(false);
     }
 
-    const activeRequest = ++this.requestId;
+    const requestId = this.requestId;
 
-    this.bookingService
+    const isCurrent = (): boolean => this.isSameSession() && requestId === this.requestId;
+
+    this.bookingsRequest = this.bookingService
       .getBookings(pageNumber, this.pageSize())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response) => {
-          if (activeRequest !== this.requestId || !this.isSameSession()) {
+          if (!isCurrent()) {
             return;
           }
 
           this.bookings.set(response.data);
 
           this.currentPage.set(response.currentPage);
-          this.totalPages.set(response.totalPages);
+
+          this.totalPages.set(Math.max(1, response.totalPages));
 
           this.requestedPage = response.currentPage;
+
           this.resultsCurrent = true;
 
           this.isLoading.set(false);
-          this.loadError.set(null);
 
-          // Save updated booking/payment statuses.
+          this.hasError.set(false);
+
           this.saveCurrentState();
         },
 
         error: (error) => {
-          if (activeRequest !== this.requestId || !this.isSameSession()) {
+          if (!isCurrent()) {
             return;
           }
 
@@ -277,44 +306,45 @@ export class BookingsPageComponent implements OnInit, OnDestroy {
           this.isLoading.set(false);
 
           if (!isSameDisplayedPage) {
-            // No valid results exist for this request.
-            // Display Error State instead of Empty State.
             this.resultsCurrent = false;
 
-            this.loadError.set('Could not load your bookings. Please try again.');
+            this.hasError.set(true);
           } else {
-            // Background refresh failed.
-            // Keep previously restored bookings visible.
-            this.loadError.set(null);
+            // Keep valid cached results if
+            // a background refresh fails.
+            this.hasError.set(false);
           }
 
-          // Preserve the requested page for retry and the next navigation.
           this.saveCurrentState();
 
-          this.feedback.error('Could not load your bookings.', 'Bookings');
+          this.feedback.error(
+            this.translation.t(
+              isSameDisplayedPage ? 'booking.listRefreshError' : 'booking.listError',
+            ),
+            this.translation.t('nav.bookings'),
+          );
         },
       });
   }
 
-  // -----------------------------------------
-  // RETRY FAILED REQUEST
-  // -----------------------------------------
+  // ========================================
+  // RETRY
+  // ========================================
 
   retryLoad(): void {
-    if (this.isLoading()) {
+    if (this.isLoading() || !this.isSameSession()) {
       return;
     }
 
-    // Retry the page that actually failed,not automatically the first page.
     this.loadBookings(this.requestedPage);
   }
 
-  // -----------------------------------------
+  // ========================================
   // PAGINATION
-  // -----------------------------------------
+  // ========================================
 
   onPageChange(pageNumber: number): void {
-    if (!Number.isInteger(pageNumber) || pageNumber < 1 || pageNumber > this.totalPages()) {
+    if (!Number.isSafeInteger(pageNumber) || pageNumber < 1 || pageNumber > this.totalPages()) {
       return;
     }
 

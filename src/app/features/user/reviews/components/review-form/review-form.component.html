@@ -4,22 +4,24 @@
   <div class="grid gap-4 lg:grid-cols-[auto_1fr_auto] lg:items-end">
     <!-- Rating -->
     <div class="min-w-fit">
-      <p class="text-xs font-bold uppercase tracking-[0.14em] text-orange-500">
-        {{ review() ? 'Edit Review' : 'Write a Review' }}
+      <p class="text-xs font-bold uppercase tracking-[0.14em] rtl:tracking-normal text-orange-500">
+        {{ translation.t(review() ? 'reviews.edit' : 'reviews.write') }}
       </p>
 
       <h3 class="mt-1 text-base font-extrabold text-slate-900 dark:text-(--theme-text)">
-        {{ review() ? 'Update your experience' : 'Share your experience' }}
+        {{ translation.t(review() ? 'reviews.updateExperience' : 'reviews.shareExperience') }}
       </h3>
 
+      <!-- Rating Stars -->
       <div class="mt-3 flex items-center gap-1">
         @for (star of stars; track star) {
           <button
             type="button"
             (click)="selectRating(star)"
-            [attr.aria-label]="'Rate ' + star + ' out of 5'"
+            [disabled]="isSubmitting()"
+            [attr.aria-label]="ratingLabel(star)"
             [attr.aria-pressed]="star === rating()"
-            class="cursor-pointer text-2xl transition hover:scale-110"
+            class="cursor-pointer text-2xl transition hover:scale-110 disabled:cursor-not-allowed disabled:opacity-60"
             [class.text-amber-400]="star <= rating()"
             [class.text-slate-300]="star > rating()"
             [class.dark:text-slate-500]="star > rating()"
@@ -31,7 +33,7 @@
 
       @if (rating() > 0) {
         <p class="mt-1 text-xs font-medium text-slate-500 dark:text-(--theme-text-muted)">
-          {{ rating() }} out of 5
+          {{ ratingValue() }}
         </p>
       }
     </div>
@@ -39,35 +41,47 @@
     <!-- Comment -->
     <div>
       <label for="review-comment" class="text-sm font-bold text-slate-900 dark:text-(--theme-text)">
-        Your review
+        {{ translation.t('reviews.yourReview') }}
       </label>
 
       <textarea
         id="review-comment"
+        dir="auto"
         rows="3"
-        maxlength="500"
+        [attr.maxlength]="maximumCommentLength"
         [ngModel]="comment()"
         (ngModelChange)="comment.set($event)"
-        placeholder="Tell others what you thought about this event..."
-        class="mt-2 w-full resize-none rounded-xl border border-orange-100 bg-white/80 px-4 py-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:ring-2 focus:ring-orange-100 dark:border-(--theme-border) dark:bg-(--theme-surface-raised) dark:text-(--theme-text) dark:placeholder:text-(--theme-text-muted) dark:focus:border-orange-400 dark:focus:ring-orange-500/15"
+        [disabled]="isSubmitting()"
+        [placeholder]="translation.t('reviews.commentPlaceholder')"
+        class="mt-2 w-full resize-none rounded-xl border border-orange-100 bg-white/80 px-4 py-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:ring-2 focus:ring-orange-100 disabled:cursor-not-allowed disabled:opacity-70 dark:border-(--theme-border) dark:bg-(--theme-surface-raised) dark:text-(--theme-text) dark:placeholder:text-(--theme-text-muted) dark:focus:border-orange-400 dark:focus:ring-orange-500/15"
       ></textarea>
 
+      <!-- Character Count -->
       <div class="mt-1 flex justify-end">
         <span class="text-xs text-slate-400 dark:text-(--theme-text-muted)">
-          {{ comment().length }}/500
+          <bdi>
+            {{ localeFormat.formatNumber(comment().length) }}
+            /
+            {{ localeFormat.formatNumber(maximumCommentLength) }}
+          </bdi>
         </span>
       </div>
     </div>
 
     <!-- Actions -->
-    <div class="flex gap-2 lg:pb-5">
+    <div class="flex flex-wrap gap-2 lg:pb-5">
       <button
         type="button"
         (click)="submit()"
         [disabled]="rating() === 0 || !comment().trim() || isSubmitting()"
+        [attr.aria-busy]="isSubmitting()"
         class="cursor-pointer whitespace-nowrap rounded-xl bg-orange-500 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-orange-600 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {{ isSubmitting() ? 'Saving...' : review() ? 'Update Review' : 'Submit Review' }}
+        {{
+          translation.t(
+            isSubmitting() ? 'common.saving' : review() ? 'reviews.update' : 'reviews.submit'
+          )
+        }}
       </button>
 
       @if (review()) {
@@ -77,7 +91,7 @@
           [disabled]="isSubmitting()"
           class="cursor-pointer rounded-xl border border-orange-100 bg-white/70 px-4 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50 dark:border-(--theme-border) dark:bg-(--theme-surface-raised) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted)"
         >
-          Cancel
+          {{ translation.t('common.cancel') }}
         </button>
       }
     </div>

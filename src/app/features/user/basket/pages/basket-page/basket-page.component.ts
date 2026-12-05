@@ -1,15 +1,38 @@
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  OnDestroy,
+  signal,
+  untracked,
+} from '@angular/core';
+
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+
 import { Router, RouterLink } from '@angular/router';
 
+import { Observable, Subscription } from 'rxjs';
+
+import { AuthService } from '../../../../auth/services/auth.service';
+
 import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
+import { LanguageService } from '../../../../../core/services/language.service';
+import { TranslationService } from '../../../../../core/services/translation.service';
+import { LocaleFormatService } from '../../../../../core/services/locale-format.service';
+
+import type { TranslationKey } from '../../../../../core/localization/translations';
 
 import { SkeletonComponent } from '../../../../../shared/components/skeleton/skeleton.component';
 import { ErrorStateComponent } from '../../../../../shared/components/error-state/error-state.component';
 
 import { BasketItemComponent } from '../../components/basket-item/basket-item.component';
+
 import { BasketService } from '../../services/basket.service';
+
 import { BookingService } from '../../../booking/services/booking.service';
+
 import { PaymentService } from '../../../payment/services/payment.service';
 
 @Component({
@@ -19,32 +42,151 @@ import { PaymentService } from '../../../payment/services/payment.service';
   templateUrl: './basket-page.component.html',
   styleUrl: './basket-page.component.css',
 })
-export class BasketPageComponent implements OnInit {
+export class BasketPageComponent implements OnDestroy {
   // ========================================
   // DEPENDENCIES
   // ========================================
 
   private readonly basketService = inject(BasketService);
+
   private readonly bookingService = inject(BookingService);
+
   private readonly paymentService = inject(PaymentService);
+
+  private readonly authService = inject(AuthService);
+
   private readonly router = inject(Router);
+
   private readonly feedback = inject(UiFeedbackService);
+
   private readonly destroyRef = inject(DestroyRef);
+
+  private readonly languageService = inject(LanguageService);
+
+  readonly translation = inject(TranslationService);
+
+  readonly localeFormat = inject(LocaleFormatService);
+
+  // ========================================
+  // SESSION STATE
+  // ========================================
+
+  private readonly pageUserId = this.authService.getUserId();
+
+  private readonly pageSessionVersion = this.authService.getSessionVersion();
+
+  private destroyed = false;
 
   // ========================================
   // PAGE STATE
   // ========================================
 
   readonly isLoading = signal(true);
-  readonly errorMessage = signal<string | null>(null);
+
+  readonly hasError = signal(false);
+
   readonly isCheckingOut = signal(false);
 
+  readonly isMutating = signal(false);
+
+  readonly isBasketLanguageCurrent = computed(
+    () => this.basketService.loadedLanguageVersion() === this.languageService.languageVersion(),
+  );
+
+  readonly controlsDisabled = computed(
+    () =>
+      this.isLoading() ||
+      this.hasError() ||
+      this.isMutating() ||
+      this.isCheckingOut() ||
+      !this.isBasketLanguageCurrent(),
+  );
+
   // ========================================
-  // LIFECYCLE
+  // BASKET DATA
   // ========================================
 
-  ngOnInit(): void {
-    this.loadBasket();
+  readonly basketItems = computed(() => this.basketService.basket()?.items ?? []);
+
+  readonly itemCount = computed(() => this.basketService.basket()?.itemCount ?? 0);
+
+  readonly totalQuantity = computed(() => this.basketService.basket()?.totalQuantity ?? 0);
+
+  readonly totalPrice = computed(() => this.basketService.basket()?.totalPrice ?? 0);
+
+  readonly displayTotalPrice = computed(() =>
+    this.localeFormat.formatCurrency(this.totalPrice(), 'EGP'),
+  );
+
+  readonly hasUnavailableItems = computed(() =>
+    this.basketItems().some((item) => !item.isAvailable),
+  );
+
+  // ========================================
+  // REQUEST STATE
+  // ========================================
+
+  private requestId = 0;
+
+  private basketSubscription?: Subscription;
+
+  private requestedLanguageVersion: number | null = null;
+
+  // ========================================
+  // LIFECYCLE & LANGUAGE
+  // ========================================
+
+  constructor() {
+    effect(() => {
+      const version = this.languageService.languageVersion();
+
+      untracked(() => {
+        if (this.destroyed || version === this.requestedLanguageVersion) {
+          return;
+        }
+
+        this.loadBasket();
+      });
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.destroyed = true;
+
+    this.cancelBasketRequest();
+  }
+
+  // ========================================
+  // SESSION VALIDATION
+  // ========================================
+
+  private isSameSession(): boolean {
+    return (
+      !this.destroyed &&
+      this.pageUserId !== null &&
+      this.authService.getUserId() === this.pageUserId &&
+      this.authService.getSessionVersion() === this.pageSessionVersion
+    );
+  }
+
+  // ========================================
+  // REQUEST MANAGEMENT
+  // ========================================
+
+  private cancelBasketRequest(): void {
+    this.requestId++;
+
+    this.basketSubscription?.unsubscribe();
+
+    this.basketSubscription = undefined;
+  }
+
+  private isCurrentRequest(requestId: number, languageVersion: number): boolean {
+    return (
+      this.isSameSession() &&
+      requestId === this.requestId &&
+      languageVersion === this.languageService.languageVersion()
+    );
   }
 
   // ========================================
@@ -52,24 +194,120 @@ export class BasketPageComponent implements OnInit {
   // ========================================
 
   loadBasket(): void {
-    this.isLoading.set(true);
-    this.errorMessage.set(null);
+    if (!this.isSameSession()) {
+      this.isLoading.set(false);
+      return;
+    }
 
-    this.basketService
+    const languageVersion = this.languageService.languageVersion();
+
+    this.requestedLanguageVersion = languageVersion;
+
+    this.cancelBasketRequest();
+
+    this.isLoading.set(true);
+    this.hasError.set(false);
+
+    // Refresh after the current mutation finishes.
+    if (this.isMutating() || this.isCheckingOut()) {
+      return;
+    }
+
+    const requestId = this.requestId;
+
+    this.basketSubscription = this.basketService
       .getBasket()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
+          if (!this.isCurrentRequest(requestId, languageVersion)) {
+            return;
+          }
+
           this.isLoading.set(false);
+          this.hasError.set(false);
         },
 
         error: (error) => {
-          console.error('Failed to load basket', error);
+          if (!this.isCurrentRequest(requestId, languageVersion)) {
+            return;
+          }
+
+          console.error('Failed to load basket:', error);
 
           this.isLoading.set(false);
-          this.errorMessage.set('Could not load your basket. Please try again.');
+          this.hasError.set(true);
         },
       });
+  }
+
+  // ========================================
+  // RETRY
+  // ========================================
+
+  retryLoad(): void {
+    if (!this.isLoading() && !this.isMutating() && !this.isCheckingOut()) {
+      this.loadBasket();
+    }
+  }
+
+  // ========================================
+  // BASKET MUTATION MANAGEMENT
+  // ========================================
+
+  private runMutation<T>(
+    request: Observable<T>,
+    errorKey: TranslationKey,
+    successKey?: TranslationKey,
+    feedbackType: 'success' | 'remove' = 'success',
+  ): void {
+    if (!this.isSameSession() || this.controlsDisabled()) {
+      return;
+    }
+
+    this.cancelBasketRequest();
+
+    this.isMutating.set(true);
+
+    // Do not cancel business mutations
+    // because the language changes.
+    request.subscribe({
+      next: () => {
+        if (!this.isSameSession()) {
+          return;
+        }
+
+        this.isMutating.set(false);
+
+        if (successKey) {
+          const message = this.translation.t(successKey);
+
+          const title = this.translation.t('nav.basket');
+
+          if (feedbackType === 'remove') {
+            this.feedback.remove(message, title);
+          } else {
+            this.feedback.success(message, title);
+          }
+        }
+
+        this.loadBasket();
+      },
+
+      error: (error) => {
+        if (!this.isSameSession()) {
+          return;
+        }
+
+        console.error('Basket mutation failed:', error);
+
+        this.isMutating.set(false);
+
+        this.feedback.error(this.translation.t(errorKey), this.translation.t('nav.basket'));
+
+        this.loadBasket();
+      },
+    });
   }
 
   // ========================================
@@ -77,16 +315,23 @@ export class BasketPageComponent implements OnInit {
   // ========================================
 
   updateQuantity(itemId: string, quantity: number): void {
-    this.basketService
-      .updateItemQuantity(itemId, quantity)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        error: (error) => {
-          console.error('Failed to update basket item', error);
+    const item = this.basketItems().find((currentItem) => currentItem.itemId === itemId);
 
-          this.feedback.error('Could not update the quantity.', 'Basket');
-        },
-      });
+    if (
+      !item ||
+      !item.isAvailable ||
+      !Number.isSafeInteger(quantity) ||
+      quantity < item.minimumQuantity ||
+      quantity > item.maximumQuantity ||
+      quantity === item.quantity
+    ) {
+      return;
+    }
+
+    this.runMutation(
+      this.basketService.updateItemQuantity(itemId, quantity),
+      'basket.quantityError',
+    );
   }
 
   // ========================================
@@ -94,20 +339,18 @@ export class BasketPageComponent implements OnInit {
   // ========================================
 
   removeItem(itemId: string): void {
-    this.basketService
-      .removeItem(itemId)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.feedback.remove('Item removed from your basket', 'Basket');
-        },
+    const exists = this.basketItems().some((item) => item.itemId === itemId);
 
-        error: (error) => {
-          console.error('Failed to remove basket item', error);
+    if (!exists) {
+      return;
+    }
 
-          this.feedback.error('Could not remove this item from your basket.', 'Basket');
-        },
-      });
+    this.runMutation(
+      this.basketService.removeItem(itemId),
+      'basket.removeError',
+      'basket.itemRemoved',
+      'remove',
+    );
   }
 
   // ========================================
@@ -115,20 +358,11 @@ export class BasketPageComponent implements OnInit {
   // ========================================
 
   clearBasket(): void {
-    this.basketService
-      .clearBasket()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.feedback.success('Your basket has been cleared', 'Basket');
-        },
+    if (this.itemCount() === 0) {
+      return;
+    }
 
-        error: (error) => {
-          console.error('Failed to clear basket', error);
-
-          this.feedback.error('Could not clear your basket.', 'Basket');
-        },
-      });
+    this.runMutation(this.basketService.clearBasket(), 'basket.clearError', 'basket.cleared');
   }
 
   // ========================================
@@ -136,73 +370,94 @@ export class BasketPageComponent implements OnInit {
   // ========================================
 
   proceedToCheckout(): void {
-    if (this.itemCount === 0 || this.hasUnavailableItems || this.isCheckingOut()) {
+    if (
+      !this.isSameSession() ||
+      this.controlsDisabled() ||
+      this.itemCount() === 0 ||
+      this.hasUnavailableItems()
+    ) {
       return;
     }
 
     this.isCheckingOut.set(true);
 
+    this.cancelBasketRequest();
+
+    // Language changes must never repeat this POST.
     this.bookingService.createBooking().subscribe({
       next: (booking) => {
-        this.basketService.loadBasket();
-
-        if (booking.totalPrice === 0) {
-          this.isCheckingOut.set(false);
-          this.router.navigate(['/bookings', booking.bookingId]);
+        if (!this.isSameSession()) {
           return;
         }
 
-        this.paymentService.createCheckout(booking.bookingId).subscribe({
-          next: (payment) => {
-            sessionStorage.setItem('paymentBookingId', booking.bookingId.toString());
+        this.basketService.loadBasket();
 
-            window.location.href = payment.checkoutUrl;
-          },
+        // Free booking.
+        if (booking.totalPrice === 0) {
+          this.router.navigate(['/bookings', booking.bookingId]);
 
-          error: (error) => {
-            console.error('Failed to create payment checkout', error);
+          return;
+        }
 
-            this.isCheckingOut.set(false);
-
-            this.feedback.error(
-              'Could not start the payment process. Please try again.',
-              'Payment',
-            );
-          },
-        });
+        // Paid booking.
+        this.startPayment(booking.bookingId);
       },
 
       error: (error) => {
-        console.error('Failed to create booking', error);
+        if (!this.isSameSession()) {
+          return;
+        }
+
+        console.error('Failed to create booking:', error);
 
         this.isCheckingOut.set(false);
 
-        this.feedback.error('Could not create your booking. Please try again.', 'Booking');
+        this.feedback.error(
+          this.translation.t('basket.bookingError'),
+          this.translation.t('basket.bookingTitle'),
+        );
+
+        this.loadBasket();
       },
     });
   }
 
   // ========================================
-  // BASKET DATA
+  // PAYMENT
   // ========================================
 
-  get basketItems() {
-    return this.basketService.basket()?.items ?? [];
-  }
+  private startPayment(bookingId: number): void {
+    if (!this.isSameSession()) {
+      return;
+    }
 
-  get itemCount(): number {
-    return this.basketService.basket()?.itemCount ?? 0;
-  }
+    this.paymentService.createCheckout(bookingId).subscribe({
+      next: (payment) => {
+        if (!this.isSameSession()) {
+          return;
+        }
 
-  get totalQuantity(): number {
-    return this.basketService.basket()?.totalQuantity ?? 0;
-  }
+        sessionStorage.setItem('paymentBookingId', bookingId.toString());
 
-  get totalPrice(): number {
-    return this.basketService.basket()?.totalPrice ?? 0;
-  }
+        window.location.href = payment.checkoutUrl;
+      },
 
-  get hasUnavailableItems(): boolean {
-    return this.basketItems.some((item) => !item.isAvailable);
+      error: (error) => {
+        if (!this.isSameSession()) {
+          return;
+        }
+
+        console.error('Failed to create payment checkout:', error);
+
+        this.feedback.error(
+          this.translation.t('basket.paymentError'),
+          this.translation.t('basket.paymentTitle'),
+        );
+
+        // Booking already exists.
+        // Continue from its details page.
+        this.router.navigate(['/bookings', bookingId]);
+      },
+    });
   }
 }

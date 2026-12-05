@@ -1,5 +1,28 @@
 import type { Language } from '../services/language.service';
+
 import { eventsEn, eventsAr } from './events.translations';
+
+import { eventDetailsEn, eventDetailsAr } from './event-details.translations';
+
+import { favoritesEn, favoritesAr } from './favorites.translations';
+
+import { basketEn, basketAr } from './basket.translations';
+
+import {paymentEn, paymentAr} from './payment.translations';
+
+import {bookingEn,bookingAr} from './booking.translations';
+
+import {calendarEn,calendarAr} from './calendar.translations';
+
+import {notificationsEn,notificationsAr} from './notifications.translations';
+
+import {reviewsEn,reviewsAr} from './reviews.translations';
+
+import {interestsEn, interestsAr} from './interests.translations';
+
+import {exploreEn,exploreAr} from './explore.translations';
+
+import {forYouEn,forYouAr} from './for-you.translations';
 
 const en = {
   // Common actions
@@ -146,6 +169,39 @@ const en = {
 
   // Events feature
   ...eventsEn,
+
+  // Event details feature
+  ...eventDetailsEn,
+
+  // Favorites feature
+  ...favoritesEn,
+
+  // Basket feature
+  ...basketEn,
+
+  // Payment feature
+  ...paymentEn,
+
+  // Booking feature
+  ...bookingEn,
+
+  // Calendar feature
+  ...calendarEn,
+
+  // Notifications feature
+  ...notificationsEn,
+
+  // Reviews feature
+  ...reviewsEn,
+
+  // Interests feature
+  ...interestsEn,
+
+  // Explore feature
+  ...exploreEn,
+
+  // For You feature
+  ...forYouEn,
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -293,6 +349,39 @@ const ar: Record<TranslationKey, string> = {
 
   // Events feature
   ...eventsAr,
+
+  // Event details feature
+  ...eventDetailsAr,
+
+  // Favorites feature
+  ...favoritesAr,
+
+  // Basket feature
+  ...basketAr,
+
+  // Payment feature
+  ...paymentAr,
+
+  // Booking feature
+  ...bookingAr,
+
+  // Calendar feature
+  ...calendarAr,
+
+  // Notifications feature
+  ...notificationsAr,
+
+  // Reviews feature
+  ...reviewsAr,
+
+  // Interests feature
+  ...interestsAr,
+
+  // Explore feature
+  ...exploreAr,
+
+  // For You feature
+  ...forYouAr,
 };
 
 export const translations: Readonly<Record<Language, Readonly<Record<TranslationKey, string>>>> = {

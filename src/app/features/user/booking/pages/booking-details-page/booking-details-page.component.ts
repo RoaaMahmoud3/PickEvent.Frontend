@@ -1,9 +1,21 @@
-import { CommonModule } from '@angular/common';
+import { NgClass } from '@angular/common';
 
-import { Component, DestroyRef, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  OnDestroy,
+  OnInit,
+  signal,
+  untracked,
+} from '@angular/core';
 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+
 import { ActivatedRoute, RouterLink } from '@angular/router';
+
 import { Subscription } from 'rxjs';
 
 import { LucideCalendarDays, LucideMapPin, LucideTicket, LucideUsers } from '@lucide/angular';
@@ -17,12 +29,19 @@ import {
 
 import { BookingDetailsResponse, BookingItemDetailsResponse } from '../../models/booking.model';
 
+import { AuthService } from '../../../../auth/services/auth.service';
+
 import { BookingService } from '../../services/booking.service';
+import { BookingDisplayService } from '../../services/booking-display.service';
+
 import { PaymentService } from '../../../payment/services/payment.service';
 
 import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
+import { TranslationService } from '../../../../../core/services/translation.service';
+import { LanguageService } from '../../../../../core/services/language.service';
 
-import { CalendarDateService } from '../../../calendar/services/calendar-date.service';
+import type { TranslationKey } from '../../../../../core/localization/translations';
+
 import { CalendarSelectionService } from '../../../calendar/services/calendar-selection.service';
 
 import { SkeletonComponent } from '../../../../../shared/components/skeleton/skeleton.component';
@@ -32,7 +51,7 @@ import { ErrorStateComponent } from '../../../../../shared/components/error-stat
   selector: 'app-booking-details-page',
   standalone: true,
   imports: [
-    CommonModule,
+    NgClass,
     RouterLink,
     LucideCalendarDays,
     LucideMapPin,
@@ -45,86 +64,183 @@ import { ErrorStateComponent } from '../../../../../shared/components/error-stat
   styleUrl: './booking-details-page.component.css',
 })
 export class BookingDetailsPageComponent implements OnInit, OnDestroy {
-  // -----------------------------------------
-  // DEPENDENCY INJECTION
-  // -----------------------------------------
+  // ========================================
+  // DEPENDENCIES
+  // ========================================
 
   private readonly route = inject(ActivatedRoute);
+
   private readonly destroyRef = inject(DestroyRef);
 
+  private readonly authService = inject(AuthService);
+
   private readonly bookingService = inject(BookingService);
+
   private readonly paymentService = inject(PaymentService);
 
   private readonly feedback = inject(UiFeedbackService);
-  private readonly dates = inject(CalendarDateService);
+
+  private readonly languageService = inject(LanguageService);
+
+  readonly translation = inject(TranslationService);
+
+  readonly display = inject(BookingDisplayService);
 
   readonly calendar = inject(CalendarSelectionService);
 
-  // -----------------------------------------
-  // BOOKING AND UI STATE
-  // -----------------------------------------
+  // ========================================
+  // SESSION STATE
+  // ========================================
+
+  private readonly pageUserId = this.authService.getUserId();
+
+  private readonly pageSessionVersion = this.authService.getSessionVersion();
+
+  private initialized = false;
+
+  private destroyed = false;
+
+  // ========================================
+  // BOOKING STATE
+  // ========================================
 
   readonly booking = signal<BookingDetailsResponse | null>(null);
 
   readonly qrCodes = signal<Record<number, string>>({});
 
   readonly isLoading = signal(true);
-  readonly loadError = signal<string | null>(null);
+
+  readonly loadError = signal<TranslationKey | null>(null);
+
   readonly hasInvalidBookingId = signal(false);
 
-  // Payment loading is separate from page loading.
-  // Retrying payment must not replace the page with a Skeleton.
   readonly isRetryingPayment = signal(false);
 
-  // -----------------------------------------
+  private readonly loadedLanguageVersion = signal<number | null>(null);
+
+  readonly isLanguageCurrent = computed(
+    () => this.loadedLanguageVersion() === this.languageService.languageVersion(),
+  );
+
+  // ========================================
+  // STATUS DISPLAY
+  // ========================================
+
+  readonly bookingStatusClass = computed(() => getBookingStatusClass(this.booking()?.status));
+
+  readonly paymentStatusClass = computed(() =>
+    getPaymentStatusClass(this.booking()?.paymentStatus),
+  );
+
+  readonly isConfirmed = computed(() => this.booking()?.status.toLowerCase() === 'confirmed');
+
+  // ========================================
   // REQUEST MANAGEMENT
-  // -----------------------------------------
+  // ========================================
 
   private bookingId: number | null = null;
+
   private bookingRequest?: Subscription;
 
-  // Used to ignore responses from outdated requests,
-  // including asynchronous QR code generation.
   private requestVersion = 0;
 
-  private destroyed = false;
+  private requestedLanguageVersion: number | null = null;
 
-  // -----------------------------------------
+  // Separate route identity from language
+  // and GET request versions.
+
+  private bookingIdentityVersion = 0;
+
+  // ========================================
+  // QR GENERATION STATE
+  // ========================================
+
+  private qrGenerationVersion = 0;
+
+  private activeQrSignature: string | null = null;
+
+  private completedQrSignature: string | null = null;
+
+  // ========================================
+  // PAYMENT ELIGIBILITY
+  // ========================================
+
+  readonly canRetryPayment = computed(() => {
+    const booking = this.booking();
+
+    if (!booking) {
+      return false;
+    }
+
+    const paymentStatus = booking.paymentStatus?.toLowerCase();
+
+    return (
+      this.isLanguageCurrent() &&
+      !this.isLoading() &&
+      !this.loadError() &&
+      booking.status.toLowerCase() === 'pending' &&
+      booking.totalPrice > 0 &&
+      (!paymentStatus || paymentStatus === 'pending' || paymentStatus === 'failed')
+    );
+  });
+
+  // ========================================
+  // LANGUAGE EFFECT
+  // ========================================
+
+  constructor() {
+    effect(() => {
+      const version = this.languageService.languageVersion();
+
+      untracked(() => {
+        if (
+          !this.initialized ||
+          !this.isSameSession() ||
+          this.bookingId === null ||
+          version === this.requestedLanguageVersion
+        ) {
+          return;
+        }
+
+        // Refresh localized details only.
+        // Do not restart payment or clear QR
+        // codes just because language changes.
+        this.loadBooking(this.bookingId);
+      });
+    });
+  }
+
+  // ========================================
   // LIFECYCLE
-  // -----------------------------------------
+  // ========================================
 
   ngOnInit(): void {
+    this.initialized = true;
+
     this.calendar.refresh();
 
-    // Listen for route changes so the correct booking
-    // is loaded even when Angular reuses this component.
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      if (!this.isSameSession()) {
+        return;
+      }
+
       const rawId = params.get('bookingId');
 
       const parsedId = rawId === null || rawId.trim() === '' ? NaN : Number(rawId);
 
-      // Booking IDs must be valid positive integers.
-      // Invalid IDs display an Error State instead
-      // of leaving the page blank.
       if (!Number.isSafeInteger(parsedId) || parsedId <= 0) {
-        this.bookingId = null;
-
-        this.invalidateCurrentRequest();
-
-        this.booking.set(null);
-        this.qrCodes.set({});
-
-        this.isLoading.set(false);
-        this.hasInvalidBookingId.set(true);
-
-        this.loadError.set(
-          'This booking link is invalid. Please return to My Bookings and select a booking.',
-        );
+        this.handleInvalidBookingId();
 
         return;
       }
 
-      this.bookingId = parsedId;
+      // Angular may reuse this component
+      // for a different booking ID.
+      if (this.bookingId !== parsedId) {
+        this.resetBookingIdentity();
+
+        this.bookingId = parsedId;
+      }
 
       this.loadBooking(parsedId);
     });
@@ -133,110 +249,207 @@ export class BookingDetailsPageComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroyed = true;
 
-    // Cancel any active booking request and invalidate
-    // pending asynchronous QR generation.
     this.invalidateCurrentRequest();
+
+    this.invalidateQrGeneration();
+
+    this.bookingIdentityVersion++;
   }
 
-  // -----------------------------------------
-  // BOOKING LOADING AND ERROR HANDLING
-  // -----------------------------------------
+  // ========================================
+  // SESSION VALIDATION
+  // ========================================
 
-  loadBooking(bookingId: number): void {
-    // Prevent an older API response from overwriting
-    // the booking currently being requested.
+  private isSameSession(): boolean {
+    return (
+      !this.destroyed &&
+      this.pageUserId !== null &&
+      this.authService.getUserId() === this.pageUserId &&
+      this.authService.getSessionVersion() === this.pageSessionVersion
+    );
+  }
+
+  // ========================================
+  // BOOKING IDENTITY
+  // ========================================
+
+  private resetBookingIdentity(): void {
+    this.bookingIdentityVersion++;
+
     this.invalidateCurrentRequest();
 
-    const currentVersion = this.requestVersion;
+    this.invalidateQrGeneration();
 
-    // Reset only booking-related display state.
-    // Calendar and payment business logic remain separate.
     this.booking.set(null);
-    this.qrCodes.set({});
+
+    this.loadedLanguageVersion.set(null);
+
+    this.isRetryingPayment.set(false);
 
     this.loadError.set(null);
+
     this.hasInvalidBookingId.set(false);
+
+    this.requestedLanguageVersion = null;
+  }
+
+  private handleInvalidBookingId(): void {
+    this.resetBookingIdentity();
+
+    this.bookingId = null;
+
+    this.isLoading.set(false);
+
+    this.hasInvalidBookingId.set(true);
+
+    this.loadError.set('booking.invalidLink');
+  }
+
+  // ========================================
+  // REQUEST MANAGEMENT
+  // ========================================
+
+  private invalidateCurrentRequest(): void {
+    this.requestVersion++;
+
+    this.bookingRequest?.unsubscribe();
+
+    this.bookingRequest = undefined;
+  }
+
+  private isCurrentRequest(
+    requestVersion: number,
+    bookingId: number,
+    languageVersion: number,
+  ): boolean {
+    return (
+      this.isSameSession() &&
+      requestVersion === this.requestVersion &&
+      bookingId === this.bookingId &&
+      languageVersion === this.languageService.languageVersion()
+    );
+  }
+
+  // ========================================
+  // LOAD BOOKING DETAILS
+  // ========================================
+
+  loadBooking(bookingId: number): void {
+    if (!this.isSameSession() || bookingId !== this.bookingId) {
+      return;
+    }
+
+    this.invalidateCurrentRequest();
+
+    const requestVersion = this.requestVersion;
+
+    const languageVersion = this.languageService.languageVersion();
+
+    this.requestedLanguageVersion = languageVersion;
+
+    this.loadError.set(null);
+
+    this.hasInvalidBookingId.set(false);
+
     this.isLoading.set(true);
+
+    // Preserve the existing booking identity
+    // and QR state while localized data loads.
+
+    const isCurrent = (): boolean =>
+      this.isCurrentRequest(requestVersion, bookingId, languageVersion);
 
     this.bookingRequest = this.bookingService
       .getBookingById(bookingId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response) => {
-          if (!this.isCurrentRequest(currentVersion)) {
+          if (!isCurrent()) {
+            return;
+          }
+
+          if (response.bookingId !== bookingId) {
+            this.handleLoadError('booking.detailsError');
+
             return;
           }
 
           this.booking.set(response);
+
+          this.loadedLanguageVersion.set(languageVersion);
+
           this.isLoading.set(false);
 
-          // QR codes are generated only for confirmed bookings.
-          if (response.status.toLowerCase() === 'confirmed') {
-            void this.generateQrCodes(response, currentVersion);
-          } else {
-            this.qrCodes.set({});
-          }
+          this.loadError.set(null);
+
+          // Generate QR codes only when their
+          // actual payload has changed.
+          this.syncQrCodes(response);
         },
 
         error: (error) => {
-          if (!this.isCurrentRequest(currentVersion)) {
+          if (!isCurrent()) {
             return;
           }
 
-          console.error('Failed to load booking', error);
+          console.error('Failed to load booking:', error);
 
-          this.booking.set(null);
-          this.qrCodes.set({});
-          this.isLoading.set(false);
-
-          // Provide a useful message according to
-          // the failure returned by the API.
           if (error?.status === 404) {
-            this.loadError.set('This booking could not be found. Please check My Bookings.');
+            this.handleLoadError('booking.notFound');
           } else if (error?.status === 403) {
-            this.loadError.set('You do not have permission to view this booking.');
+            this.handleLoadError('booking.accessDenied');
           } else {
-            this.loadError.set('Could not load your booking details. Please try again.');
+            this.handleLoadError('booking.detailsError');
           }
-
-          this.feedback.error('Could not load your booking details.', 'Booking');
         },
       });
   }
 
+  // ========================================
+  // LOAD ERROR
+  // ========================================
+
+  private handleLoadError(key: TranslationKey): void {
+    this.booking.set(null);
+
+    this.loadedLanguageVersion.set(null);
+
+    this.invalidateQrGeneration();
+
+    this.isLoading.set(false);
+
+    this.loadError.set(key);
+
+    this.feedback.error(this.translation.t(key), this.translation.t('booking.booking'));
+  }
+
+  // ========================================
+  // RETRY LOADING
+  // ========================================
+
   retryLoad(): void {
-    // Retry the original booking ID.
-    // Ignore duplicate attempts while loading.
-    if (this.bookingId === null || this.isLoading()) {
+    if (this.bookingId === null || this.isLoading() || !this.isSameSession()) {
       return;
     }
 
     this.loadBooking(this.bookingId);
   }
 
-  // -----------------------------------------
-  // REQUEST SAFETY
-  // -----------------------------------------
+  // ========================================
+  // CALENDAR ELIGIBILITY
+  // ========================================
 
-  private invalidateCurrentRequest(): void {
-    this.requestVersion++;
+  canAdd(item: BookingItemDetailsResponse): boolean {
+    const booking = this.booking();
 
-    this.bookingRequest?.unsubscribe();
-    this.bookingRequest = undefined;
-  }
-
-  private isCurrentRequest(version: number): boolean {
-    return !this.destroyed && version === this.requestVersion;
-  }
-
-  // -----------------------------------------
-  // CALENDAR ACTIONS
-  // -----------------------------------------
-
-  // Calendar availability depends on booking confirmation,
-  // not whether the event has a session or time slot.
-  canAdd(_item: BookingItemDetailsResponse): boolean {
-    return this.booking()?.status.toLowerCase() === 'confirmed';
+    return (
+      this.isSameSession() &&
+      this.isLanguageCurrent() &&
+      !this.isLoading() &&
+      !this.loadError() &&
+      booking?.status.toLowerCase() === 'confirmed' &&
+      booking.items.some((currentItem) => currentItem.bookingItemId === item.bookingItemId)
+    );
   }
 
   isAdded(item: BookingItemDetailsResponse): boolean {
@@ -244,6 +457,10 @@ export class BookingDetailsPageComponent implements OnInit, OnDestroy {
 
     return booking ? this.calendar.isSaved(booking.bookingId, item.bookingItemId) : false;
   }
+
+  // ========================================
+  // CALENDAR ACTIONS
+  // ========================================
 
   toggleCalendar(item: BookingItemDetailsResponse): void {
     const booking = this.booking();
@@ -258,84 +475,179 @@ export class BookingDetailsPageComponent implements OnInit, OnDestroy {
       ? this.calendar.remove(booking.bookingId, item.bookingItemId)
       : this.calendar.add(booking.bookingId, item.bookingItemId);
 
+    const title = this.translation.t('nav.calendar');
+
     if (!success) {
-      this.feedback.error('Could not update your calendar.', 'Calendar');
+      this.feedback.error(this.translation.t('booking.calendar.updateError'), title);
 
       return;
     }
 
     this.feedback.success(
-      wasAdded ? 'Removed from My Calendar.' : 'Added to My Calendar.',
-      'Calendar',
+      this.translation.t(wasAdded ? 'booking.calendar.removed' : 'booking.calendar.added'),
+      title,
     );
   }
 
-  // -----------------------------------------
-  // DATE AND TIME FORMATTING
-  // -----------------------------------------
-
-  // Reuse the existing calendar date service
-  // to preserve the application's formatting behavior.
-  sessionDate(value: string | null): string {
-    return this.dates.formatDate(value);
-  }
-
-  sessionTime(value: string | null): string {
-    return this.dates.formatTime(value);
-  }
-
-  // -----------------------------------------
+  // ========================================
   // PAYMENT RETRY
-  // -----------------------------------------
+  // ========================================
 
   retryPayment(): void {
     const booking = this.booking();
 
-    // Only eligible pending bookings can retry payment.
-    // Prevent duplicate checkout requests.
-    if (!booking || !this.canRetryPayment || this.isRetryingPayment()) {
+    if (!booking || !this.isSameSession() || !this.canRetryPayment() || this.isRetryingPayment()) {
       return;
     }
 
+    const bookingId = booking.bookingId;
+
+    const identityVersion = this.bookingIdentityVersion;
+
     this.isRetryingPayment.set(true);
 
-    this.paymentService
-      .createCheckout(booking.bookingId)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (payment) => {
-          // Preserve the existing Paymob return-flow behavior.
-          sessionStorage.setItem('paymentBookingId', booking.bookingId.toString());
+    // Payment mutation is independent of
+    // the language and details GET requests.
 
-          window.location.href = payment.checkoutUrl;
-        },
+    const isCurrentPayment = (): boolean =>
+      this.isSameSession() &&
+      bookingId === this.bookingId &&
+      identityVersion === this.bookingIdentityVersion;
 
-        error: (error) => {
-          console.error('Failed to retry payment', error);
+    this.paymentService.createCheckout(bookingId).subscribe({
+      next: (payment) => {
+        if (!isCurrentPayment()) {
+          return;
+        }
 
-          this.isRetryingPayment.set(false);
+        sessionStorage.setItem('paymentBookingId', bookingId.toString());
 
-          this.feedback.error(
-            'Could not restart the payment process. Please try again.',
-            'Payment',
-          );
-        },
-      });
+        window.location.href = payment.checkoutUrl;
+      },
+
+      error: (error) => {
+        if (!isCurrentPayment()) {
+          return;
+        }
+
+        console.error('Failed to retry payment:', error);
+
+        this.isRetryingPayment.set(false);
+
+        this.feedback.error(
+          this.translation.t('booking.retryPaymentError'),
+          this.translation.t('booking.payment'),
+        );
+      },
+    });
   }
 
-  // -----------------------------------------
-  // QR CODE GENERATION
-  // -----------------------------------------
+  // ========================================
+  // QR PAYLOAD
+  // ========================================
+
+  private getQrValue(booking: BookingDetailsResponse, item: BookingItemDetailsResponse): string {
+    // Never localize identifiers or change
+    // the original ticket payload format.
+
+    return `BOOKING:${booking.bookingReference}|ITEM:${item.bookingItemId}|EVENT:${item.eventId}`;
+  }
+
+  // ========================================
+  // QR SIGNATURE
+  // ========================================
+
+  private getQrSignature(booking: BookingDetailsResponse): string {
+    const payloads = booking.items.map((item) => this.getQrValue(booking, item)).sort();
+
+    return JSON.stringify({
+      bookingId: booking.bookingId,
+      payloads,
+    });
+  }
+
+  // ========================================
+  // INVALIDATE QR GENERATION
+  // ========================================
+
+  private invalidateQrGeneration(): void {
+    this.qrGenerationVersion++;
+
+    this.activeQrSignature = null;
+
+    this.completedQrSignature = null;
+
+    this.qrCodes.set({});
+  }
+
+  // ========================================
+  // SYNCHRONIZE QR CODES
+  // ========================================
+
+  private syncQrCodes(booking: BookingDetailsResponse): void {
+    if (booking.status.toLowerCase() !== 'confirmed') {
+      this.invalidateQrGeneration();
+
+      return;
+    }
+
+    const signature = this.getQrSignature(booking);
+
+    // Reuse completed QR codes.
+    if (signature === this.completedQrSignature) {
+      return;
+    }
+
+    // Do not start another generation
+    // for the same unchanged payload.
+    if (signature === this.activeQrSignature) {
+      return;
+    }
+
+    this.invalidateQrGeneration();
+
+    this.activeQrSignature = signature;
+
+    const generationVersion = this.qrGenerationVersion;
+
+    void this.generateQrCodes(booking, signature, generationVersion);
+  }
+
+  // ========================================
+  // QR REQUEST VALIDATION
+  // ========================================
+
+  private isCurrentQrGeneration(
+    bookingId: number,
+    generationVersion: number,
+    signature: string,
+  ): boolean {
+    return (
+      this.isSameSession() &&
+      bookingId === this.bookingId &&
+      generationVersion === this.qrGenerationVersion &&
+      signature === this.activeQrSignature &&
+      this.booking()?.status.toLowerCase() === 'confirmed'
+    );
+  }
+
+  // ========================================
+  // GENERATE QR CODES
+  // ========================================
 
   private async generateQrCodes(
     booking: BookingDetailsResponse,
-    requestVersion: number,
+    signature: string,
+    generationVersion: number,
   ): Promise<void> {
+    const isCurrent = (): boolean =>
+      this.isCurrentQrGeneration(booking.bookingId, generationVersion, signature);
+
     try {
       const codes: Record<number, string> = {};
 
       for (const item of booking.items) {
-        if (!this.isCurrentRequest(requestVersion)) {
+        if (!isCurrent()) {
           return;
         }
 
@@ -345,50 +657,28 @@ export class BookingDetailsPageComponent implements OnInit, OnDestroy {
         });
       }
 
-      // QR generation is asynchronous. An older booking
-      // must never replace the QR codes of a newer booking.
-      if (!this.isCurrentRequest(requestVersion)) {
+      if (!isCurrent()) {
         return;
       }
 
       this.qrCodes.set(codes);
+
+      this.completedQrSignature = signature;
+
+      this.activeQrSignature = null;
     } catch (error) {
-      if (!this.isCurrentRequest(requestVersion)) {
+      if (!isCurrent()) {
         return;
       }
 
-      console.error('Failed to generate QR codes', error);
+      console.error('Failed to generate QR codes:', error);
 
-      this.feedback.error('Could not generate the booking QR code.', 'Booking');
+      this.activeQrSignature = null;
+
+      this.feedback.error(
+        this.translation.t('booking.qrError'),
+        this.translation.t('booking.booking'),
+      );
     }
-  }
-
-  private getQrValue(booking: BookingDetailsResponse, item: BookingItemDetailsResponse): string {
-    // Preserve the existing QR ticket payload format.
-    return `BOOKING:${booking.bookingReference}|ITEM:${item.bookingItemId}|EVENT:${item.eventId}`;
-  }
-
-  // -----------------------------------------
-  // PAYMENT ELIGIBILITY AND STATUS HELPERS
-  // -----------------------------------------
-
-  get canRetryPayment(): boolean {
-    const booking = this.booking();
-
-    const paymentStatus = booking?.paymentStatus?.toLowerCase();
-
-    return (
-      booking?.status.toLowerCase() === 'pending' &&
-      booking.totalPrice > 0 &&
-      (!paymentStatus || paymentStatus === 'pending' || paymentStatus === 'failed')
-    );
-  }
-
-  get bookingStatusClass(): string {
-    return getBookingStatusClass(this.booking()?.status);
-  }
-
-  get paymentStatusClass(): string {
-    return getPaymentStatusClass(this.booking()?.paymentStatus);
   }
 }

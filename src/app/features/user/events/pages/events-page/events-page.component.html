@@ -3,14 +3,16 @@
     <!-- Page heading -->
     <div class="py-14 text-center">
       <h1 class="text-4xl font-extrabold leading-tight text-slate-900 dark:text-(--theme-text)">
-        Find Your Next
-        <span class="text-(--orange-3)">Event</span>
+        {{ translation.t('events.headingStart') }}
+        <span class="text-(--orange-3)">
+          {{ translation.t('events.headingHighlight') }}
+        </span>
       </h1>
 
       <span
         class="mt-4 inline-flex rounded-full bg-orange-100 px-4 py-1.5 text-sm font-bold text-(--orange-4) dark:bg-(--theme-surface-muted) dark:text-orange-300"
       >
-        Discover What's Happening
+        {{ translation.t('events.discover') }}
       </span>
     </div>
 
@@ -19,7 +21,7 @@
       class="relative z-20 mb-8 rounded-3xl border-3 border-orange-100 bg-white/70 px-6 py-5 shadow-md backdrop-blur-sm dark:border-(--theme-border) dark:bg-(--theme-surface)/95 dark:shadow-xl"
     >
       <div
-        class="pointer-events-none absolute right-0 top-0 h-24 w-24 rounded-bl-full bg-orange-100/70 dark:bg-purple-500/10"
+        class="pointer-events-none absolute inset-e-0 top-0 h-24 w-24 rounded-bl-full rtl:rounded-bl-none rtl:rounded-br-full bg-orange-100/70 dark:bg-purple-500/10"
       ></div>
 
       <div class="relative z-10">
@@ -27,13 +29,13 @@
         <div class="mb-4 flex items-center justify-between gap-4">
           <div>
             <p
-              class="text-sm font-bold uppercase tracking-[0.2em] text-(--orange-4) dark:text-orange-300"
+              class="text-sm font-bold uppercase tracking-[0.2em] rtl:tracking-normal text-(--orange-4) dark:text-orange-300"
             >
-              Explore
+              {{ translation.t('nav.explore') }}
             </p>
 
             <h2 class="mt-1 text-2xl font-bold text-slate-900 dark:text-(--theme-text)">
-              Find something that fits your mood
+              {{ translation.t('events.moodTitle') }}
             </h2>
           </div>
 
@@ -44,83 +46,43 @@
               class="event-filter-chip"
               [class.event-filter-chip--active]="sortApplied()"
               [attr.aria-expanded]="sortOpen()"
-              aria-label="Sort events"
+              [attr.aria-label]="translation.t('events.sort')"
             >
               <span aria-hidden="true">↕</span>
 
               @if (sortApplied()) {
-                <span>{{ sortLabels[sort()] }}</span>
+                <span>
+                  {{ translation.t(sortLabels[sort()]) }}
+                </span>
 
                 <span
                   (click)="$event.stopPropagation(); clearSort()"
                   class="event-filter-clear"
-                  title="Clear sort"
+                  [attr.title]="translation.t('events.clearSort')"
                 >
                   ×
                 </span>
               } @else {
-                <span>Sort</span>
+                <span>{{ translation.t('events.sort') }}</span>
+
                 <span class="event-filter-chevron">⌄</span>
               }
             </button>
 
             @if (sortOpen()) {
               <div
-                class="absolute right-0 top-full z-50 mt-1 w-56 rounded-2xl border-3 border-orange-100 bg-white p-1.5 shadow-xl dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
+                class="absolute inset-e-0 top-full z-50 mt-1 w-56 rounded-2xl border-3 border-orange-100 bg-white p-1.5 shadow-xl dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
               >
-                <button
-                  type="button"
-                  (click)="selectSort('newest')"
-                  [class.sort-option--selected]="sortApplied() && sort() === 'newest'"
-                  class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-(--orange-4) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted) dark:hover:text-orange-300"
-                >
-                  Newest
-                </button>
-
-                <button
-                  type="button"
-                  (click)="selectSort('oldest')"
-                  [class.sort-option--selected]="sortApplied() && sort() === 'oldest'"
-                  class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-(--orange-4) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted) dark:hover:text-orange-300"
-                >
-                  Oldest
-                </button>
-
-                <button
-                  type="button"
-                  (click)="selectSort('titleAsc')"
-                  [class.sort-option--selected]="sortApplied() && sort() === 'titleAsc'"
-                  class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-(--orange-4) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted) dark:hover:text-orange-300"
-                >
-                  Title A–Z
-                </button>
-
-                <button
-                  type="button"
-                  (click)="selectSort('titleDesc')"
-                  [class.sort-option--selected]="sortApplied() && sort() === 'titleDesc'"
-                  class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-(--orange-4) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted) dark:hover:text-orange-300"
-                >
-                  Title Z–A
-                </button>
-
-                <button
-                  type="button"
-                  (click)="selectSort('priceAsc')"
-                  [class.sort-option--selected]="sortApplied() && sort() === 'priceAsc'"
-                  class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-(--orange-4) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted) dark:hover:text-orange-300"
-                >
-                  Price Low–High
-                </button>
-
-                <button
-                  type="button"
-                  (click)="selectSort('priceDesc')"
-                  [class.sort-option--selected]="sortApplied() && sort() === 'priceDesc'"
-                  class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-(--orange-4) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted) dark:hover:text-orange-300"
-                >
-                  Price High–Low
-                </button>
+                @for (option of sortOptions; track option) {
+                  <button
+                    type="button"
+                    (click)="selectSort(option)"
+                    [class.sort-option--selected]="sortApplied() && sort() === option"
+                    class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-start text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-(--orange-4) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted) dark:hover:text-orange-300"
+                  >
+                    {{ translation.t(sortLabels[option]) }}
+                  </button>
+                }
               </div>
             }
           </div>
@@ -134,14 +96,15 @@
             type="button"
             (click)="searchEvents()"
             class="flex cursor-pointer items-center justify-center text-lg text-(--orange-4) transition hover:scale-110 dark:text-orange-300"
-            aria-label="Search events"
+            [attr.aria-label]="translation.t('events.search')"
           >
             ⌕
           </button>
 
           <input
             type="text"
-            placeholder="Search events, venues or organizers..."
+            [placeholder]="translation.t('events.searchPlaceholder')"
+            [attr.aria-label]="translation.t('events.search')"
             [value]="searchTerm()"
             (input)="onSearchInput($any($event.target).value)"
             (keydown.enter)="searchEvents()"
@@ -158,14 +121,19 @@
               (click)="toggleCategory()"
               class="event-filter-chip"
               [class.event-filter-chip--active]="selectedCategoryId() !== null"
+              [attr.aria-expanded]="categoryOpen()"
             >
-              <span>🎨</span>
-              <span>{{ selectedCategoryName() }}</span>
+              <span aria-hidden="true">🎨</span>
+
+              <span dir="auto">
+                {{ selectedCategoryName() }}
+              </span>
 
               @if (selectedCategoryId() !== null) {
                 <span
                   (click)="$event.stopPropagation(); clearCategory()"
                   class="event-filter-clear"
+                  [attr.title]="translation.t('common.clear')"
                 >
                   ×
                 </span>
@@ -176,32 +144,32 @@
 
             @if (categoryOpen()) {
               <div
-                class="absolute left-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border-3 border-orange-100 bg-white p-1.5 shadow-xl dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
+                class="absolute inset-s-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border-3 border-orange-100 bg-white p-1.5 shadow-xl dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
               >
                 <div class="max-h-64 overflow-y-auto">
                   <button
                     type="button"
                     (click)="clearCategory()"
-                    class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold transition hover:bg-orange-50 dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted)"
+                    class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-start text-sm font-semibold transition hover:bg-orange-50 dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted)"
                     [class.bg-orange-50]="selectedCategoryId() === null"
                     [class.text-(--orange-4)]="selectedCategoryId() === null"
                     [class.text-slate-700]="selectedCategoryId() !== null"
                     [class.dark:bg-(--theme-surface-muted)]="selectedCategoryId() === null"
                   >
-                    All Categories
+                    {{ translation.t('events.allCategories') }}
                   </button>
 
                   @for (category of categories(); track category.id) {
                     <button
                       type="button"
                       (click)="selectCategory(category.id)"
-                      class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold transition hover:bg-orange-50 hover:text-(--orange-4) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted) dark:hover:text-orange-300"
+                      class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-start text-sm font-semibold transition hover:bg-orange-50 hover:text-(--orange-4) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted) dark:hover:text-orange-300"
                       [class.bg-orange-50]="selectedCategoryId() === category.id"
                       [class.text-(--orange-4)]="selectedCategoryId() === category.id"
                       [class.text-slate-700]="selectedCategoryId() !== category.id"
                       [class.dark:bg-(--theme-surface-muted)]="selectedCategoryId() === category.id"
                     >
-                      {{ category.name }}
+                      <bdi>{{ getCategoryDisplayName(category) }}</bdi>
                     </button>
                   }
                 </div>
@@ -216,12 +184,18 @@
               (click)="toggleCity()"
               class="event-filter-chip"
               [class.event-filter-chip--active]="selectedCityId() !== null"
+              [attr.aria-expanded]="cityOpen()"
             >
-              <span>📍</span>
+              <span aria-hidden="true">📍</span>
+
               <span>{{ selectedCityName() }}</span>
 
               @if (selectedCityId() !== null) {
-                <span (click)="$event.stopPropagation(); clearCity()" class="event-filter-clear">
+                <span
+                  (click)="$event.stopPropagation(); clearCity()"
+                  class="event-filter-clear"
+                  [attr.title]="translation.t('common.clear')"
+                >
                   ×
                 </span>
               } @else {
@@ -231,31 +205,31 @@
 
             @if (cityOpen()) {
               <div
-                class="absolute left-0 top-full z-50 mt-2 w-48 overflow-hidden rounded-2xl border-3 border-orange-100 bg-white p-1.5 shadow-xl dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
+                class="absolute inset-s-0 top-full z-50 mt-2 w-48 overflow-hidden rounded-2xl border-3 border-orange-100 bg-white p-1.5 shadow-xl dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
               >
                 <button
                   type="button"
                   (click)="clearCity()"
-                  class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold transition hover:bg-orange-50 dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted)"
+                  class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-start text-sm font-semibold transition hover:bg-orange-50 dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted)"
                   [class.bg-orange-50]="selectedCityId() === null"
                   [class.text-(--orange-4)]="selectedCityId() === null"
                   [class.text-slate-700]="selectedCityId() !== null"
                   [class.dark:bg-(--theme-surface-muted)]="selectedCityId() === null"
                 >
-                  All Cities
+                  {{ translation.t('events.allCities') }}
                 </button>
 
                 @for (city of cities; track city.id) {
                   <button
                     type="button"
                     (click)="selectCity(city.id)"
-                    class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-left text-sm font-semibold transition hover:bg-orange-50 hover:text-(--orange-4) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted) dark:hover:text-orange-300"
+                    class="w-full cursor-pointer rounded-xl px-4 py-2.5 text-start text-sm font-semibold transition hover:bg-orange-50 hover:text-(--orange-4) dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted) dark:hover:text-orange-300"
                     [class.bg-orange-50]="selectedCityId() === city.id"
                     [class.text-(--orange-4)]="selectedCityId() === city.id"
                     [class.text-slate-700]="selectedCityId() !== city.id"
                     [class.dark:bg-(--theme-surface-muted)]="selectedCityId() === city.id"
                   >
-                    {{ city.name }}
+                    {{ translation.t(city.nameKey) }}
                   </button>
                 }
               </div>
@@ -269,12 +243,18 @@
               (click)="toggleDate()"
               class="event-filter-chip"
               [class.event-filter-chip--active]="selectedDate() !== null"
+              [attr.aria-expanded]="dateOpen()"
             >
-              <span>📅</span>
-              <span>{{ selectedDate() ?? 'Date' }}</span>
+              <span aria-hidden="true">📅</span>
+
+              <span>{{ selectedDateLabel() }}</span>
 
               @if (selectedDate()) {
-                <span (click)="$event.stopPropagation(); clearDate()" class="event-filter-clear">
+                <span
+                  (click)="$event.stopPropagation(); clearDate()"
+                  class="event-filter-clear"
+                  [attr.title]="translation.t('common.clear')"
+                >
                   ×
                 </span>
               } @else {
@@ -284,16 +264,17 @@
 
             @if (dateOpen()) {
               <div
-                class="absolute left-0 top-full z-50 mt-2 w-64 rounded-2xl border-3 border-orange-100 bg-white p-4 shadow-xl dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
+                class="absolute inset-s-0 top-full z-50 mt-2 w-64 rounded-2xl border-3 border-orange-100 bg-white p-4 shadow-xl dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
               >
                 <p
-                  class="mb-3 text-xs font-bold uppercase tracking-[0.15em] text-(--orange-4) dark:text-orange-300"
+                  class="mb-3 text-xs font-bold uppercase tracking-[0.15em] rtl:tracking-normal text-(--orange-4) dark:text-orange-300"
                 >
-                  Choose Date
+                  {{ translation.t('events.chooseDate') }}
                 </p>
 
                 <input
                   type="date"
+                  [attr.aria-label]="translation.t('events.chooseDate')"
                   [value]="selectedDate() ?? ''"
                   (change)="selectDate($any($event.target).value)"
                   class="w-full cursor-pointer rounded-xl border border-orange-200 bg-[#FFF8F2] px-4 py-2.5 text-sm font-semibold text-slate-700 outline-none transition focus:border-(--orange-3) dark:scheme-dark dark:border-(--theme-border) dark:bg-(--theme-page-bg) dark:text-(--theme-text)"
@@ -309,29 +290,35 @@
               (click)="togglePrice()"
               class="event-filter-chip"
               [class.event-filter-chip--active]="maxPrice() !== null"
+              [attr.aria-expanded]="priceOpen()"
             >
-              <span>EGP</span>
+              <span>
+                {{ translation.t('events.currency.egp') }}
+              </span>
+
+              <span>{{ maxPriceLabel() }}</span>
 
               @if (maxPrice() !== null) {
-                <span>Up to {{ maxPrice() }}</span>
-
-                <span (click)="$event.stopPropagation(); clearPrice()" class="event-filter-clear">
+                <span
+                  (click)="$event.stopPropagation(); clearPrice()"
+                  class="event-filter-clear"
+                  [attr.title]="translation.t('common.clear')"
+                >
                   ×
                 </span>
               } @else {
-                <span>Price</span>
                 <span class="event-filter-chevron">⌄</span>
               }
             </button>
 
             @if (priceOpen()) {
               <div
-                class="absolute left-0 top-full z-50 mt-2 w-64 rounded-2xl border-3 border-orange-100 bg-white p-4 shadow-xl dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
+                class="absolute inset-s-0 top-full z-50 mt-2 w-64 rounded-2xl border-3 border-orange-100 bg-white p-4 shadow-xl dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
               >
                 <p
-                  class="mb-3 text-xs font-bold uppercase tracking-[0.15em] text-(--orange-4) dark:text-orange-300"
+                  class="mb-3 text-xs font-bold uppercase tracking-[0.15em] rtl:tracking-normal text-(--orange-4) dark:text-orange-300"
                 >
-                  Maximum Price
+                  {{ translation.t('events.maximumPrice') }}
                 </p>
 
                 <div class="flex items-center gap-2">
@@ -339,7 +326,8 @@
                     #priceInput
                     type="number"
                     min="0"
-                    placeholder="e.g. 500"
+                    [placeholder]="translation.t('events.pricePlaceholder')"
+                    [attr.aria-label]="translation.t('events.maximumPrice')"
                     [value]="maxPrice() ?? ''"
                     (keydown.enter)="applyMaxPrice(priceInput.value)"
                     class="min-w-0 flex-1 rounded-xl border border-orange-200 bg-[#FFF8F2] px-4 py-2.5 text-sm font-semibold text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-(--orange-3) dark:border-(--theme-border) dark:bg-(--theme-page-bg) dark:text-(--theme-text) dark:placeholder:text-(--theme-text-muted)"
@@ -350,7 +338,7 @@
                     (click)="applyMaxPrice(priceInput.value)"
                     class="cursor-pointer rounded-xl bg-(--orange-4) px-4 py-2.5 text-sm font-bold text-white transition hover:bg-(--orange-3)"
                   >
-                    Apply
+                    {{ translation.t('common.apply') }}
                   </button>
                 </div>
               </div>
@@ -365,11 +353,12 @@
             [class.event-filter-chip--active]="freeOnly()"
             [attr.aria-pressed]="freeOnly()"
           >
-            <span>✦</span>
-            <span>Free only</span>
+            <span aria-hidden="true">✦</span>
+
+            <span>{{ translation.t('events.freeOnly') }}</span>
 
             @if (freeOnly()) {
-              <span class="event-filter-clear ml-1">×</span>
+              <span class="event-filter-clear ms-1">×</span>
             }
           </button>
         </div>
@@ -382,22 +371,24 @@
         class="flex items-center gap-3 rounded-3xl border border-orange-200 bg-white/80 px-4 py-2.5 shadow-sm dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
       >
         <span class="text-sm font-semibold text-slate-600 dark:text-(--theme-text-muted)">
-          Show
+          {{ translation.t('events.show') }}
         </span>
 
         <select
           [value]="pageSize()"
           (change)="changePageSize($any($event.target).value)"
           class="cursor-pointer rounded-xl border border-orange-200 bg-[#FFF8F2] px-3 py-2 text-sm font-bold text-slate-700 outline-none transition focus:border-(--orange-3) dark:scheme-dark dark:border-(--theme-border) dark:bg-(--theme-surface-muted) dark:text-(--theme-text)"
-          aria-label="Events per page"
+          [attr.aria-label]="translation.t('events.eventsPerPage')"
         >
-          <option value="10">10</option>
-          <option value="20">20</option>
-          <option value="50">50</option>
+          @for (size of pageSizes; track size) {
+            <option [value]="size">
+              {{ localeFormat.formatNumber(size) }}
+            </option>
+          }
         </select>
 
         <span class="text-sm font-semibold text-slate-600 dark:text-(--theme-text-muted)">
-          per page
+          {{ translation.t('events.perPage') }}
         </span>
       </div>
     </div>
@@ -407,20 +398,22 @@
       <app-skeleton variant="event-card" [count]="6" />
 
       <!-- Error -->
-    } @else if (loadError()) {
+    } @else if (hasLoadError()) {
       <app-error-state
-        title="Couldn't load events"
-        [message]="loadError()!"
+        [title]="translation.t('events.errorTitle')"
+        [message]="translation.t('events.errorMessage')"
         (retry)="retryLoad()"
       />
 
       <!-- Empty -->
     } @else if (events().length === 0) {
       <div class="py-16 text-center">
-        <p class="text-xl font-bold text-slate-800 dark:text-(--theme-text)">No events found</p>
+        <p class="text-xl font-bold text-slate-800 dark:text-(--theme-text)">
+          {{ translation.t('events.emptyTitle') }}
+        </p>
 
         <p class="mt-2 text-sm text-slate-500 dark:text-(--theme-text-muted)">
-          Try changing your search or filters.
+          {{ translation.t('events.emptyMessage') }}
         </p>
       </div>
 

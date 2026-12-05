@@ -12,22 +12,31 @@ export type RecommendationMood =
 
 export interface RecommendationExplanationResponse {
   eventId: number;
+
   reasons: string[];
+
+  // Localized reasons returned by the backend.
+  displayReasons?: string[] | null;
 }
 
 export interface RecommendedEventsResponse {
   batchId: string;
+
   events: EventResponse[];
+
   explanations: RecommendationExplanationResponse[];
 }
 
 export interface GenerateRecommendationsRequest {
   pageSize?: number;
+
   mood?: RecommendationMood | null;
+
   previousBatchId?: string | null;
 }
 
 export interface RecordRecommendationImpressionsRequest {
   batchId: string;
+
   eventIds: number[];
 }

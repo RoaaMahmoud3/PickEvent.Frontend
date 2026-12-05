@@ -8,91 +8,100 @@
         class="flex flex-col gap-4 border-b border-orange-200/70 pb-5 sm:flex-row sm:items-center sm:justify-between dark:border-(--theme-border)"
       >
         <h2 class="break-all text-xl font-extrabold text-orange-600 dark:text-orange-300">
-          {{ booking().bookingReference }}
+          <bdi>{{ booking().bookingReference }}</bdi>
         </h2>
 
+        <!-- Booking and Payment Status -->
         <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
           <div class="flex items-center gap-2">
             <span class="text-xs font-semibold text-slate-500 dark:text-(--theme-text-muted)">
-              Booking:
+              {{ translation.t('booking.booking') }}:
             </span>
 
             <span class="rounded-full px-3 py-1 text-xs font-bold" [class]="bookingStatusClass()">
-              {{ booking().status }}
+              {{ display.bookingStatus(booking().status) }}
             </span>
           </div>
 
           @if (booking().paymentStatus) {
             <div class="flex items-center gap-2">
               <span class="text-xs font-semibold text-slate-500 dark:text-(--theme-text-muted)">
-                Payment:
+                {{ translation.t('booking.payment') }}:
               </span>
 
               <span class="rounded-full px-3 py-1 text-xs font-bold" [class]="paymentStatusClass()">
-                {{ booking().paymentStatus }}
+                {{ display.paymentStatus(booking().paymentStatus) }}
               </span>
             </div>
           }
         </div>
       </div>
 
+      <!-- Booking Summary -->
       <div
-        class="mt-5 grid grid-cols-1 gap-y-5 sm:grid-cols-3 sm:divide-x sm:divide-orange-200/70 dark:sm:divide-(--theme-border)"
+        class="mt-5 grid grid-cols-1 gap-y-5 sm:grid-cols-3 sm:divide-x rtl:sm:divide-x-reverse sm:divide-orange-200/70 dark:sm:divide-(--theme-border)"
       >
-        <div class="flex items-center gap-3 sm:pr-5">
+        <!-- Created -->
+        <div class="flex items-center gap-3 sm:pe-5">
           <div
             class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100 text-orange-600 dark:bg-(--theme-surface-muted) dark:text-orange-300"
           >
-            <svg lucideCalendarDays [size]="19"></svg>
+            <svg lucideCalendarDays [size]="19" aria-hidden="true"></svg>
           </div>
 
           <div>
             <p
               class="text-[11px] font-bold uppercase text-slate-400 dark:text-(--theme-text-muted)"
             >
-              Created
+              {{ translation.t('booking.created') }}
             </p>
+
             <p class="mt-1 text-sm font-semibold text-[#17233C] dark:text-(--theme-text)">
-              {{ booking().createdAt | date: 'medium' }}
+              {{ display.createdAt(booking().createdAt) }}
             </p>
           </div>
         </div>
 
+        <!-- Items -->
         <div class="flex items-center gap-3 sm:px-5">
           <div
             class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100 text-orange-600 dark:bg-(--theme-surface-muted) dark:text-orange-300"
           >
-            <svg lucideTickets [size]="19"></svg>
+            <svg lucideTickets [size]="19" aria-hidden="true"></svg>
           </div>
 
           <div>
             <p
               class="text-[11px] font-bold uppercase text-slate-400 dark:text-(--theme-text-muted)"
             >
-              Items
+              {{ translation.t('booking.items') }}
             </p>
+
             <p class="mt-1 text-lg font-extrabold text-[#17233C] dark:text-(--theme-text)">
-              {{ booking().itemCount }}
+              {{ display.number(booking().itemCount) }}
             </p>
           </div>
         </div>
 
-        <div class="flex items-center gap-3 sm:pl-5">
+        <!-- Total -->
+        <div class="flex items-center gap-3 sm:ps-5">
           <div
             class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100 text-orange-600 dark:bg-(--theme-surface-muted) dark:text-orange-300"
           >
-            <svg lucideCreditCard [size]="19"></svg>
+            <svg lucideCreditCard [size]="19" aria-hidden="true"></svg>
           </div>
 
           <div>
             <p
               class="text-[11px] font-bold uppercase text-slate-400 dark:text-(--theme-text-muted)"
             >
-              Total
+              {{ translation.t('booking.total') }}
             </p>
+
             <p class="mt-1 text-lg font-extrabold text-orange-600 dark:text-orange-300">
-              {{ booking().totalPrice | number: '1.2-2' }}
-              {{ booking().currency }}
+              <bdi>
+                {{ display.currency(booking().totalPrice, booking().currency) }}
+              </bdi>
             </p>
           </div>
         </div>
@@ -101,40 +110,41 @@
 
     <!-- ACTIONS -->
     <div
-      class="flex shrink-0 flex-col gap-2 xl:border-l xl:border-orange-200/70 xl:pl-7 dark:xl:border-(--theme-border)"
+      class="flex shrink-0 flex-col gap-2 xl:border-s xl:border-orange-200/70 xl:ps-7 dark:xl:border-(--theme-border)"
     >
       <a
         [routerLink]="['/bookings', booking().bookingId]"
         class="flex w-full items-center justify-center rounded-xl border border-orange-500 px-5 py-3 text-sm font-bold text-orange-600 transition hover:bg-orange-500 hover:text-white dark:text-orange-300"
       >
-        View Details
+        {{ translation.t('common.viewDetails') }}
       </a>
 
-      @if (isConfirmed) {
+      @if (isConfirmed()) {
         <button
           type="button"
           (click)="toggleCalendarPanel()"
           [attr.aria-expanded]="isExpanded()"
           class="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-orange-500 px-5 py-3 text-sm font-bold text-white transition hover:bg-orange-600"
         >
-          <svg lucideCalendarDays [size]="17"></svg>
-          {{ isExpanded() ? 'Close Calendar Options' : 'Add to Calendar' }}
+          <svg lucideCalendarDays [size]="17" aria-hidden="true"></svg>
+
+          {{ translation.t(isExpanded() ? 'booking.calendar.close' : 'booking.calendar.add') }}
         </button>
       }
     </div>
   </div>
 
   <!-- INLINE EVENT SELECTION -->
-  @if (isExpanded()) {
+  @if (isExpanded() && isConfirmed()) {
     <div class="mt-6 border-t border-orange-200/70 pt-5 dark:border-(--theme-border)">
       <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 class="text-base font-extrabold text-[#17233C] dark:text-(--theme-text)">
-            Choose events for My Calendar
+            {{ translation.t('booking.calendar.chooseEvents') }}
           </h3>
 
           <p class="mt-1 text-xs text-slate-500 dark:text-(--theme-text-muted)">
-            Each event is added separately. Your booking stays unchanged.
+            {{ translation.t('booking.calendar.description') }}
           </p>
         </div>
 
@@ -142,67 +152,93 @@
           routerLink="/my-calendar"
           class="text-sm font-bold text-orange-600 hover:underline dark:text-orange-300"
         >
-          Open My Calendar
+          {{ translation.t('booking.calendar.open') }}
         </a>
       </div>
 
+      <!-- Calendar Loading -->
       @if (isLoadingCalendar()) {
-        <p class="py-6 text-sm text-slate-500 dark:text-(--theme-text-muted)">
-          Loading event options...
+        <p role="status" class="py-6 text-sm text-slate-500 dark:text-(--theme-text-muted)">
+          {{ translation.t('booking.calendar.loading') }}
         </p>
+
+        <!-- Calendar Error -->
       } @else if (calendarError()) {
         <div
           class="rounded-xl bg-red-50 p-4 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300"
         >
-          {{ calendarError() }}
+          {{ translation.t('booking.calendar.loadError') }}
 
-          <button type="button" (click)="loadCalendarItems()" class="ml-3 font-bold underline">
-            Retry
+          <button type="button" (click)="loadCalendarItems()" class="ms-3 font-bold underline">
+            {{ translation.t('common.tryAgain') }}
           </button>
         </div>
-      } @else if (details(); as details) {
-        <div class="grid gap-3">
-          @for (item of details.items; track item.bookingItemId) {
-            <div
-              class="flex flex-col gap-3 rounded-2xl border border-orange-200/70 bg-white/60 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-(--theme-border) dark:bg-(--theme-surface-muted)"
-            >
-              <div class="min-w-0 flex-1">
-                <h4 class="text-sm font-extrabold text-[#17233C] dark:text-(--theme-text)">
-                  {{ item.eventTitle }}
-                </h4>
 
-                @if (item.ticketPackageName) {
-                  <p class="mt-1 text-xs font-semibold text-orange-600 dark:text-orange-300">
-                    {{ item.ticketPackageName }}
-                  </p>
-                }
+        <!-- Calendar Items -->
+      } @else if (hasCurrentDetails()) {
+        @if (details(); as currentDetails) {
+          <div class="grid gap-3">
+            @for (item of currentDetails.items; track item.bookingItemId) {
+              <div
+                class="flex flex-col gap-3 rounded-2xl border border-orange-200/70 bg-white/60 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-(--theme-border) dark:bg-(--theme-surface-muted)"
+              >
+                <div class="min-w-0 flex-1">
+                  <!-- Event Title -->
+                  <h4
+                    dir="auto"
+                    class="text-sm font-extrabold text-[#17233C] dark:text-(--theme-text)"
+                  >
+                    {{ display.eventTitle(item) }}
+                  </h4>
 
-                <!-- Show session date and time only when available -->
-                @if (item.eventSessionId && item.sessionStartDateTime) {
-                  <p class="mt-2 text-xs text-slate-600 dark:text-(--theme-text-muted)">
-                    {{ dateLabel(item) }}
-                    · {{ timeLabel(item) }}
-                  </p>
+                  <!-- Package -->
+                  @if (display.packageName(item)) {
+                    <p
+                      dir="auto"
+                      class="mt-1 text-xs font-semibold text-orange-600 dark:text-orange-300"
+                    >
+                      {{ display.packageName(item) }}
+                    </p>
+                  }
+
+                  <!-- Session Date and Time -->
+                  @if (item.eventSessionId && item.sessionStartDateTime) {
+                    <p class="mt-2 text-xs text-slate-600 dark:text-(--theme-text-muted)">
+                      {{ display.sessionDate(item.sessionStartDateTime) }}
+
+                      ·
+
+                      <bdi>
+                        {{ display.sessionTimeRange(item) }}
+                      </bdi>
+                    </p>
+                  }
+                </div>
+
+                <!-- Calendar Action -->
+                @if (canAdd(item)) {
+                  <button
+                    type="button"
+                    (click)="toggleItem(item)"
+                    [attr.aria-pressed]="isAdded(item)"
+                    class="shrink-0 cursor-pointer rounded-xl px-4 py-2.5 text-xs font-bold transition"
+                    [ngClass]="
+                      isAdded(item)
+                        ? 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-(--theme-border) dark:bg-(--theme-surface) dark:text-(--theme-text)'
+                        : 'bg-orange-500 text-white hover:bg-orange-600'
+                    "
+                  >
+                    {{
+                      translation.t(
+                        isAdded(item) ? 'booking.calendar.remove' : 'booking.calendar.add'
+                      )
+                    }}
+                  </button>
                 }
               </div>
-
-              @if (canAdd(item)) {
-                <button
-                  type="button"
-                  (click)="toggleItem(item)"
-                  class="shrink-0 cursor-pointer rounded-xl px-4 py-2.5 text-xs font-bold transition"
-                  [ngClass]="
-                    isAdded(item)
-                      ? 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-(--theme-border) dark:bg-(--theme-surface) dark:text-(--theme-text)'
-                      : 'bg-orange-500 text-white hover:bg-orange-600'
-                  "
-                >
-                  {{ isAdded(item) ? 'Remove from Calendar' : 'Add to Calendar' }}
-                </button>
-              }
-            </div>
-          }
-        </div>
+            }
+          </div>
+        }
       }
     </div>
   }
