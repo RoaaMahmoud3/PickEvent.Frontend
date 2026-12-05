@@ -121,15 +121,7 @@
               </p>
 
               <!-- Venue & Hall -->
-              @if (
-                locationLabel(
-                  session.venue,
-                  session.hall,
-                  session.displayVenue,
-                  session.displayHall
-                );
-                as location
-              ) {
+              @if (eventDisplay.sessionLocation(session, responseLanguage()); as location) {
                 <p
                   dir="auto"
                   class="mt-2 wrap-break-word text-xs text-gray-500 dark:text-(--theme-text-muted)"
@@ -193,7 +185,7 @@
                   dir="auto"
                   class="wrap-break-word font-medium text-[#17233C] dark:text-(--theme-text)"
                 >
-                  {{ localizedSnapshot(item.event.title, item.event.displayTitle) }}
+                  {{ basketEventTitle(item.event) }}
                 </p>
 
                 <!-- Session -->
@@ -209,7 +201,7 @@
                     dir="auto"
                     class="mt-1 wrap-break-word text-sm text-gray-500 dark:text-(--theme-text-muted)"
                   >
-                    {{ localizedSnapshot(item.ticketPackage.name, item.ticketPackage.displayName) }}
+                    {{ basketPackageName(item.ticketPackage) }}
                   </p>
                 }
 
@@ -225,10 +217,7 @@
                 </div>
 
                 <!-- Availability -->
-                @if (
-                  localizedSnapshot(item.availabilityMessage, item.displayAvailabilityMessage);
-                  as availability
-                ) {
+                @if (basketAvailability(item); as availability) {
                   <p
                     dir="auto"
                     class="mt-1 wrap-break-word text-xs text-gray-500 dark:text-(--theme-text-muted)"
@@ -383,7 +372,7 @@
                 dir="auto"
                 class="wrap-break-word font-medium text-[#17233C] dark:text-(--theme-text)"
               >
-                {{ localizedSnapshot(item.eventTitle, item.displayEventTitle) }}
+                {{ bookingDisplay.eventTitle(item, responseLanguage()) }}
               </p>
 
               <!-- Session -->
@@ -394,10 +383,7 @@
               }
 
               <!-- Ticket Package -->
-              @if (
-                localizedSnapshot(item.ticketPackageName, item.displayTicketPackageName);
-                as packageName
-              ) {
+              @if (bookingDisplay.packageName(item, responseLanguage()); as packageName) {
                 <p
                   dir="auto"
                   class="mt-1 wrap-break-word text-sm text-gray-500 dark:text-(--theme-text-muted)"
@@ -407,10 +393,7 @@
               }
 
               <!-- Venue & Hall -->
-              @if (
-                locationLabel(item.venue, item.hall, item.displayVenue, item.displayHall);
-                as location
-              ) {
+              @if (bookingDisplay.location(item, responseLanguage()); as location) {
                 <p
                   dir="auto"
                   class="mt-1 wrap-break-word text-sm text-gray-500 dark:text-(--theme-text-muted)"
@@ -453,8 +436,8 @@
               >
                 {{ actionLabel(action) }}
               </a>
-            } @else {
-              <!-- Other Suggested Actions -->
+            } @else if (action.type === 'ViewEvent' && action.eventId) {
+              <!-- Select Event -->
               <button
                 type="button"
                 dir="auto"

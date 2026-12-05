@@ -16,6 +16,14 @@ import { EventDisplayService } from '../../../events/services/event-display.serv
 
 import { BookingDisplayService } from '../../../booking/services/booking-display.service';
 
+import {
+  BasketEventResponse,
+  BasketItemResponse,
+  BasketTicketPackageResponse,
+} from '../../../basket/models/basket.model';
+
+import { resolveLocalizedText } from '../../../../../shared/helpers/localized-text.helper';
+
 import { getImageUrl, handleImageError } from '../../../../../shared/helpers/image-url.helper';
 
 import { RecommendationImpressionDirective } from '../../../recommendations/directives/recommendation-impression.directive';
@@ -84,36 +92,46 @@ export class ChatbotMessageComponent {
   // SNAPSHOT DISPLAY
   // ========================================
 
-  localizedSnapshot(
+  private localizedSnapshot(
     original: string | null | undefined,
+    arabic: string | null | undefined,
+    english: string | null | undefined,
     localized: string | null | undefined,
   ): string {
-    // Display-only translations belong
-    // to the language of the original request.
-
-    if (this.responseLanguage() === this.languageService.language()) {
-      return localized?.trim() || original?.trim() || '';
-    }
-
-    // Avoid displaying stale translations
-    // after switching the interface language.
-
-    return original?.trim() || '';
+    return resolveLocalizedText(
+      this.languageService.language(),
+      original,
+      arabic,
+      english,
+      localized,
+      this.responseLanguage(),
+    );
   }
 
   // ========================================
-  // SESSION LOCATION
+  // BASKET DISPLAY
   // ========================================
 
-  locationLabel(
-    venue: string | null | undefined,
-    hall: string | null | undefined,
-    displayVenue: string | null | undefined,
-    displayHall: string | null | undefined,
-  ): string {
-    return [this.localizedSnapshot(venue, displayVenue), this.localizedSnapshot(hall, displayHall)]
-      .filter(Boolean)
-      .join(' · ');
+  basketEventTitle(event: BasketEventResponse): string {
+    return this.localizedSnapshot(event.title, event.titleAr, event.titleEn, event.displayTitle);
+  }
+
+  basketPackageName(ticketPackage: BasketTicketPackageResponse): string {
+    return this.localizedSnapshot(
+      ticketPackage.name,
+      ticketPackage.nameAr,
+      ticketPackage.nameEn,
+      ticketPackage.displayName,
+    );
+  }
+
+  basketAvailability(item: BasketItemResponse): string {
+    return this.localizedSnapshot(
+      item.availabilityMessage,
+      item.availabilityMessageAr,
+      item.availabilityMessage,
+      item.displayAvailabilityMessage,
+    );
   }
 
   // ========================================
@@ -175,13 +193,21 @@ export class ChatbotMessageComponent {
   }
 
   selectAction(action: SuggestedAction): void {
-    if (this.disabled()) {
+    if (
+      this.disabled() ||
+      action.type !== 'ViewEvent' ||
+      action.eventId === null ||
+      !Number.isSafeInteger(action.eventId) ||
+      action.eventId <= 0
+    ) {
       return;
     }
 
-    // Preserve the original action and label.
-    // Translation is for presentation only.
-
-    this.actionSelected.emit(action);
+    // The label is presentation text only.
+    // The selected event identity is carried by eventId.
+    this.actionSelected.emit({
+      ...action,
+      label: this.actionLabel(action),
+    });
   }
 }

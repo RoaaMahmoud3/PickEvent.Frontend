@@ -29,6 +29,7 @@ export interface BasketItemResponse {
 
   // Localized availability
   availabilityCode?: string | null;
+  availabilityMessageAr?: string | null;
   displayAvailabilityMessage?: string | null;
 }
 
@@ -36,6 +37,10 @@ export interface BasketEventResponse {
   id: number;
   title: string;
   imageUrl: string | null;
+
+  // Stored translations
+  titleAr?: string | null;
+  titleEn?: string | null;
 
   // Localized display value
   displayTitle?: string | null;
@@ -50,6 +55,10 @@ export interface BasketSessionResponse {
 export interface BasketTicketPackageResponse {
   id: number;
   name: string;
+
+  // Stored translations
+  nameAr?: string | null;
+  nameEn?: string | null;
 
   // Localized display value
   displayName?: string | null;

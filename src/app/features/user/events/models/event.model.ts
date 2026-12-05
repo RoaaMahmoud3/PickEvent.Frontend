@@ -94,6 +94,13 @@ export interface EventSessionResponse {
   // Stored translations
   detailsTranslationsJson?: string | null;
 
+  // Resolved location translations
+  venueAr?: string | null;
+  venueEn?: string | null;
+
+  hallAr?: string | null;
+  hallEn?: string | null;
+
   // Localized display values
   displayVenue?: string | null;
   displayHall?: string | null;

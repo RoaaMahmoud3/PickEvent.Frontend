@@ -209,7 +209,7 @@ export class ChatbotPageComponent implements OnDestroy {
     this.sendChatRequest(message);
   }
 
-  private sendChatRequest(message: string): void {
+  private sendChatRequest(message: string, selectedEventId?: number): void {
     if (
       !this.isActivePage() ||
       !message.trim() ||
@@ -225,6 +225,8 @@ export class ChatbotPageComponent implements OnDestroy {
 
     const conversationVersion = this.conversationVersion;
 
+    const isSelectedEvent = selectedEventId !== undefined;
+
     const previousBasketQuantity = this.basketService.basket()?.totalQuantity ?? 0;
 
     this.messages.update((messages) => [
@@ -235,19 +237,22 @@ export class ChatbotPageComponent implements OnDestroy {
       },
     ]);
 
-    this.messageText = '';
+    if (!isSelectedEvent) {
+      this.messageText = '';
+    }
 
     this.scrollToBottom();
 
     // Keep this POST alive after navigation.
-    // Chat requests may perform backend
-    // mutations such as adding basket items.
+    // Normal chat requests may perform backend mutations.
 
     this.chatbotService
       .sendMessage({
         conversationId: this.conversationId,
 
         message,
+
+        ...(isSelectedEvent ? { selectedEventId } : {}),
       })
       .subscribe({
         next: (response) => {
@@ -255,10 +260,12 @@ export class ChatbotPageComponent implements OnDestroy {
             return;
           }
 
-          // Synchronize shared basket state
-          // even if the user has navigated away.
+          // Selected event actions are read-only.
+          // Normal chat requests may require basket synchronization.
 
-          this.refreshBasket(previousBasketQuantity);
+          if (!isSelectedEvent) {
+            this.refreshBasket(previousBasketQuantity);
+          }
 
           if (!this.isActivePage() || conversationVersion !== this.conversationVersion) {
             return;
@@ -294,6 +301,13 @@ export class ChatbotPageComponent implements OnDestroy {
 
           this.isSending.set(false);
 
+          const errorCode = error?.error?.title;
+
+          const errorKey: TranslationKey =
+            errorCode === 'Chat.InvalidEventReference' || errorCode === 'Chat.EventNotFound'
+              ? 'chatbot.invalidEventReference'
+              : 'chatbot.sendError';
+
           this.messages.update((messages) => [
             ...messages,
 
@@ -302,7 +316,7 @@ export class ChatbotPageComponent implements OnDestroy {
 
               content: '',
 
-              translationKey: 'chatbot.sendError',
+              translationKey: errorKey,
             },
           ]);
 
@@ -354,15 +368,23 @@ export class ChatbotPageComponent implements OnDestroy {
       !this.isActivePage() ||
       this.isSending() ||
       this.isOpeningConversation() ||
-      !action.label.trim()
+      this.conversationId === null ||
+      action.type !== 'ViewEvent' ||
+      action.eventId === null ||
+      !Number.isSafeInteger(action.eventId) ||
+      action.eventId <= 0
     ) {
       return;
     }
 
-    // Send the original backend action label.
-    // Never send the translated display label.
+    // The translated label is displayed in the conversation.
+    // The backend resolves the event using its trusted identity.
 
-    this.sendChatRequest(action.label);
+    const message = this.translation.t('chatbot.selectEvent', {
+      title: action.label,
+    });
+
+    this.sendChatRequest(message, action.eventId);
   }
 
   // ========================================

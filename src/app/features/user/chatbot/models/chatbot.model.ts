@@ -14,6 +14,8 @@ import { RecommendationExplanationResponse } from '../../recommendations/models/
 export interface ChatRequest {
   conversationId: number | null;
   message: string;
+
+  selectedEventId?: number;
 }
 
 export interface ChatResponse {

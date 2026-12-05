@@ -52,6 +52,20 @@ export interface BookingItemDetailsResponse {
   unitPrice: number;
   itemTotal: number;
 
+  // Resolved historical names
+  eventTitleAr?: string | null;
+  eventTitleEn?: string | null;
+
+  ticketPackageNameAr?: string | null;
+  ticketPackageNameEn?: string | null;
+
+  // Resolved location translations
+  venueAr?: string | null;
+  venueEn?: string | null;
+
+  hallAr?: string | null;
+  hallEn?: string | null;
+
   // Localized display values
   displayEventTitle?: string | null;
   displayTicketPackageName?: string | null;

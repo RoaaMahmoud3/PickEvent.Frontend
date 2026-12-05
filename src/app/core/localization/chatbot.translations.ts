@@ -30,12 +30,16 @@ export const chatbotEn = {
 
   // Suggested actions
   'chatbot.proceedToPayment': 'Proceed to payment',
+  'chatbot.selectEvent': "Show me details for '{title}'.",
 
   // Feedback
   'chatbot.basketAdded': 'Event added to your basket',
 
   // Errors
   'chatbot.sendError': 'I could not complete that request right now. Please try again.',
+
+  'chatbot.invalidEventReference':
+    'This event reference is no longer available in the conversation. Please search for the event again.',
 
   'chatbot.historyError': 'Could not load your chat history. Please try again.',
 
@@ -76,12 +80,16 @@ export const chatbotAr: Record<keyof typeof chatbotEn, string> = {
 
   // Suggested actions
   'chatbot.proceedToPayment': 'الانتقال للدفع',
+  'chatbot.selectEvent': 'اعرضلي تفاصيل فعالية «{title}».',
 
   // Feedback
   'chatbot.basketAdded': 'تمت إضافة الفعالية لسلتك',
 
   // Errors
   'chatbot.sendError': 'معرفتش أكمل طلبك دلوقتي. حاول مرة تانية.',
+
+  'chatbot.invalidEventReference':
+    'مرجع الفعالية مبقاش متاح في المحادثة. من فضلك ابحث عن الفعالية مرة تانية.',
 
   'chatbot.historyError': 'معرفناش نحمّل سجل محادثاتك. حاول مرة تانية.',
 

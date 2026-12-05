@@ -4,11 +4,15 @@ import { TranslationService } from '../../../../core/services/translation.servic
 
 import { LocaleFormatService } from '../../../../core/services/locale-format.service';
 
+import { LanguageService, type Language } from '../../../../core/services/language.service';
+
 import type { TranslationKey } from '../../../../core/localization/translations';
 
 import { CalendarDateService } from '../../calendar/services/calendar-date.service';
 
 import { BookingItemDetailsResponse } from '../models/booking.model';
+
+import { resolveLocalizedText } from '../../../../shared/helpers/localized-text.helper';
 
 const BOOKING_STATUS_KEYS: Readonly<Record<string, TranslationKey>> = {
   pending: 'booking.status.pending',
@@ -36,6 +40,8 @@ export class BookingDisplayService {
   private readonly localeFormat = inject(LocaleFormatService);
 
   private readonly calendarDate = inject(CalendarDateService);
+
+  private readonly languageService = inject(LanguageService);
 
   // ========================================
   // STATUS DISPLAY
@@ -70,24 +76,63 @@ export class BookingDisplayService {
   // LOCALIZED BOOKING ITEM DISPLAY
   // ========================================
 
-  eventTitle(item: BookingItemDetailsResponse): string {
-    return item.displayEventTitle?.trim() || item.eventTitle;
+  eventTitle(item: BookingItemDetailsResponse, responseLanguage?: Language): string {
+    return this.localize(
+      item.eventTitle,
+      item.eventTitleAr,
+      item.eventTitleEn,
+      item.displayEventTitle,
+      responseLanguage,
+    );
   }
 
-  packageName(item: BookingItemDetailsResponse): string {
-    return item.displayTicketPackageName?.trim() || item.ticketPackageName?.trim() || '';
+  packageName(item: BookingItemDetailsResponse, responseLanguage?: Language): string {
+    return this.localize(
+      item.ticketPackageName,
+      item.ticketPackageNameAr,
+      item.ticketPackageNameEn,
+      item.displayTicketPackageName,
+      responseLanguage,
+    );
   }
 
-  venue(item: BookingItemDetailsResponse): string {
-    return item.displayVenue?.trim() || item.venue?.trim() || '';
+  venue(item: BookingItemDetailsResponse, responseLanguage?: Language): string {
+    return this.localize(
+      item.venue,
+      item.venueAr,
+      item.venueEn,
+      item.displayVenue,
+      responseLanguage,
+    );
   }
 
-  hall(item: BookingItemDetailsResponse): string {
-    return item.displayHall?.trim() || item.hall?.trim() || '';
+  hall(item: BookingItemDetailsResponse, responseLanguage?: Language): string {
+    return this.localize(item.hall, item.hallAr, item.hallEn, item.displayHall, responseLanguage);
   }
 
-  location(item: BookingItemDetailsResponse): string {
-    return [this.venue(item), this.hall(item)].filter(Boolean).join(' · ');
+  location(item: BookingItemDetailsResponse, responseLanguage?: Language): string {
+    return [this.venue(item, responseLanguage), this.hall(item, responseLanguage)]
+      .filter(Boolean)
+      .join(' · ');
+  }
+
+  private localize(
+    original: string | null | undefined,
+    arabic: string | null | undefined,
+    english: string | null | undefined,
+    displayValue: string | null | undefined,
+    responseLanguage?: Language,
+  ): string {
+    const language = this.languageService.language();
+
+    return resolveLocalizedText(
+      language,
+      original,
+      arabic,
+      english,
+      displayValue,
+      responseLanguage ?? language,
+    );
   }
 
   // ========================================

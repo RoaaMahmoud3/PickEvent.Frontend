@@ -1,10 +1,12 @@
 import { inject, Injectable } from '@angular/core';
 
-import { LanguageService } from '../../../../core/services/language.service';
+import { LanguageService, type Language } from '../../../../core/services/language.service';
 
-import { EventLookup, EventResponse } from '../models/event.model';
+import { EventLookup, EventResponse, EventSessionResponse } from '../models/event.model';
 
 import { CategoryResponse } from '../../categories/models/category.model';
+
+import { resolveLocalizedText } from '../../../../shared/helpers/localized-text.helper';
 
 @Injectable({
   providedIn: 'root',
@@ -25,9 +27,7 @@ export class EventDisplayService {
     arabic: string | null | undefined,
     english: string | null | undefined,
   ): string {
-    const translated = this.languageService.language() === 'ar' ? arabic : english;
-
-    return translated?.trim() || original?.trim() || '';
+    return resolveLocalizedText(this.languageService.language(), original, arabic, english);
   }
 
   // ========================================
@@ -52,6 +52,41 @@ export class EventDisplayService {
 
   hall(event: EventResponse): string {
     return this.localize(event.hall, event.hallAr, event.hallEn);
+  }
+
+  // ========================================
+  // SESSION DISPLAY
+  // ========================================
+
+  sessionVenue(session: EventSessionResponse, responseLanguage?: Language): string {
+    return resolveLocalizedText(
+      this.languageService.language(),
+      session.venue,
+      session.venueAr,
+      session.venueEn,
+      session.displayVenue,
+      responseLanguage,
+    );
+  }
+
+  sessionHall(session: EventSessionResponse, responseLanguage?: Language): string {
+    return resolveLocalizedText(
+      this.languageService.language(),
+      session.hall,
+      session.hallAr,
+      session.hallEn,
+      session.displayHall,
+      responseLanguage,
+    );
+  }
+
+  sessionLocation(session: EventSessionResponse, responseLanguage?: Language): string {
+    return [
+      this.sessionVenue(session, responseLanguage),
+      this.sessionHall(session, responseLanguage),
+    ]
+      .filter(Boolean)
+      .join(' · ');
   }
 
   // ========================================
