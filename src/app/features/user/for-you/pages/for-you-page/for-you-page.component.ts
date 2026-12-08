@@ -1,4 +1,14 @@
-import { Component, DestroyRef, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  OnDestroy,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
@@ -246,6 +256,20 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
   // LIFECYCLE
   // ========================================
 
+  constructor() {
+    effect(() => {
+      this.favoritesService.changeRevision();
+
+      untracked(() => {
+        if (!this.isSameSession()) {
+          return;
+        }
+
+        this.reconcileFavoriteState();
+      });
+    });
+  }
+
   ngOnInit(): void {
     if (this.restorePreviousState()) {
       return;
@@ -430,9 +454,15 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
   // ========================================
 
   toggleFavorite(event: EventResponse): void {
-    if (!this.isSameSession() || this.updatingFavoriteIds.has(event.id)) {
+    if (
+      !this.isSameSession() ||
+      this.updatingFavoriteIds.has(event.id) ||
+      this.favoritesService.isUpdatingFavorite(event.id)
+    ) {
       return;
     }
+
+    this.reconcileFavoriteState();
 
     const currentEvent = this.events().find((item) => item.id === event.id);
 
@@ -456,6 +486,8 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
           return;
         }
 
+        this.reconcileFavoriteState();
+
         this.saveCurrentState();
 
         const title = this.translation.t('nav.favorites');
@@ -474,7 +506,7 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
           return;
         }
 
-        console.error('Failed to update favorite', error);
+        console.error('Failed to update favorite:', error);
 
         this.feedback.error(
           this.translation.t(wasFavorite ? 'favorites.removeError' : 'favorites.addError'),
@@ -482,6 +514,22 @@ export class ForYouPageComponent implements OnInit, OnDestroy {
         );
       },
     });
+  }
+
+  // ========================================
+  // REACTIVE FAVORITE SYNCHRONIZATION
+  // ========================================
+
+  private reconcileFavoriteState(): void {
+    if (!this.isSameSession()) {
+      return;
+    }
+
+    this.events.set(
+      this.favoritesService.reconcileEvents(this.events(), this.feedFavoriteRevision),
+    );
+
+    this.feedFavoriteRevision = this.favoritesService.getMutationRevision();
   }
 
   // ========================================

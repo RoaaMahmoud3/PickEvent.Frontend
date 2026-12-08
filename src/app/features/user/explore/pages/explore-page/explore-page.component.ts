@@ -1,4 +1,14 @@
-import { Component, DestroyRef, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  OnDestroy,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
@@ -199,6 +209,20 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
   // ========================================
   // LIFECYCLE
   // ========================================
+
+  constructor() {
+    effect(() => {
+      this.favoritesService.changeRevision();
+
+      untracked(() => {
+        if (!this.isSameSession()) {
+          return;
+        }
+
+        this.reconcileFavoriteState();
+      });
+    });
+  }
 
   ngOnInit(): void {
     if (this.restorePreviousState()) {
@@ -408,11 +432,27 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
   // ========================================
 
   toggleFavorite(event: EventResponse): void {
-    if (!this.isSameSession() || this.updatingFavoriteIds.has(event.id)) {
+    if (
+      !this.isSameSession() ||
+      this.updatingFavoriteIds.has(event.id) ||
+      this.favoritesService.isUpdatingFavorite(event.id)
+    ) {
       return;
     }
 
-    const wasFavorite = event.isFavorite;
+    this.reconcileFavoriteState();
+
+    const currentEvent = [
+      ...this.recommendedEvents(),
+      ...this.exploreEvents(),
+      ...this.heroEvents(),
+    ].find((item) => item.id === event.id);
+
+    if (!currentEvent) {
+      return;
+    }
+
+    const wasFavorite = currentEvent.isFavorite;
 
     const request = wasFavorite
       ? this.favoritesService.removeFavorite(event.id)
@@ -448,7 +488,7 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
           return;
         }
 
-        console.error('Failed to update favorite', error);
+        console.error('Failed to update favorite:', error);
 
         this.feedback.error(
           this.translation.t(wasFavorite ? 'favorites.removeError' : 'favorites.addError'),

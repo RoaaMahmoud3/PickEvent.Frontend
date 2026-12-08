@@ -275,6 +275,10 @@ export class EventsPageComponent implements OnInit, OnDestroy {
   // -----------------------------------------
 
   constructor() {
+    // ========================================
+    // LANGUAGE EFFECT
+    // ========================================
+
     effect(() => {
       const version = this.languageService.languageVersion();
 
@@ -286,6 +290,22 @@ export class EventsPageComponent implements OnInit, OnDestroy {
         this.handledLanguageVersion = version;
 
         this.handleLanguageChange();
+      });
+    });
+
+    // ========================================
+    // FAVORITES EFFECT
+    // ========================================
+
+    effect(() => {
+      this.favoritesService.changeRevision();
+
+      untracked(() => {
+        if (!this.routeInitialized || !this.isSameSession()) {
+          return;
+        }
+
+        this.reconcileFavoriteState();
       });
     });
   }
@@ -1039,11 +1059,23 @@ export class EventsPageComponent implements OnInit, OnDestroy {
   // -----------------------------------------
 
   toggleFavorite(event: EventResponse): void {
-    if (!this.isSameSession() || this.updatingFavoriteIds.has(event.id)) {
+    if (
+      !this.isSameSession() ||
+      this.updatingFavoriteIds.has(event.id) ||
+      this.favoritesService.isUpdatingFavorite(event.id)
+    ) {
       return;
     }
 
-    const wasFavorite = event.isFavorite;
+    this.reconcileFavoriteState();
+
+    const currentEvent = this.events().find((item) => item.id === event.id);
+
+    if (!currentEvent) {
+      return;
+    }
+
+    const wasFavorite = currentEvent.isFavorite;
 
     const request = wasFavorite
       ? this.favoritesService.removeFavorite(event.id)
@@ -1058,6 +1090,8 @@ export class EventsPageComponent implements OnInit, OnDestroy {
         if (!this.isSameSession()) {
           return;
         }
+
+        this.reconcileFavoriteState();
 
         this.saveCurrentState();
 
@@ -1087,5 +1121,21 @@ export class EventsPageComponent implements OnInit, OnDestroy {
         this.saveCurrentState();
       },
     });
+  }
+
+  // ========================================
+  // REACTIVE FAVORITE SYNCHRONIZATION
+  // ========================================
+
+  private reconcileFavoriteState(): void {
+    if (!this.isSameSession()) {
+      return;
+    }
+
+    this.events.set(
+      this.favoritesService.reconcileEvents(this.events(), this.favoriteStateRevision),
+    );
+
+    this.favoriteStateRevision = this.favoritesService.getMutationRevision();
   }
 }

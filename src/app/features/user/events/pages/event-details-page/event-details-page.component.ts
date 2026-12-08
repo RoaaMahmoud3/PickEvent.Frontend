@@ -171,8 +171,6 @@ export class EventDetailsPageComponent implements OnInit, OnDestroy {
 
   private favoriteRevision = 0;
 
-  private confirmedFavoriteState: boolean | null = null;
-
   private readonly eventLanguageVersion = signal<number | null>(null);
 
   // ==========================================
@@ -287,7 +285,12 @@ export class EventDetailsPageComponent implements OnInit, OnDestroy {
   readonly quantity = signal(1);
 
   readonly isAddingToBasket = signal(false);
-  readonly isUpdatingFavorite = signal(false);
+
+  readonly isUpdatingFavorite = computed(() => {
+    const event = this.event();
+
+    return event !== null && this.favoritesService.isUpdatingFavorite(event.id);
+  });
 
   readonly ticketPackagesLoaded = signal(false);
 
@@ -643,6 +646,10 @@ export class EventDetailsPageComponent implements OnInit, OnDestroy {
   // ==========================================
 
   constructor() {
+    // ========================================
+    // LANGUAGE EFFECT
+    // ========================================
+
     effect(() => {
       const version = this.languageService.languageVersion();
 
@@ -654,6 +661,22 @@ export class EventDetailsPageComponent implements OnInit, OnDestroy {
         this.handledLanguageVersion = version;
 
         this.handleLanguageChange();
+      });
+    });
+
+    // ========================================
+    // FAVORITES EFFECT
+    // ========================================
+
+    effect(() => {
+      this.favoritesService.changeRevision();
+
+      untracked(() => {
+        if (!this.initialized || this.destroyed || !this.isSameSession()) {
+          return;
+        }
+
+        this.reconcileFavoriteState();
       });
     });
   }
@@ -1279,10 +1302,8 @@ export class EventDetailsPageComponent implements OnInit, OnDestroy {
   // ==========================================
 
   toggleFavorite(): void {
-    const event = this.event();
-
     if (
-      !event ||
+      this.destroyed ||
       !this.isSameSession() ||
       !this.isEventLanguageCurrent() ||
       this.isUpdatingFavorite()
@@ -1290,35 +1311,27 @@ export class EventDetailsPageComponent implements OnInit, OnDestroy {
       return;
     }
 
+    this.reconcileFavoriteState();
+
+    const event = this.event();
+
+    if (!event) {
+      return;
+    }
+
     const wasFavorite = event.isFavorite;
-    const targetState = !wasFavorite;
 
     const request = wasFavorite
       ? this.favoritesService.removeFavorite(event.id)
       : this.favoritesService.addFavorite(event.id);
 
-    this.isUpdatingFavorite.set(true);
-
-    request.subscribe({
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         if (this.destroyed || !this.isSameSession()) {
           return;
         }
 
-        this.favoriteRevision++;
-
-        this.confirmedFavoriteState = targetState;
-
-        this.event.update((currentEvent) =>
-          currentEvent
-            ? {
-                ...currentEvent,
-                isFavorite: targetState,
-              }
-            : null,
-        );
-
-        this.isUpdatingFavorite.set(false);
+        this.reconcileFavoriteState();
 
         const title = this.translation.t('nav.favorites');
 
@@ -1336,14 +1349,37 @@ export class EventDetailsPageComponent implements OnInit, OnDestroy {
 
         console.error('Failed to update favorite:', error);
 
-        this.isUpdatingFavorite.set(false);
-
         this.feedback.error(
           this.translation.t(wasFavorite ? 'favorites.removeError' : 'favorites.addError'),
           this.translation.t('nav.favorites'),
         );
       },
     });
+  }
+
+  // ========================================
+  // REACTIVE FAVORITE SYNCHRONIZATION
+  // ========================================
+
+  private reconcileFavoriteState(): void {
+    if (this.destroyed || !this.isSameSession()) {
+      return;
+    }
+
+    const currentEvent = this.event();
+
+    if (!currentEvent) {
+      return;
+    }
+
+    const [updatedEvent] = this.favoritesService.reconcileEvents(
+      [currentEvent],
+      this.favoriteRevision,
+    );
+
+    this.event.set(updatedEvent ?? currentEvent);
+
+    this.favoriteRevision = this.favoritesService.getMutationRevision();
   }
 
   // ==========================================
@@ -1397,36 +1433,44 @@ export class EventDetailsPageComponent implements OnInit, OnDestroy {
   private loadEvent(eventId: number): void {
     const languageVersion = this.languageService.languageVersion();
 
-    const favoriteRevision = this.favoriteRevision;
+    const favoriteRevision = this.favoritesService.getMutationRevision();
 
-    // A review refresh keeps existing current-language
-    // details visible.
+    // Preserve existing current-language content
+    // during a background refresh.
+
     this.isEventLoading.set(this.event() === null || !this.isEventLanguageCurrent());
 
     this.eventError.set(null);
 
     this.runRequest(
       'event',
+
       this.eventsService.getEventById(eventId),
 
       (response) => {
-        const isFavorite =
-          this.favoriteRevision !== favoriteRevision && this.confirmedFavoriteState !== null
-            ? this.confirmedFavoriteState
-            : response.isFavorite;
+        // Apply any confirmed favorite mutation
+        // that occurred after this request started.
 
-        this.event.set({
-          ...response,
-          isFavorite,
-        });
+        const [reconciledEvent] = this.favoritesService.reconcileEvents(
+          [response],
+          favoriteRevision,
+        );
+
+        const currentEvent = reconciledEvent ?? response;
+
+        this.event.set(currentEvent);
+
+        this.favoriteRevision = this.favoritesService.getMutationRevision();
 
         this.eventLanguageVersion.set(languageVersion);
 
         this.isEventLoading.set(false);
 
-        this.favoritesService.setFavoriteState(response.id, isFavorite);
+        this.favoritesService.setFavoriteState(currentEvent.id, currentEvent.isFavorite);
 
         this.restoreSelectionWhenReady();
+
+        // Track the event view only once.
 
         if (!this.hasTrackedView) {
           this.hasTrackedView = true;
@@ -1459,7 +1503,6 @@ export class EventDetailsPageComponent implements OnInit, OnDestroy {
       },
     );
   }
-
   // ==========================================
   // LOAD EVENT SESSIONS
   // ==========================================

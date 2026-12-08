@@ -1,4 +1,7 @@
 export const eventDetailsEn = {
+  // Page title
+  'eventDetails.pageTitle': 'Event Details',
+
   // Navigation
   'eventDetails.backToEvents': 'Back to Events',
 
@@ -17,8 +20,8 @@ export const eventDetailsEn = {
 
   // About
   'eventDetails.about': 'About This Event',
-  'eventDetails.descriptionUnavailable':
-    'More details about this event will be available soon.',
+
+  'eventDetails.descriptionUnavailable': 'More details about this event will be available soon.',
 
   // Extra information
   'eventDetails.duration': 'Duration',
@@ -50,25 +53,27 @@ export const eventDetailsEn = {
 
   // Booking dates
   'eventDetails.chooseDate': 'Choose a Date',
-  'eventDetails.chooseDateDescription':
-    'Select an available date',
-  'eventDetails.noDates':
-    'No dates are currently scheduled.',
+
+  'eventDetails.chooseDateDescription': 'Select an available date',
+
+  'eventDetails.noDates': 'No dates are currently scheduled.',
 
   // Booking sessions
   'eventDetails.chooseTime': 'Choose a Time',
-  'eventDetails.chooseTimeDescription':
-    'Select an available time',
+
+  'eventDetails.chooseTimeDescription': 'Select an available time',
+
   'eventDetails.soldOut': 'Sold Out',
   'eventDetails.unavailable': 'Unavailable',
   'eventDetails.started': 'Started',
 
   // Ticket packages
   'eventDetails.chooseOption': 'Choose Your Option',
-  'eventDetails.chooseOptionDescription':
-    'Select the ticket or package you want',
-  'eventDetails.allPackagesSoldOut':
-    'All ticket options are currently sold out.',
+
+  'eventDetails.chooseOptionDescription': 'Select the ticket or package you want',
+
+  'eventDetails.allPackagesSoldOut': 'All ticket options are currently sold out.',
+
   'eventDetails.peopleCount': 'People: {count}',
   'eventDetails.creditsCount': 'Credits: {count}',
   'eventDetails.rechargeable': 'Rechargeable',
@@ -76,12 +81,14 @@ export const eventDetailsEn = {
   // Quantity
   'eventDetails.numberOfPeople': 'Number of People',
   'eventDetails.quantity': 'Quantity',
-  'eventDetails.quantityRange':
-    'Minimum {min} · Maximum {max}',
-  'eventDetails.availableQuantity':
-    'Up to {count} available',
+
+  'eventDetails.quantityRange': 'Minimum {min} · Maximum {max}',
+
+  'eventDetails.availableQuantity': 'Up to {count} available',
+
   'eventDetails.insufficientAvailability':
     'Only {available} spots remaining — minimum booking is {minimum} people.',
+
   'eventDetails.decreaseQuantity': 'Decrease quantity',
   'eventDetails.increaseQuantity': 'Increase quantity',
 
@@ -89,39 +96,39 @@ export const eventDetailsEn = {
   'eventDetails.total': 'Total',
   'eventDetails.addToBasket': 'Add to Basket',
   'eventDetails.addingToBasket': 'Adding...',
-  'eventDetails.personPriceSummary':
-    '{price} × {count} people',
+
+  'eventDetails.personPriceSummary': '{price} × {count} people',
 
   // Basket feedback
-  'eventDetails.basketAdded':
-    'Event added to your basket',
-  'eventDetails.basketError':
-    'Could not add this event to your basket. Please try again.',
+  'eventDetails.basketAdded': 'Event added to your basket',
+
+  'eventDetails.basketError': 'Could not add this event to your basket. Please try again.',
 
   // Event errors
   'eventDetails.errorTitle': 'Event unavailable',
+
   'eventDetails.invalidLink': 'This event link is invalid.',
+
   'eventDetails.notFound': 'This event could not be found.',
-  'eventDetails.loadError':
-    'Could not load event details. Please try again.',
-  'eventDetails.refreshError':
-    'Could not refresh event details.',
+
+  'eventDetails.loadError': 'Could not load event details. Please try again.',
+
+  'eventDetails.refreshError': 'Could not refresh event details.',
 
   // Booking errors
-  'eventDetails.bookingErrorTitle':
-    'Booking options unavailable',
-  'eventDetails.sessionsError':
-    'Could not load available sessions.',
-  'eventDetails.packagesError':
-    'Could not load ticket packages.',
-  'eventDetails.configurationError':
-    'Could not load booking configuration.',
+  'eventDetails.bookingErrorTitle': 'Booking options unavailable',
+
+  'eventDetails.sessionsError': 'Could not load available sessions.',
+
+  'eventDetails.packagesError': 'Could not load ticket packages.',
+
+  'eventDetails.configurationError': 'Could not load booking configuration.',
 } as const;
 
-export const eventDetailsAr: Record<
-  keyof typeof eventDetailsEn,
-  string
-> = {
+export const eventDetailsAr: Record<keyof typeof eventDetailsEn, string> = {
+  // Page title
+  'eventDetails.pageTitle': 'تفاصيل الفعالية',
+
   // Navigation
   'eventDetails.backToEvents': 'الرجوع للفعاليات',
 
@@ -140,8 +147,8 @@ export const eventDetailsAr: Record<
 
   // About
   'eventDetails.about': 'عن الفعالية',
-  'eventDetails.descriptionUnavailable':
-    'تفاصيل أكتر عن الفعالية هتكون متاحة قريبًا.',
+
+  'eventDetails.descriptionUnavailable': 'تفاصيل أكتر عن الفعالية هتكون متاحة قريبًا.',
 
   // Extra information
   'eventDetails.duration': 'المدة',
@@ -173,25 +180,27 @@ export const eventDetailsAr: Record<
 
   // Booking dates
   'eventDetails.chooseDate': 'اختار التاريخ',
-  'eventDetails.chooseDateDescription':
-    'اختار يوم من الأيام المتاحة',
-  'eventDetails.noDates':
-    'مفيش مواعيد محددة حاليًا.',
+
+  'eventDetails.chooseDateDescription': 'اختار يوم من الأيام المتاحة',
+
+  'eventDetails.noDates': 'مفيش مواعيد محددة حاليًا.',
 
   // Booking sessions
   'eventDetails.chooseTime': 'اختار الوقت',
-  'eventDetails.chooseTimeDescription':
-    'اختار وقت من الأوقات المتاحة',
+
+  'eventDetails.chooseTimeDescription': 'اختار وقت من الأوقات المتاحة',
+
   'eventDetails.soldOut': 'نفدت التذاكر',
   'eventDetails.unavailable': 'غير متاح',
   'eventDetails.started': 'بدأت بالفعل',
 
   // Ticket packages
   'eventDetails.chooseOption': 'اختار نوع الحجز',
-  'eventDetails.chooseOptionDescription':
-    'اختار التذكرة أو الباقة المناسبة ليك',
-  'eventDetails.allPackagesSoldOut':
-    'كل خيارات التذاكر نفدت حاليًا.',
+
+  'eventDetails.chooseOptionDescription': 'اختار التذكرة أو الباقة المناسبة ليك',
+
+  'eventDetails.allPackagesSoldOut': 'كل خيارات التذاكر نفدت حاليًا.',
+
   'eventDetails.peopleCount': 'عدد الأشخاص: {count}',
   'eventDetails.creditsCount': 'الرصيد: {count}',
   'eventDetails.rechargeable': 'قابل لإعادة الشحن',
@@ -199,12 +208,14 @@ export const eventDetailsAr: Record<
   // Quantity
   'eventDetails.numberOfPeople': 'عدد الأشخاص',
   'eventDetails.quantity': 'الكمية',
-  'eventDetails.quantityRange':
-    'الحد الأدنى {min} · الحد الأقصى {max}',
-  'eventDetails.availableQuantity':
-    'متاح حتى {count}',
+
+  'eventDetails.quantityRange': 'الحد الأدنى {min} · الحد الأقصى {max}',
+
+  'eventDetails.availableQuantity': 'متاح حتى {count}',
+
   'eventDetails.insufficientAvailability':
     'الأماكن المتبقية: {available} — الحد الأدنى للحجز: {minimum}.',
+
   'eventDetails.decreaseQuantity': 'تقليل الكمية',
   'eventDetails.increaseQuantity': 'زيادة الكمية',
 
@@ -212,31 +223,31 @@ export const eventDetailsAr: Record<
   'eventDetails.total': 'الإجمالي',
   'eventDetails.addToBasket': 'إضافة للسلة',
   'eventDetails.addingToBasket': 'جاري الإضافة...',
-  'eventDetails.personPriceSummary':
-    '{price} × عدد الأشخاص: {count}',
+
+  'eventDetails.personPriceSummary': '{price} × عدد الأشخاص: {count}',
 
   // Basket feedback
-  'eventDetails.basketAdded':
-    'تمت إضافة الفعالية للسلة',
-  'eventDetails.basketError':
-    'معرفناش نضيف الفعالية للسلة. حاول مرة تانية.',
+  'eventDetails.basketAdded': 'تمت إضافة الفعالية للسلة',
+
+  'eventDetails.basketError': 'معرفناش نضيف الفعالية للسلة. حاول مرة تانية.',
 
   // Event errors
   'eventDetails.errorTitle': 'الفعالية غير متاحة',
+
   'eventDetails.invalidLink': 'رابط الفعالية غير صحيح.',
+
   'eventDetails.notFound': 'الفعالية دي مش موجودة.',
-  'eventDetails.loadError':
-    'معرفناش نحمّل تفاصيل الفعالية. حاول مرة تانية.',
-  'eventDetails.refreshError':
-    'معرفناش نحدّث تفاصيل الفعالية.',
+
+  'eventDetails.loadError': 'معرفناش نحمّل تفاصيل الفعالية. حاول مرة تانية.',
+
+  'eventDetails.refreshError': 'معرفناش نحدّث تفاصيل الفعالية.',
 
   // Booking errors
-  'eventDetails.bookingErrorTitle':
-    'خيارات الحجز غير متاحة',
-  'eventDetails.sessionsError':
-    'معرفناش نحمّل المواعيد المتاحة.',
-  'eventDetails.packagesError':
-    'معرفناش نحمّل باقات التذاكر.',
-  'eventDetails.configurationError':
-    'معرفناش نحمّل إعدادات الحجز.',
+  'eventDetails.bookingErrorTitle': 'خيارات الحجز غير متاحة',
+
+  'eventDetails.sessionsError': 'معرفناش نحمّل المواعيد المتاحة.',
+
+  'eventDetails.packagesError': 'معرفناش نحمّل باقات التذاكر.',
+
+  'eventDetails.configurationError': 'معرفناش نحمّل إعدادات الحجز.',
 };

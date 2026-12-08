@@ -1,95 +1,187 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+
 import { inject } from '@angular/core';
-import { Router } from '@angular/router';
-import { catchError, EMPTY, finalize, Observable, shareReplay, switchMap, throwError } from 'rxjs';
+
+import { catchError, defer, map, mergeMap, switchMap, takeUntil, throwError } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-import { AuthService, RefreshTokenResponse } from '../../features/auth/services/auth.service';
 
-import { UiFeedbackService } from '../services/ui-feedback.service';
+import { AuthService, SessionChangedError } from '../../features/auth/services/auth.service';
 
-let refreshRequest$: Observable<RefreshTokenResponse> | null = null;
+// ========================================
+// AUTH ENDPOINTS
+// ========================================
+
+const AUTH_ENDPOINTS = new Set([
+  '/auth/login',
+  '/auth/register',
+  '/auth/forgot-password',
+  '/auth/verify-password-reset-code',
+  '/auth/reset-password',
+  '/auth/refresh',
+  '/auth/logout',
+]);
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
+  // ========================================
+  // API REQUEST VALIDATION
+  // ========================================
+
+  const apiBaseUrl = environment.apiBaseUrl.replace(/\/+$/, '');
+
+  const requestUrl = req.url.split(/[?#]/)[0];
+
+  const isApiRequest = requestUrl === apiBaseUrl || requestUrl.startsWith(`${apiBaseUrl}/`);
+
+  if (!isApiRequest) {
+    return next(req);
+  }
+
+  const endpoint = requestUrl.slice(apiBaseUrl.length).replace(/\/+$/, '').toLowerCase();
+
+  // Authentication requests must not enter
+  // the automatic refresh pipeline.
+
+  if (AUTH_ENDPOINTS.has(endpoint)) {
+    return next(req);
+  }
+
   const authService = inject(AuthService);
-  const router = inject(Router);
-  const feedback = inject(UiFeedbackService);
+
+  // ========================================
+  // CAPTURE SESSION
+  // ========================================
+
+  if (!authService.checkTabSession()) {
+    return throwError(() => new SessionChangedError());
+  }
+
+  const session = authService.getSessionContext();
 
   const accessToken = authService.getAccessToken();
-  const isApiRequest = req.url.startsWith(environment.apiBaseUrl);
 
-  const isAuthRequest =
-    req.url.includes('/auth/login') ||
-    req.url.includes('/auth/register') ||
-    req.url.includes('/auth/forgot-password') ||
-    req.url.includes('/auth/verify-password-reset-code') ||
-    req.url.includes('/auth/reset-password') ||
-    req.url.includes('/auth/refresh') ||
-    req.url.includes('/auth/logout');
+  if (!accessToken) {
+    return next(req);
+  }
 
-  const request =
-    isApiRequest && accessToken && !isAuthRequest
-      ? req.clone({
+  if (session.userId === null || session.sessionId === null || authService.getRole() === null) {
+    authService.expireSession(session);
+
+    return throwError(() => new SessionChangedError());
+  }
+
+  // ========================================
+  // SESSION CANCELLATION
+  // ========================================
+
+  const sessionCancellation$ = authService.sessionChanges$.pipe(
+    mergeMap(() => throwError(() => new SessionChangedError())),
+  );
+
+  // ========================================
+  // AUTHENTICATED REQUEST
+  // ========================================
+
+  const sendWithToken = (token: string) =>
+    defer(() => {
+      if (!authService.checkTabSession() || !authService.isCurrentSession(session)) {
+        return throwError(() => new SessionChangedError());
+      }
+
+      return next(
+        req.clone({
           setHeaders: {
-            Authorization: `Bearer ${accessToken}`,
+            Authorization: `Bearer ${token}`,
           },
-        })
-      : req;
+        }),
+      ).pipe(
+        map((event) => {
+          if (!authService.isCurrentSession(session)) {
+            throw new SessionChangedError();
+          }
 
-  return next(request).pipe(
-    catchError((error: HttpErrorResponse) => {
-      if (error.status !== 401 || !isApiRequest || isAuthRequest) {
+          return event;
+        }),
+
+        catchError((error: unknown) => {
+          if (!authService.isCurrentSession(session)) {
+            return throwError(() => new SessionChangedError());
+          }
+
+          return throwError(() => error);
+        }),
+      );
+    });
+
+  // ========================================
+  // RETRY ONCE
+  // ========================================
+
+  const retryWithToken = (token: string) =>
+    sendWithToken(token).pipe(
+      catchError((error: unknown) => {
+        if (
+          error instanceof HttpErrorResponse &&
+          error.status === 401 &&
+          authService.isCurrentSession(session) &&
+          authService.getAccessToken() === token
+        ) {
+          authService.expireSession(session);
+        }
+
+        return throwError(() => error);
+      }),
+    );
+
+  // ========================================
+  // REQUEST PIPELINE
+  // ========================================
+
+  return sendWithToken(accessToken).pipe(
+    catchError((error: unknown) => {
+      if (!(error instanceof HttpErrorResponse) || error.status !== 401) {
         return throwError(() => error);
       }
 
-      const latestAccessToken = authService.getAccessToken();
-
-      if (latestAccessToken && latestAccessToken !== accessToken) {
-        return next(
-          req.clone({
-            setHeaders: {
-              Authorization: `Bearer ${latestAccessToken}`,
-            },
-          }),
-        );
+      if (!authService.isCurrentSession(session)) {
+        return throwError(() => new SessionChangedError());
       }
 
-      if (!refreshRequest$) {
-        refreshRequest$ = authService.refreshToken().pipe(
-          catchError((refreshError) => {
-            console.error('Session refresh failed:', refreshError);
+      // Reuse a token that another request
+      // has already refreshed.
 
-            authService.clearTokens();
+      const latestToken = authService.getAccessToken();
 
-            feedback.warning(
-              'Your session is no longer valid. Please sign in again.',
-              'Sign in required',
-            );
-            void router.navigate(['/login']);
-
-            return EMPTY;
-          }),
-          finalize(() => {
-            refreshRequest$ = null;
-          }),
-          shareReplay({
-            bufferSize: 1,
-            refCount: false,
-          }),
-        );
+      if (latestToken && latestToken !== accessToken && authService.hasUsableAccessToken()) {
+        return retryWithToken(latestToken);
       }
 
-      return refreshRequest$.pipe(
-        switchMap((refreshResponse) =>
-          next(
-            req.clone({
-              setHeaders: {
-                Authorization: `Bearer ${refreshResponse.accessToken}`,
-              },
-            }),
-          ),
-        ),
+      // ========================================
+      // SINGLE-FLIGHT REFRESH
+      // ========================================
+
+      return authService.refreshToken(session).pipe(
+        switchMap(() => {
+          if (!authService.isCurrentSession(session)) {
+            return throwError(() => new SessionChangedError());
+          }
+
+          const refreshedToken = authService.getAccessToken();
+
+          if (!refreshedToken) {
+            authService.expireSession(session);
+
+            return throwError(() => new SessionChangedError());
+          }
+
+          return retryWithToken(refreshedToken);
+        }),
       );
     }),
+
+    // Cancel pending requests and refresh
+    // subscribers when their session ends.
+
+    takeUntil(sessionCancellation$),
   );
 };

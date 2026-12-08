@@ -16,7 +16,9 @@ import {
 } from '@lucide/angular';
 
 import { AuthService } from '../../../features/auth/services/auth.service';
+
 import { ThemeService } from '../../../core/services/theme.service';
+
 import { TranslationService } from '../../../core/services/translation.service';
 
 import { LANGUAGE_SWITCHER_ENABLED } from '../../../core/localization/localization.config';
@@ -45,7 +47,12 @@ import { LanguageSwitcherComponent } from '../../../shared/components/language-s
   styleUrl: './admin-sidebar.component.css',
 })
 export class AdminSidebarComponent {
+  // ========================================
+  // DEPENDENCIES
+  // ========================================
+
   private readonly authService = inject(AuthService);
+
   private readonly router = inject(Router);
 
   readonly themeService = inject(ThemeService);
@@ -54,11 +61,29 @@ export class AdminSidebarComponent {
 
   protected readonly languageSwitcherEnabled = LANGUAGE_SWITCHER_ENABLED;
 
+  // ========================================
+  // SIDEBAR STATE
+  // ========================================
+
   readonly isMenuOpen = signal(false);
 
-  private readonly userFullName = this.authService.getUserFullName();
+  private isLoggingOut = false;
 
-  readonly adminName = computed(() => this.userFullName ?? this.translation.t('admin.role'));
+  // ========================================
+  // ADMIN NAME
+  // ========================================
+
+  readonly adminName = computed(() => {
+    // Update the name when the session changes.
+
+    this.authService.getSessionVersion();
+
+    return this.authService.getUserFullName() ?? this.translation.t('admin.role');
+  });
+
+  // ========================================
+  // MOBILE MENU
+  // ========================================
 
   toggleMenu(): void {
     this.isMenuOpen.update((value) => !value);
@@ -68,23 +93,42 @@ export class AdminSidebarComponent {
     this.isMenuOpen.set(false);
   }
 
+  // ========================================
+  // THEME
+  // ========================================
+
   toggleTheme(): void {
     this.themeService.toggleTheme();
   }
 
+  // ========================================
+  // LOGOUT
+  // ========================================
+
   logout(): void {
+    if (this.isLoggingOut) {
+      return;
+    }
+
+    this.isLoggingOut = true;
+
+    this.closeMenu();
+
     this.authService.logout().subscribe({
-      next: () => {
-        this.authService.clearTokens();
-        void this.router.navigate(['/login']);
-      },
-
-      error: (error) => {
-        console.error('Logout failed:', error);
-
-        this.authService.clearTokens();
-        void this.router.navigate(['/login']);
+      error: () => {
+        console.warn('Server logout could not be confirmed.');
       },
     });
+
+    void this.router
+      .navigate(['/login'], {
+        replaceUrl: true,
+      })
+      .catch(() => {
+        console.warn('Could not navigate to login.');
+      })
+      .finally(() => {
+        this.isLoggingOut = false;
+      });
   }
 }

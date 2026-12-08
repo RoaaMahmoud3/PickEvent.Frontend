@@ -4,7 +4,7 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
-import { FormGroup, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { Router, RouterLink } from '@angular/router';
 
@@ -16,10 +16,9 @@ import { ErrorMessageComponent } from '../../../shared/components/error-message/
 
 import { InterestsService } from '../../user/interests/services/interests.service';
 
-import { AuthService } from '../services/auth.service';
+import { AuthService, SessionChangedError } from '../services/auth.service';
 
 import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
-
 import { TranslationService } from '../../../core/services/translation.service';
 
 import type { TranslationKey } from '../../../core/localization/translations';
@@ -111,16 +110,11 @@ export class LoginComponent {
 
     const { email, password, rememberMe } = this.loginForm.getRawValue();
 
-    const payload = {
-      email,
-      password,
-    };
-
     this.authService
-      .login(payload)
+      .login({ email, password }, rememberMe)
       .pipe(
         // ========================================
-        // LOGIN ERROR
+        // LOGIN FAILURE
         // ========================================
 
         catchError((error: unknown) => {
@@ -130,52 +124,41 @@ export class LoginComponent {
         }),
 
         // ========================================
-        // SAVE AUTHENTICATED SESSION
+        // LOGIN SUCCESS
         // ========================================
 
-        switchMap((response) => {
-          this.authService.saveTokens(
-            response.accessToken,
-            response.refreshToken,
-            response.accessTokenExpiresAt,
-            rememberMe,
-          );
+        switchMap(() => {
+          const session = this.authService.getSessionContext();
 
-          this.authService.saveUserFullName(response.fullName, rememberMe);
-
-          const sessionVersion = this.authService.getSessionVersion();
+          this.showPassword.set(false);
 
           this.feedback.success(
             this.translation.t('auth.login.successMessage'),
             this.translation.t('auth.login.successTitle'),
           );
 
-          // ========================================
-          // ADMIN NAVIGATION
-          // ========================================
-
-          const role = this.authService.getRole();
-
-          if (role === 'Admin') {
+          if (this.authService.getRole() === 'Admin') {
             return of({
               path: '/admin',
-              sessionVersion,
+              session,
             });
           }
 
           // ========================================
-          // USER INTERESTS
+          // CHECK USER INTERESTS
           // ========================================
 
           return this.interestsService.getMyInterests().pipe(
             map((interests) => ({
               path: interests.length >= 3 ? '/explore' : '/interests',
-
-              sessionVersion,
+              session,
             })),
 
-            catchError(() => {
-              if (sessionVersion === this.authService.getSessionVersion()) {
+            catchError((error: unknown) => {
+              if (
+                !(error instanceof SessionChangedError) &&
+                this.authService.isCurrentSession(session)
+              ) {
                 this.feedback.error(
                   this.translation.t('auth.login.interestsError'),
                   this.translation.t('common.errorTitle'),
@@ -188,20 +171,21 @@ export class LoginComponent {
         }),
 
         // ========================================
-        // NAVIGATE TO THE CORRECT PAGE
+        // NAVIGATION
         // ========================================
 
-        switchMap(({ path, sessionVersion }) => {
-          // Ignore navigation belonging to
-          // a previous authentication session.
-
-          if (sessionVersion !== this.authService.getSessionVersion()) {
+        switchMap(({ path, session }) => {
+          if (!this.authService.isCurrentSession(session)) {
             return EMPTY;
           }
 
-          return from(this.router.navigate([path])).pipe(
+          return from(
+            this.router.navigate([path], {
+              replaceUrl: true,
+            }),
+          ).pipe(
             map((navigated) => {
-              if (!navigated && sessionVersion === this.authService.getSessionVersion()) {
+              if (!navigated && this.authService.isCurrentSession(session)) {
                 this.showNavigationError();
               }
 
@@ -209,7 +193,7 @@ export class LoginComponent {
             }),
 
             catchError(() => {
-              if (sessionVersion === this.authService.getSessionVersion()) {
+              if (this.authService.isCurrentSession(session)) {
                 this.showNavigationError();
               }
 
@@ -236,17 +220,21 @@ export class LoginComponent {
   }
 
   // ========================================
-  // LOCALIZED LOGIN ERROR
+  // LOGIN ERROR
   // ========================================
 
   private showLoginError(error: unknown): void {
+    if (error instanceof SessionChangedError) {
+      return;
+    }
+
     const key = this.resolveLoginError(error);
 
     this.feedback.error(this.translation.t(key), this.translation.t('auth.login.errorTitle'));
   }
 
   // ========================================
-  // LOCALIZED NAVIGATION ERROR
+  // NAVIGATION ERROR
   // ========================================
 
   private showNavigationError(): void {
@@ -257,7 +245,7 @@ export class LoginComponent {
   }
 
   // ========================================
-  // BACKEND ERROR MAPPING
+  // API ERROR MAPPING
   // ========================================
 
   private resolveLoginError(error: unknown): TranslationKey {
@@ -265,19 +253,13 @@ export class LoginComponent {
       return 'auth.login.failed';
     }
 
-    const code = error.error?.title;
-
-    switch (code) {
+    switch (error.error?.title) {
       case 'Auth.InvalidCredentials':
         return 'auth.login.invalidCredentials';
 
       case 'Auth.AccountLockedOut':
         return 'auth.login.accountLocked';
     }
-
-    // ========================================
-    // HTTP STATUS FALLBACK
-    // ========================================
 
     if (error.status === 0) {
       return 'auth.error.network';

@@ -8,6 +8,8 @@ import { EventResponse } from '../../models/event.model';
 
 import { EventDisplayService } from '../../services/event-display.service';
 
+import { FavoritesService } from '../../../favorites/services/favorites.service';
+
 import { getImageUrl, handleImageError } from '../../../../../shared/helpers/image-url.helper';
 
 import { TranslationService } from '../../../../../core/services/translation.service';
@@ -17,8 +19,11 @@ import { LocaleFormatService } from '../../../../../core/services/locale-format.
 @Component({
   selector: 'app-event-card',
   standalone: true,
+
   imports: [LucideHeart, LucideMapPin, LucideStar, RouterLink],
+
   templateUrl: './event-card.component.html',
+
   styleUrl: './event-card.component.css',
 })
 export class EventCardComponent {
@@ -32,6 +37,8 @@ export class EventCardComponent {
 
   private readonly eventDisplay = inject(EventDisplayService);
 
+  private readonly favoritesService = inject(FavoritesService);
+
   // ========================================
   // INPUTS & OUTPUTS
   // ========================================
@@ -39,6 +46,14 @@ export class EventCardComponent {
   readonly event = input.required<EventResponse>();
 
   readonly favoriteToggle = output<EventResponse>();
+
+  // ========================================
+  // FAVORITE STATE
+  // ========================================
+
+  readonly isUpdatingFavorite = computed(() =>
+    this.favoritesService.isUpdatingFavorite(this.event().id),
+  );
 
   // ========================================
   // IMAGE HELPERS
@@ -71,10 +86,14 @@ export class EventCardComponent {
   );
 
   // ========================================
-  // ACTIONS
+  // FAVORITE ACTION
   // ========================================
 
   toggleFavorite(): void {
+    if (this.isUpdatingFavorite()) {
+      return;
+    }
+
     this.favoriteToggle.emit(this.event());
   }
 }

@@ -1,14 +1,9 @@
-import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
-import { map } from 'rxjs';
+import { CanActivateFn } from '@angular/router';
 
-import { InterestsService } from '../../features/user/interests/services/interests.service';
+import { checkInterests } from './interests.guard';
 
-export const interestsSetupGuard: CanActivateFn = () => {
-  const interestsService = inject(InterestsService);
-  const router = inject(Router);
+// ========================================
+// INTERESTS SETUP GUARD
+// ========================================
 
-  return interestsService
-    .getMyInterests()
-    .pipe(map((interests) => (interests.length < 3 ? true : router.parseUrl('/explore'))));
-};
+export const interestsSetupGuard: CanActivateFn = () => checkInterests(true);

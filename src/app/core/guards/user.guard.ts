@@ -1,11 +1,9 @@
-import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { CanActivateFn } from '@angular/router';
 
-import { AuthService } from '../../features/auth/services/auth.service';
+import { checkAuthSession } from './auth.guard';
 
-export const userGuard: CanActivateFn = () => {
-  const authService = inject(AuthService);
-  const router = inject(Router);
+// ========================================
+// USER GUARD
+// ========================================
 
-  return authService.getRole() === 'Admin' ? router.parseUrl('/admin') : true;
-};
+export const userGuard: CanActivateFn = () => checkAuthSession('User');

@@ -1,5 +1,11 @@
-<section class="mx-auto w-full max-w-7xl px-5 py-10 sm:px-8 lg:px-10">
-  <!-- Header -->
+<section
+  class="mx-auto w-full max-w-7xl px-5 py-10 sm:px-8 lg:px-10"
+  [attr.aria-busy]="isLoading() || isRefreshing()"
+>
+  <!-- ======================================== -->
+  <!-- HEADER -->
+  <!-- ======================================== -->
+
   <div class="mb-8">
     <p
       class="text-sm font-bold uppercase tracking-[0.2em] rtl:tracking-normal text-[#D65A16] dark:text-orange-300"
@@ -16,11 +22,16 @@
     </p>
   </div>
 
-  <!-- Loading -->
+  <!-- ======================================== -->
+  <!-- LOADING STATE -->
+  <!-- ======================================== -->
+
   @if (isLoading()) {
     <app-skeleton variant="event-card" [count]="6" />
 
-    <!-- Error -->
+    <!-- ======================================== -->
+    <!-- ERROR STATE -->
+    <!-- ======================================== -->
   } @else if (hasError()) {
     <app-error-state
       [title]="translation.t('favorites.errorTitle')"
@@ -28,7 +39,9 @@
       (retry)="retryLoad()"
     />
 
-    <!-- Empty State -->
+    <!-- ======================================== -->
+    <!-- EMPTY STATE -->
+    <!-- ======================================== -->
   } @else if (favorites().length === 0) {
     <div
       class="rounded-3xl bg-[#FFF4E6] p-10 text-center shadow-lg dark:border dark:border-(--theme-border) dark:bg-(--theme-surface)"
@@ -42,17 +55,35 @@
       </p>
     </div>
 
-    <!-- Favorites Grid -->
+    <!-- ======================================== -->
+    <!-- FAVORITES GRID -->
+    <!-- ======================================== -->
   } @else {
-    <div class="grid items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      @for (favorite of favorites(); track favorite.eventId) {
-        <app-favorite-item
-          class="h-full"
-          [favorite]="favorite"
-          [isRemoving]="removingFavoriteIds().has(favorite.eventId)"
-          (remove)="removeFavorite($event)"
-        />
-      }
-    </div>
+    <fieldset class="m-0 min-w-0 border-0 p-0" [disabled]="controlsDisabled()">
+      <div class="grid items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        @for (favorite of favorites(); track favorite.eventId) {
+          <app-favorite-item
+            class="h-full"
+            [favorite]="favorite"
+            [isRemoving]="removingFavoriteIds().has(favorite.eventId)"
+            (remove)="removeFavorite($event)"
+          />
+        }
+      </div>
+    </fieldset>
+  }
+
+  <!-- ======================================== -->
+  <!-- PAGINATION -->
+  <!-- ======================================== -->
+
+  @if (!isLoading() && !hasError() && totalPages() > 1) {
+    <fieldset class="m-0 min-w-0 border-0 p-0" [disabled]="controlsDisabled()">
+      <app-pagination
+        [currentPage]="currentPage()"
+        [totalPages]="totalPages()"
+        (pageChange)="onPageChange($event)"
+      />
+    </fieldset>
   }
 </section>

@@ -14,7 +14,9 @@
     <button
       type="button"
       (click)="toggleFavorite()"
-      class="absolute inset-e-4 top-4 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/90 shadow-sm transition hover:scale-105 dark:border dark:border-white/15 dark:bg-(--theme-page-bg)/90"
+      [disabled]="isUpdatingFavorite()"
+      [attr.aria-busy]="isUpdatingFavorite()"
+      class="absolute inset-e-4 top-4 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/90 shadow-sm transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:scale-100 dark:border dark:border-white/15 dark:bg-(--theme-page-bg)/90"
       [class.text-orange-500]="event().isFavorite"
       [class.text-slate-800]="!event().isFavorite"
       [class.dark:text-(--theme-text)]="!event().isFavorite"
