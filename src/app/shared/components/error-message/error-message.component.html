@@ -1,7 +1,10 @@
 @let passwordRequirements = getPasswordRequirements();
 
+@let errorClass =
+  'mt-1 rounded-lg border border-red-300/50 bg-red-50/70 px-3 py-2 text-sm text-red-700 dark:border-red-400/25 dark:bg-red-400/10 dark:text-red-300';
+
 @if (passwordRequirements.length) {
-  <div class="mt-1 rounded-lg border border-red-300/50 bg-red-50/70 px-3 py-2 text-sm text-red-700">
+  <div [class]="errorClass" aria-live="polite">
     <ul class="list-disc space-y-0.5 ps-4">
       @for (item of passwordRequirements; track item) {
         <li>{{ item }}</li>
@@ -9,7 +12,7 @@
     </ul>
   </div>
 } @else if (getMessage(); as msg) {
-  <div class="mt-1 rounded-lg border border-red-300/50 bg-red-50/70 px-3 py-2 text-sm text-red-700">
+  <div [class]="errorClass" aria-live="polite">
     <ul class="list-disc ps-4">
       <li>{{ msg }}</li>
     </ul>

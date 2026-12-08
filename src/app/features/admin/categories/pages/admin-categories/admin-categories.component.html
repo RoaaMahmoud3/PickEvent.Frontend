@@ -5,6 +5,7 @@
       class="relative mb-5 overflow-hidden rounded-2xl bg-[#241C16] px-5 py-5 shadow-[0_14px_35px_rgba(47,35,25,0.14)] sm:px-6 dark:bg-[#34271F] dark:shadow-[0_14px_35px_rgba(0,0,0,0.2)]"
     >
       <div class="absolute -right-16 -top-16 h-40 w-40 rounded-full bg-[#F29A45]/18"></div>
+
       <div class="absolute right-20 top-8 h-20 w-20 rounded-full bg-[#F6C36B]/10"></div>
 
       <div class="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -13,36 +14,41 @@
             class="mb-2.5 inline-flex items-center gap-2 rounded-full border border-[#F1B875]/30 bg-[#F29A45]/12 px-3 py-1 text-xs font-bold text-[#FFC883]"
           >
             <span class="h-2 w-2 rounded-full bg-[#F6C36B]"></span>
-            Category management
+
+            {{ translation.t('admin.categories.management') }}
           </div>
 
-          <h1 class="text-2xl font-black tracking-tight text-white">Categories</h1>
+          <h1 class="text-2xl font-black tracking-tight text-white">
+            {{ translation.t('nav.categories') }}
+          </h1>
 
           <p class="mt-1.5 max-w-2xl text-sm leading-6 text-[#D9CEC5]">
-            Create and manage the categories used across events.
+            {{ translation.t('admin.categories.subtitle') }}
           </p>
         </div>
 
         <button
           type="button"
           (click)="openCreateForm()"
-          class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-linear-to-r from-[#E98639] to-[#F6B85F] px-4 py-2.5 text-sm font-extrabold text-white shadow-[0_8px_20px_rgba(224,126,48,0.22)] transition hover:-translate-y-0.5"
+          [disabled]="isLoading() || !!errorMessage() || isSaving() || isDeleting()"
+          class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-linear-to-r from-[#E98639] to-[#F6B85F] px-4 py-2.5 text-sm font-extrabold text-white shadow-[0_8px_20px_rgba(224,126,48,0.22)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
         >
           <svg lucidePlus [size]="16"></svg>
-          New category
+
+          {{ translation.t('admin.categories.new') }}
         </button>
       </div>
     </div>
 
-    <!-- Loading -->
+    <!-- LOADING -->
     @if (isLoading()) {
       <app-skeleton variant="admin-categories" [count]="6" />
 
-      <!-- Error -->
-    } @else if (errorMessage()) {
+      <!-- ERROR -->
+    } @else if (errorMessage(); as message) {
       <app-error-state
-        title="Categories unavailable"
-        [message]="errorMessage()!"
+        [title]="translation.t('categories.errorTitle')"
+        [message]="message"
         (retry)="retryLoad()"
       />
     } @else {
@@ -59,7 +65,7 @@
                 <div class="h-40 overflow-hidden bg-[#F6F0EA] dark:bg-(--admin-surface-muted)">
                   <img
                     [src]="getImageUrl(category.imageUrl)"
-                    [alt]="category.name"
+                    [alt]="displayName(category)"
                     (error)="handleImageError($event)"
                     class="h-full w-full object-cover"
                   />
@@ -82,13 +88,17 @@
                     <p
                       class="text-[11px] font-extrabold uppercase tracking-wide text-[#B7783F] dark:text-orange-300"
                     >
-                      Category #{{ category.id }}
+                      {{
+                        translation.t('admin.categories.identifier', {
+                          id: category.id,
+                        })
+                      }}
                     </p>
 
                     <h2
                       class="mt-1 truncate text-base font-black text-[#2A211B] dark:text-(--admin-text)"
                     >
-                      {{ category.name }}
+                      <bdi>{{ displayName(category) }}</bdi>
                     </h2>
                   </div>
 
@@ -96,8 +106,8 @@
                     <button
                       type="button"
                       (click)="openEditForm(category)"
-                      title="Edit category"
-                      aria-label="Edit category"
+                      [attr.title]="translation.t('admin.categories.edit')"
+                      [attr.aria-label]="translation.t('admin.categories.edit')"
                       class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#E5A366] bg-[#FFF1DF] text-[#C66F2D] transition hover:bg-[#F8D4AD] dark:border-orange-400/30 dark:bg-orange-400/15 dark:text-orange-300 dark:hover:bg-orange-400/25"
                     >
                       <svg lucidePencil [size]="15"></svg>
@@ -106,8 +116,8 @@
                     <button
                       type="button"
                       (click)="askToDelete(category)"
-                      title="Delete category"
-                      aria-label="Delete category"
+                      [attr.title]="translation.t('admin.categories.delete')"
+                      [attr.aria-label]="translation.t('admin.categories.delete')"
                       class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-red-200 bg-red-50 text-red-500 transition hover:bg-red-100 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-300 dark:hover:bg-red-400/20"
                     >
                       <svg lucideTrash2 [size]="15"></svg>
@@ -115,15 +125,16 @@
                   </div>
                 </div>
 
-                @if (category.description) {
+                @if (displayDescription(category); as description) {
                   <p
+                    dir="auto"
                     class="mt-3 line-clamp-3 text-sm leading-6 text-[#7F7064] dark:text-(--admin-text-muted)"
                   >
-                    {{ category.description }}
+                    {{ description }}
                   </p>
                 } @else {
                   <p class="mt-3 text-sm italic text-[#B0A399] dark:text-(--admin-text-muted)">
-                    No description added.
+                    {{ translation.t('admin.categories.noDescription') }}
                   </p>
                 }
               </div>
@@ -142,13 +153,13 @@
           </div>
 
           <p class="mt-4 text-lg font-black text-[#3B3028] dark:text-(--admin-text)">
-            No categories yet
+            {{ translation.t('admin.categories.empty') }}
           </p>
 
           <p
             class="mx-auto mt-2 max-w-md text-sm leading-6 text-[#9A8A7C] dark:text-(--admin-text-muted)"
           >
-            Create your first category to organise events.
+            {{ translation.t('admin.categories.emptyDescription') }}
           </p>
 
           <button
@@ -157,7 +168,8 @@
             class="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-full bg-linear-to-r from-[#E98639] to-[#F6B85F] px-4 py-2.5 text-sm font-extrabold text-white"
           >
             <svg lucidePlus [size]="16"></svg>
-            New category
+
+            {{ translation.t('admin.categories.new') }}
           </button>
         </div>
       }
@@ -174,20 +186,28 @@
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Category form"
+          aria-labelledby="categoryFormTitle"
           class="flex max-h-[calc(100dvh-3rem)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[#E4D5C9] bg-[#FFFCF9] shadow-[0_24px_70px_rgba(32,24,18,0.28)] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_24px_70px_rgba(0,0,0,0.4)]"
           (click)="$event.stopPropagation()"
         >
-          <!-- Modal Header -->
+          <!-- MODAL HEADER -->
           <div class="shrink-0 bg-[#241C16] px-5 py-4 dark:bg-[#403026]">
             <div class="flex items-center justify-between gap-4">
-              <div>
+              <div class="min-w-0">
                 <p class="text-xs font-bold uppercase tracking-wide text-[#F0B56F]">
-                  {{ editingCategory() ? 'Edit category' : 'New category' }}
+                  {{
+                    translation.t(
+                      editingCategory() ? 'admin.categories.edit' : 'admin.categories.new'
+                    )
+                  }}
                 </p>
 
-                <h2 class="mt-1 text-xl font-black text-white">
-                  {{ editingCategory() ? editingCategory()!.name : 'Create Category' }}
+                <h2 id="categoryFormTitle" class="mt-1 text-xl font-black text-white">
+                  @if (editingCategory(); as category) {
+                    <bdi>{{ displayName(category) }}</bdi>
+                  } @else {
+                    {{ translation.t('admin.categories.create') }}
+                  }
                 </h2>
               </div>
 
@@ -195,107 +215,207 @@
                 type="button"
                 (click)="closeForm()"
                 [disabled]="isSaving()"
-                aria-label="Close category form"
-                class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/8 text-white transition hover:bg-white/12 disabled:cursor-not-allowed disabled:opacity-50"
+                [attr.aria-label]="translation.t('admin.categories.closeForm')"
+                class="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/8 text-white transition hover:bg-white/12 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <svg lucideX [size]="17"></svg>
               </button>
             </div>
           </div>
 
-          <!-- Modal Body -->
+          <!-- MODAL BODY -->
           <div class="min-h-0 space-y-4 overflow-y-auto p-5">
-            <!-- Name -->
-            <div>
-              <label
-                for="categoryName"
-                class="mb-1.5 block text-sm font-extrabold text-[#4B3D32] dark:text-[#E8D8C8]"
+            @if (isSnapshotLoading()) {
+              <!-- SNAPSHOT LOADING -->
+              <p
+                role="status"
+                class="text-center text-sm font-semibold text-[#857568] dark:text-(--admin-text-muted)"
               >
-                Category name
-              </label>
-
-              <input
-                id="categoryName"
-                type="text"
-                [(ngModel)]="name"
-                maxlength="100"
-                placeholder="e.g. Workshops"
-                class="w-full rounded-xl border border-[#E5D7CA] bg-white px-4 py-2.5 text-sm font-semibold text-[#332A23] outline-none transition placeholder:text-[#B1A59A] focus:border-[#E79A52] focus:ring-4 focus:ring-[#F4B97F]/20 dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:placeholder:text-[#A99686] dark:focus:border-[#F0A15F] dark:focus:ring-[#F0A15F]/15"
-              />
-
-              <p class="mt-1 text-right text-xs text-[#A09286] dark:text-(--admin-text-muted)">
-                {{ name.length }}/100
+                {{ translation.t('admin.content.snapshotLoading') }}
               </p>
-            </div>
 
-            <!-- Description -->
-            <div>
-              <label
-                for="categoryDescription"
-                class="mb-1.5 block text-sm font-extrabold text-[#4B3D32] dark:text-[#E8D8C8]"
-              >
-                Description
-              </label>
-
-              <textarea
-                id="categoryDescription"
-                [(ngModel)]="description"
-                maxlength="500"
-                rows="4"
-                placeholder="Describe this category..."
-                class="w-full resize-none rounded-xl border border-[#E5D7CA] bg-white px-4 py-3 text-sm font-medium leading-6 text-[#332A23] outline-none transition placeholder:text-[#B1A59A] focus:border-[#E79A52] focus:ring-4 focus:ring-[#F4B97F]/20 dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:placeholder:text-[#A99686] dark:focus:border-[#F0A15F] dark:focus:ring-[#F0A15F]/15"
-              ></textarea>
-
-              <p class="mt-1 text-right text-xs text-[#A09286] dark:text-(--admin-text-muted)">
-                {{ description.length }}/500
-              </p>
-            </div>
-
-            <!-- Image URL -->
-            <div>
-              <label
-                for="categoryImageUrl"
-                class="mb-1.5 block text-sm font-extrabold text-[#4B3D32] dark:text-[#E8D8C8]"
-              >
-                Image URL
-              </label>
-
-              <input
-                id="categoryImageUrl"
-                type="text"
-                [(ngModel)]="imageUrl"
-                maxlength="500"
-                placeholder="https://..."
-                class="w-full rounded-xl border border-[#E5D7CA] bg-white px-4 py-2.5 text-sm font-medium text-[#332A23] outline-none transition placeholder:text-[#B1A59A] focus:border-[#E79A52] focus:ring-4 focus:ring-[#F4B97F]/20 dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:placeholder:text-[#A99686] dark:focus:border-[#F0A15F] dark:focus:ring-[#F0A15F]/15"
+              <app-skeleton variant="admin-form" [count]="1" />
+            } @else if (snapshotErrorMessage(); as message) {
+              <!-- SNAPSHOT ERROR -->
+              <app-error-state
+                [title]="translation.t('common.errorTitle')"
+                [message]="message"
+                (retry)="reloadEdit()"
               />
-            </div>
-
-            <!-- Image Preview -->
-            @if (imageUrl.trim()) {
-              <div
-                class="overflow-hidden rounded-xl border border-[#E8DCCF] bg-white dark:border-(--admin-border) dark:bg-(--admin-surface-raised)"
-              >
-                <div class="border-b border-[#EFE5DB] px-4 py-2 dark:border-(--admin-border)">
-                  <p
-                    class="text-xs font-extrabold uppercase tracking-wide text-[#9B8777] dark:text-(--admin-text-muted)"
-                  >
-                    Image preview
+            } @else {
+              <!-- CONCURRENCY CONFLICT -->
+              @if (reloadRequired()) {
+                <div
+                  role="alert"
+                  class="rounded-xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-500/30 dark:bg-amber-500/10"
+                >
+                  <p class="text-sm font-semibold leading-6 text-amber-800 dark:text-amber-200">
+                    {{ translation.t('admin.content.conflict') }}
                   </p>
-                </div>
 
-                <div class="h-44 overflow-hidden bg-[#F7F1EB] dark:bg-(--admin-surface-muted)">
-                  <img
-                    [src]="getImageUrl(imageUrl)"
-                    alt="Category preview"
-                    (error)="handleImageError($event)"
-                    class="h-full w-full object-cover"
+                  <button
+                    type="button"
+                    (click)="reloadEdit()"
+                    class="mt-3 cursor-pointer rounded-full border border-amber-300 px-4 py-2 text-xs font-extrabold text-amber-800 transition hover:bg-amber-100 dark:border-amber-400/30 dark:text-amber-200 dark:hover:bg-amber-400/10"
+                  >
+                    {{ translation.t('admin.content.reloadDiscard') }}
+                  </button>
+                </div>
+              }
+
+              <!-- BILINGUAL CONTENT GUIDANCE -->
+              <div
+                class="rounded-xl border border-[#F2D3AE] bg-[#FFF4E7] p-3 dark:border-[#785033] dark:bg-[#493527]"
+              >
+                <p class="text-xs font-semibold leading-6 text-[#A96B37] dark:text-[#F0B56F]">
+                  {{ translation.t('admin.content.bilingualHint') }}
+                </p>
+
+                @if (editingCategory()) {
+                  <p class="mt-1 text-xs leading-5 text-[#9A795D] dark:text-[#E0B994]">
+                    {{ translation.t('admin.content.reviewTranslations') }}
+                  </p>
+                }
+              </div>
+
+              <fieldset [disabled]="isSaving()" class="min-w-0 space-y-4">
+                <!-- =====================================
+                     ORIGINAL / ARABIC / ENGLISH CONTENT
+                ====================================== -->
+                @for (section of contentSections; track section.key) {
+                  <section
+                    class="min-w-0 space-y-4 rounded-2xl border border-[#E8DCCF] bg-white p-4 dark:border-(--admin-border) dark:bg-(--admin-surface-raised)"
+                  >
+                    <div>
+                      <h3 class="text-sm font-black text-[#C97839] dark:text-orange-300">
+                        {{ translation.t(section.title) }}
+                      </h3>
+
+                      @if (section.key === 'original') {
+                        <p
+                          class="mt-1 text-xs leading-5 text-[#9A8A7C] dark:text-(--admin-text-muted)"
+                        >
+                          {{ translation.t('admin.content.originalHint') }}
+                        </p>
+                      }
+                    </div>
+
+                    <!-- CATEGORY NAME -->
+                    <div>
+                      <label
+                        [attr.for]="'category-name-' + section.key"
+                        class="mb-1.5 block text-sm font-extrabold text-[#4B3D32] dark:text-[#E8D8C8]"
+                      >
+                        {{ translation.t('admin.categories.name') }}
+                      </label>
+
+                      <input
+                        [id]="'category-name-' + section.key"
+                        type="text"
+                        [(ngModel)]="draft[section.key].name"
+                        [attr.dir]="section.direction"
+                        [attr.lang]="section.key === 'original' ? null : section.key"
+                        maxlength="100"
+                        [placeholder]="translation.t(section.namePlaceholder)"
+                        class="w-full rounded-xl border border-[#E5D7CA] bg-white px-4 py-2.5 text-sm font-semibold text-[#332A23] outline-none transition placeholder:text-[#B1A59A] focus:border-[#E79A52] focus:ring-4 focus:ring-[#F4B97F]/20 disabled:opacity-70 dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:placeholder:text-[#A99686] dark:focus:border-[#F0A15F] dark:focus:ring-[#F0A15F]/15"
+                      />
+
+                      <p
+                        class="mt-1 text-end text-xs text-[#A09286] dark:text-(--admin-text-muted)"
+                      >
+                        <bdi>
+                          {{ localeFormat.formatNumber(draft[section.key].name.length) }}/{{
+                            localeFormat.formatNumber(100)
+                          }}
+                        </bdi>
+                      </p>
+                    </div>
+
+                    <!-- CATEGORY DESCRIPTION -->
+                    <div>
+                      <label
+                        [attr.for]="'category-description-' + section.key"
+                        class="mb-1.5 block text-sm font-extrabold text-[#4B3D32] dark:text-[#E8D8C8]"
+                      >
+                        {{ translation.t('admin.categories.description') }}
+                      </label>
+
+                      <textarea
+                        [id]="'category-description-' + section.key"
+                        [(ngModel)]="draft[section.key].description"
+                        [attr.dir]="section.direction"
+                        [attr.lang]="section.key === 'original' ? null : section.key"
+                        maxlength="500"
+                        rows="3"
+                        [placeholder]="translation.t('admin.categories.descriptionPlaceholder')"
+                        class="w-full resize-none rounded-xl border border-[#E5D7CA] bg-white px-4 py-3 text-sm font-medium leading-6 text-[#332A23] outline-none transition placeholder:text-[#B1A59A] focus:border-[#E79A52] focus:ring-4 focus:ring-[#F4B97F]/20 disabled:opacity-70 dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:placeholder:text-[#A99686] dark:focus:border-[#F0A15F] dark:focus:ring-[#F0A15F]/15"
+                      ></textarea>
+
+                      <p
+                        class="mt-1 text-end text-xs text-[#A09286] dark:text-(--admin-text-muted)"
+                      >
+                        <bdi>
+                          {{ localeFormat.formatNumber(draft[section.key].description.length) }}/{{
+                            localeFormat.formatNumber(500)
+                          }}
+                        </bdi>
+                      </p>
+                    </div>
+                  </section>
+                }
+
+                <!-- IMAGE URL -->
+                <div>
+                  <label
+                    for="categoryImageUrl"
+                    class="mb-1.5 block text-sm font-extrabold text-[#4B3D32] dark:text-[#E8D8C8]"
+                  >
+                    {{ translation.t('admin.categories.imageUrl') }}
+
+                    <span class="font-normal text-[#A09286]">
+                      ({{ translation.t('common.optional') }})
+                    </span>
+                  </label>
+
+                  <input
+                    id="categoryImageUrl"
+                    type="text"
+                    dir="ltr"
+                    [(ngModel)]="draft.imageUrl"
+                    maxlength="500"
+                    placeholder="https://..."
+                    class="w-full rounded-xl border border-[#E5D7CA] bg-white px-4 py-2.5 text-sm font-medium text-[#332A23] outline-none transition placeholder:text-[#B1A59A] focus:border-[#E79A52] focus:ring-4 focus:ring-[#F4B97F]/20 disabled:opacity-70 dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:placeholder:text-[#A99686] dark:focus:border-[#F0A15F] dark:focus:ring-[#F0A15F]/15"
                   />
                 </div>
-              </div>
+
+                <!-- IMAGE PREVIEW -->
+                @if (draft.imageUrl.trim()) {
+                  <div
+                    class="overflow-hidden rounded-xl border border-[#E8DCCF] bg-white dark:border-(--admin-border) dark:bg-(--admin-surface-raised)"
+                  >
+                    <div class="border-b border-[#EFE5DB] px-4 py-2 dark:border-(--admin-border)">
+                      <p
+                        class="text-xs font-extrabold uppercase tracking-wide text-[#9B8777] dark:text-(--admin-text-muted)"
+                      >
+                        {{ translation.t('admin.categories.imagePreview') }}
+                      </p>
+                    </div>
+
+                    <div class="h-44 overflow-hidden bg-[#F7F1EB] dark:bg-(--admin-surface-muted)">
+                      <img
+                        [src]="getImageUrl(draft.imageUrl)"
+                        [alt]="translation.t('admin.categories.previewAlt')"
+                        (error)="handleImageError($event)"
+                        class="h-full w-full object-cover"
+                      />
+                    </div>
+                  </div>
+                }
+              </fieldset>
             }
           </div>
 
-          <!-- Modal Footer -->
+          <!-- MODAL FOOTER -->
           <div
             class="flex shrink-0 flex-col-reverse gap-2 border-t border-[#EDE1D6] bg-[#FFF8F1] px-5 py-4 sm:flex-row sm:justify-end dark:border-(--admin-border) dark:bg-(--admin-surface-raised)"
           >
@@ -305,19 +425,23 @@
               [disabled]="isSaving()"
               class="cursor-pointer rounded-full border border-[#DDCFC3] bg-white px-4 py-2.5 text-sm font-extrabold text-[#645449] transition hover:bg-[#FAF5F0] disabled:cursor-not-allowed disabled:opacity-50 dark:border-(--admin-border) dark:bg-(--admin-surface) dark:text-(--admin-text) dark:hover:bg-(--admin-surface-muted)"
             >
-              Cancel
+              {{ translation.t('common.cancel') }}
             </button>
 
             <button
               type="button"
               (click)="saveCategory()"
-              [disabled]="isSaving()"
+              [disabled]="isSaveBlocked()"
               class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-linear-to-r from-[#E98639] to-[#F6B85F] px-5 py-2.5 text-sm font-extrabold text-white shadow-[0_6px_16px_rgba(224,126,48,0.2)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
             >
               @if (isSaving()) {
-                Saving...
+                {{ translation.t('common.saving') }}
               } @else {
-                {{ editingCategory() ? 'Save changes' : 'Create category' }}
+                {{
+                  translation.t(
+                    editingCategory() ? 'admin.categories.saveChanges' : 'admin.categories.create'
+                  )
+                }}
               }
             </button>
           </div>
@@ -336,7 +460,8 @@
         <div
           role="alertdialog"
           aria-modal="true"
-          aria-label="Delete category confirmation"
+          aria-labelledby="categoryDeleteTitle"
+          aria-describedby="categoryDeleteDescription"
           class="w-full max-w-md overflow-hidden rounded-2xl border border-[#E8D8CC] bg-white shadow-[0_24px_70px_rgba(32,24,18,0.28)] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_24px_70px_rgba(0,0,0,0.4)]"
           (click)="$event.stopPropagation()"
         >
@@ -347,16 +472,25 @@
               <svg lucideTrash2 [size]="19"></svg>
             </div>
 
-            <h2 class="mt-4 text-lg font-black text-[#30261F] dark:text-(--admin-text)">
-              Delete category?
+            <h2
+              id="categoryDeleteTitle"
+              class="mt-4 text-lg font-black text-[#30261F] dark:text-(--admin-text)"
+            >
+              {{ translation.t('admin.categories.deleteTitle') }}
             </h2>
 
-            <p class="mt-2 text-sm leading-6 text-[#7F7064] dark:text-(--admin-text-muted)">
-              Are you sure you want to delete
-              <span class="font-extrabold text-[#3D3128] dark:text-(--admin-text)">
-                {{ category.name }} </span
-              >? This action cannot be undone.
-            </p>
+            <div
+              id="categoryDeleteDescription"
+              class="mt-2 space-y-2 text-sm leading-6 text-[#7F7064] dark:text-(--admin-text-muted)"
+            >
+              <p>{{ translation.t('admin.categories.deleteMessage') }}</p>
+
+              <p class="font-extrabold text-[#3D3128] dark:text-(--admin-text)">
+                <bdi>{{ displayName(category) }}</bdi>
+              </p>
+
+              <p>{{ translation.t('admin.categories.deleteWarning') }}</p>
+            </div>
           </div>
 
           <div
@@ -368,7 +502,7 @@
               [disabled]="isDeleting()"
               class="cursor-pointer rounded-full border border-[#DDCFC3] bg-white px-4 py-2.5 text-sm font-extrabold text-[#645449] disabled:cursor-not-allowed disabled:opacity-50 dark:border-(--admin-border) dark:bg-(--admin-surface) dark:text-(--admin-text)"
             >
-              Cancel
+              {{ translation.t('common.cancel') }}
             </button>
 
             <button
@@ -378,7 +512,8 @@
               class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-red-500 px-4 py-2.5 text-sm font-extrabold text-white transition hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-60"
             >
               <svg lucideTrash2 [size]="15"></svg>
-              {{ isDeleting() ? 'Deleting...' : 'Delete' }}
+
+              {{ translation.t(isDeleting() ? 'admin.categories.deleting' : 'common.delete') }}
             </button>
           </div>
         </div>

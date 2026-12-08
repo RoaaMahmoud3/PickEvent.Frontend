@@ -1,32 +1,37 @@
 import type { Language } from '../services/language.service';
 
 import { eventsEn, eventsAr } from './events.translations';
-
 import { eventDetailsEn, eventDetailsAr } from './event-details.translations';
-
 import { favoritesEn, favoritesAr } from './favorites.translations';
-
 import { basketEn, basketAr } from './basket.translations';
+import { paymentEn, paymentAr } from './payment.translations';
+import { bookingEn, bookingAr } from './booking.translations';
+import { calendarEn, calendarAr } from './calendar.translations';
+import { notificationsEn, notificationsAr } from './notifications.translations';
+import { reviewsEn, reviewsAr } from './reviews.translations';
+import { interestsEn, interestsAr } from './interests.translations';
+import { exploreEn, exploreAr } from './explore.translations';
+import { forYouEn, forYouAr } from './for-you.translations';
+import { chatbotEn, chatbotAr } from './chatbot.translations';
 
-import {paymentEn, paymentAr} from './payment.translations';
+import { adminOverviewEn, adminOverviewAr } from './admin-overview.translations';
+import { adminCategoriesEn, adminCategoriesAr } from './admin-categories.translations';
+import { adminLocationEn, adminLocationAr } from './admin-location.translations';
+import { adminEventsEn, adminEventsAr } from './admin-events.translations';
 
-import {bookingEn,bookingAr} from './booking.translations';
+import {
+  adminBookingConfigurationEn,
+  adminBookingConfigurationAr,
+} from './admin-booking-configuration.translations';
 
-import {calendarEn,calendarAr} from './calendar.translations';
+import { adminRecurrenceEn, adminRecurrenceAr } from './admin-recurrence.translations';
 
-import {notificationsEn,notificationsAr} from './notifications.translations';
+import {
+  adminSchedulingBookingsEn,
+  adminSchedulingBookingsAr,
+} from './admin-scheduling-bookings.translations';
 
-import {reviewsEn,reviewsAr} from './reviews.translations';
-
-import {interestsEn, interestsAr} from './interests.translations';
-
-import {exploreEn,exploreAr} from './explore.translations';
-
-import {forYouEn,forYouAr} from './for-you.translations';
-
-import { chatbotEn, chatbotAr} from './chatbot.translations';
-
-import {adminOverviewEn,  adminOverviewAr} from './admin-overview.translations';
+import { authEn, authAr } from './auth.translations';
 
 const en = {
   // Common actions
@@ -171,47 +176,32 @@ const en = {
   // Formatting
   'format.dateUnavailable': 'Date unavailable',
 
-  // Events feature
+  // Authentication
+  ...authEn,
+
+  // User features
   ...eventsEn,
-
-  // Event details feature
   ...eventDetailsEn,
-
-  // Favorites feature
   ...favoritesEn,
-
-  // Basket feature
   ...basketEn,
-
-  // Payment feature
   ...paymentEn,
-
-  // Booking feature
   ...bookingEn,
-
-  // Calendar feature
   ...calendarEn,
-
-  // Notifications feature
   ...notificationsEn,
-
-  // Reviews feature
   ...reviewsEn,
-
-  // Interests feature
   ...interestsEn,
-
-  // Explore feature
   ...exploreEn,
-
-  // For You feature
   ...forYouEn,
-
-  // Chatbot feature
   ...chatbotEn,
 
   // Admin features
   ...adminOverviewEn,
+  ...adminCategoriesEn,
+  ...adminLocationEn,
+  ...adminEventsEn,
+  ...adminBookingConfigurationEn,
+  ...adminRecurrenceEn,
+  ...adminSchedulingBookingsEn,
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -357,47 +347,32 @@ const ar: Record<TranslationKey, string> = {
   // Formatting
   'format.dateUnavailable': 'التاريخ غير متاح',
 
-  // Events feature
+  // Authentication
+  ...authAr,
+
+  // User features
   ...eventsAr,
-
-  // Event details feature
   ...eventDetailsAr,
-
-  // Favorites feature
   ...favoritesAr,
-
-  // Basket feature
   ...basketAr,
-
-  // Payment feature
   ...paymentAr,
-
-  // Booking feature
   ...bookingAr,
-
-  // Calendar feature
   ...calendarAr,
-
-  // Notifications feature
   ...notificationsAr,
-
-  // Reviews feature
   ...reviewsAr,
-
-  // Interests feature
   ...interestsAr,
-
-  // Explore feature
   ...exploreAr,
-
-  // For You feature
   ...forYouAr,
-
-  // Chatbot feature
   ...chatbotAr,
 
   // Admin features
   ...adminOverviewAr,
+  ...adminCategoriesAr,
+  ...adminLocationAr,
+  ...adminEventsAr,
+  ...adminBookingConfigurationAr,
+  ...adminRecurrenceAr,
+  ...adminSchedulingBookingsAr,
 };
 
 export const translations: Readonly<Record<Language, Readonly<Record<TranslationKey, string>>>> = {

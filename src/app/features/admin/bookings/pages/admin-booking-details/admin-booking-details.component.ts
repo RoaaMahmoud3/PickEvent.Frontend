@@ -1,10 +1,12 @@
-import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+
 import { ActivatedRoute, Router } from '@angular/router';
+
+import { distinctUntilChanged, map } from 'rxjs';
 
 import {
   LucideArrowLeft,
@@ -15,17 +17,31 @@ import {
   LucideUserRound,
 } from '@lucide/angular';
 
+import { TranslationService } from '../../../../../core/services/translation.service';
+import { LanguageService } from '../../../../../core/services/language.service';
+import { LocaleFormatService } from '../../../../../core/services/locale-format.service';
+
+import type { TranslationKey } from '../../../../../core/localization/translations';
+
 import { SkeletonComponent } from '../../../../../shared/components/skeleton/skeleton.component';
 import { ErrorStateComponent } from '../../../../../shared/components/error-state/error-state.component';
 
-import { AdminBookingDetails } from '../../models/admin-booking.model';
+import type { AdminBookingDetails } from '../../models/admin-booking.model';
+
 import { AdminBookingsService } from '../../services/admin-bookings.service';
+
+import {
+  adminOperationError,
+  adminStatusKey,
+  formatAdminDateTime,
+  retryableAdminError,
+  validAdminId,
+} from '../../../localization/helpers/admin-operational.helper';
 
 @Component({
   selector: 'app-admin-booking-details',
   standalone: true,
   imports: [
-    DatePipe,
     SkeletonComponent,
     ErrorStateComponent,
     LucideArrowLeft,
@@ -44,21 +60,47 @@ export class AdminBookingDetailsComponent implements OnInit {
   // ========================================
 
   private readonly route = inject(ActivatedRoute);
+
   private readonly router = inject(Router);
+
   private readonly bookingsService = inject(AdminBookingsService);
+
   private readonly destroyRef = inject(DestroyRef);
+
+  readonly translation = inject(TranslationService);
+
+  readonly languageService = inject(LanguageService);
+
+  readonly localeFormat = inject(LocaleFormatService);
 
   // ========================================
   // PAGE STATE
   // ========================================
 
   readonly booking = signal<AdminBookingDetails | null>(null);
+
   readonly isLoading = signal(false);
-  readonly errorMessage = signal<string | null>(null);
 
   readonly canRetry = signal(false);
 
+  // ========================================
+  // ERROR STATE
+  // ========================================
+
+  private readonly errorKey = signal<TranslationKey | null>(null);
+
+  readonly errorMessage = computed(() => {
+    const key = this.errorKey();
+
+    return key ? this.translation.t(key) : null;
+  });
+
+  // ========================================
+  // REQUEST CONTROL
+  // ========================================
+
   private bookingId: number | null = null;
+
   private requestId = 0;
 
   // ========================================
@@ -66,25 +108,42 @@ export class AdminBookingDetailsComponent implements OnInit {
   // ========================================
 
   ngOnInit(): void {
-    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
-      const rawId = params.get('id');
-      const id = rawId ? Number(rawId) : NaN;
+    this.route.paramMap
+      .pipe(
+        map((params) => params.get('id')),
 
-      ++this.requestId;
-      this.booking.set(null);
-      this.errorMessage.set(null);
-      this.canRetry.set(false);
-      this.isLoading.set(false);
+        distinctUntilChanged(),
 
-      if (!Number.isSafeInteger(id) || id <= 0) {
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((raw) => {
+        // Invalidate pending responses when
+        // navigating to another booking.
+
+        ++this.requestId;
+
         this.bookingId = null;
-        this.errorMessage.set('Invalid booking ID.');
-        return;
-      }
 
-      this.bookingId = id;
-      this.loadBooking();
-    });
+        this.booking.set(null);
+
+        this.errorKey.set(null);
+
+        this.canRetry.set(false);
+
+        this.isLoading.set(false);
+
+        const id = Number(raw);
+
+        if (!validAdminId(id)) {
+          this.errorKey.set('admin.ops.invalidId');
+
+          return;
+        }
+
+        this.bookingId = id;
+
+        this.loadBooking();
+      });
   }
 
   // ========================================
@@ -109,56 +168,49 @@ export class AdminBookingDetailsComponent implements OnInit {
     const requestId = ++this.requestId;
 
     this.isLoading.set(true);
-    this.errorMessage.set(null);
+
+    this.errorKey.set(null);
+
     this.canRetry.set(false);
 
     this.bookingsService
       .getBookingById(id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (response) => {
-          if (requestId !== this.requestId) {
+        next: (booking) => {
+          if (requestId !== this.requestId || id !== this.bookingId) {
             return;
           }
 
-          this.booking.set(response);
+          // Preserve the historical booking data
+          // returned by the booking API.
+
+          this.booking.set(booking);
+
           this.isLoading.set(false);
-          this.errorMessage.set(null);
-          this.canRetry.set(false);
         },
 
         error: (error: HttpErrorResponse) => {
-          if (requestId !== this.requestId) {
+          if (requestId !== this.requestId || id !== this.bookingId) {
             return;
           }
 
-          console.error('Failed to load booking details:', error);
+          console.error('Booking details failed', error);
 
           this.booking.set(null);
+
           this.isLoading.set(false);
 
-          if (error.status === 404) {
-            this.errorMessage.set('Booking not found.');
-            this.canRetry.set(false);
-            return;
-          }
+          const key: TranslationKey =
+            error.status === 404
+              ? 'admin.ops.bookingNotFound'
+              : error.status === 400
+                ? 'admin.ops.invalidBooking'
+                : adminOperationError(error, 'admin.ops.loadError');
 
-          if (error.status === 400) {
-            this.errorMessage.set(this.getErrorMessage(error, 'Invalid booking request.'));
-            this.canRetry.set(false);
-            return;
-          }
+          this.errorKey.set(key);
 
-          this.errorMessage.set(
-            this.getErrorMessage(error, 'Could not load booking details. Please try again.'),
-          );
-
-          this.canRetry.set(
-            error.status === 0 ||
-              error.status === 408 ||
-              error.status === 429 ||
-              error.status >= 500,
-          );
+          this.canRetry.set(retryableAdminError(error));
         },
       });
   }
@@ -168,36 +220,27 @@ export class AdminBookingDetailsComponent implements OnInit {
   // ========================================
 
   retryLoad(): void {
-    if (!this.canRetry() || this.isLoading()) {
-      return;
+    if (this.canRetry() && !this.isLoading()) {
+      this.loadBooking();
     }
-
-    this.loadBooking();
   }
 
   // ========================================
-  // ERROR HELPERS
+  // STATUS LOCALIZATION
   // ========================================
 
-  private getErrorMessage(error: HttpErrorResponse, fallback: string): string {
-    if (typeof error.error?.detail === 'string') {
-      return error.error.detail;
-    }
+  statusLabel(value: string | null): string {
+    return this.translation.t(adminStatusKey(value));
+  }
 
-    const validationErrors = error.error?.errors;
+  // ========================================
+  // DATE & TIME FORMATTING
+  // ========================================
 
-    if (validationErrors && typeof validationErrors === 'object') {
-      const firstError = Object.values(validationErrors).flat()[0];
-
-      if (typeof firstError === 'string') {
-        return firstError;
-      }
-    }
-
-    if (typeof error.error?.title === 'string') {
-      return error.error.title;
-    }
-
-    return fallback;
+  dateTime(value: string | null, kind: 'utc' | 'wall' = 'utc'): string {
+    return (
+      formatAdminDateTime(value, this.languageService.language(), kind) ||
+      this.translation.t('common.notAvailable')
+    );
   }
 }

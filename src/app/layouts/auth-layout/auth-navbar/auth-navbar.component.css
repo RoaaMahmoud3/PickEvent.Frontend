@@ -1,0 +1,172 @@
+:host {
+  display: block;
+  position: absolute;
+
+  inset-block-start: 1.75rem;
+  inset-inline-end: 2rem;
+
+  z-index: 50;
+}
+
+/* ========================================
+   FLOATING NAVBAR
+======================================== */
+
+.auth-navbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+
+  padding: 0.3rem;
+
+  border: 1px solid rgba(234, 88, 12, 0.16);
+  border-radius: 999px;
+
+  background: rgba(255, 250, 246, 0.94);
+
+  backdrop-filter: blur(14px);
+
+  box-shadow:
+    0 8px 24px rgba(74, 35, 14, 0.12),
+    0 2px 6px rgba(74, 35, 14, 0.06);
+
+  --language-switcher-bg: transparent;
+  --language-switcher-text: #422719;
+  --language-switcher-hover-bg: rgba(249, 115, 22, 0.12);
+  --language-switcher-hover-text: #ea580c;
+
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+/* ========================================
+   DIVIDER
+======================================== */
+
+.navbar-divider {
+  display: block;
+
+  width: 1px;
+  height: 1.5rem;
+
+  flex-shrink: 0;
+
+  background: rgba(234, 88, 12, 0.2);
+}
+
+/* ========================================
+   THEME BUTTON
+======================================== */
+
+.theme-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 2.75rem;
+  height: 2.75rem;
+
+  flex-shrink: 0;
+
+  border: none;
+  border-radius: 50%;
+
+  background: rgba(249, 115, 22, 0.09);
+
+  color: #ea580c;
+
+  cursor: pointer;
+
+  transition:
+    background-color 200ms ease,
+    color 200ms ease,
+    transform 200ms ease;
+}
+
+.theme-button:hover {
+  background: rgba(249, 115, 22, 0.18);
+
+  transform: translateY(-1px);
+}
+
+.theme-button:active {
+  transform: scale(0.95);
+}
+
+.theme-button:focus-visible {
+  outline: 2px solid #f97316;
+  outline-offset: 3px;
+}
+
+/* ========================================
+   DARK MODE
+======================================== */
+
+.auth-navbar.is-dark {
+  border-color: #393d52;
+
+  background: rgba(23, 26, 40, 0.94);
+
+  box-shadow:
+    0 8px 30px rgba(0, 0, 0, 0.35),
+    0 0 18px rgba(120, 39, 250, 0.1);
+
+  --language-switcher-bg: transparent;
+  --language-switcher-text: #fff8f6;
+  --language-switcher-hover-bg: rgba(249, 115, 22, 0.14);
+  --language-switcher-hover-text: #ffa84d;
+}
+
+.auth-navbar.is-dark .navbar-divider {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.auth-navbar.is-dark .theme-button {
+  background: rgba(249, 115, 22, 0.12);
+
+  color: #ffa84d;
+}
+
+.auth-navbar.is-dark .theme-button:hover {
+  background: rgba(249, 115, 22, 0.22);
+}
+
+/* ========================================
+   MOBILE
+======================================== */
+
+@media (max-width: 767px) {
+  :host {
+    inset-block-start: 1.25rem;
+    inset-inline-end: 1rem;
+  }
+
+  .auth-navbar {
+    padding: 0.2rem;
+  }
+}
+
+@media (max-width: 380px) {
+  :host {
+    inset-block-start: 0.85rem;
+    inset-inline-end: 0.75rem;
+  }
+}
+
+/* ========================================
+   REDUCED MOTION
+======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-navbar,
+  .theme-button {
+    transition: none;
+  }
+
+  .theme-button:hover,
+  .theme-button:active {
+    transform: none;
+  }
+}

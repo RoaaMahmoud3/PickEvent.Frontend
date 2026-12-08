@@ -1,2 +1,24 @@
+<div
+  class="auth-shell"
+  [class.dark]="themeService.isDark()"
+  [attr.dir]="languageService.direction()"
+  [attr.lang]="languageService.language()"
+>
+  <!-- APPLICATION BRAND -->
 
-<router-outlet></router-outlet>
+  <span class="sr-only">PickEvent</span>
+
+  <!-- =====================================
+       AUTH NAVBAR
+  ====================================== -->
+
+  <app-auth-navbar />
+
+  <!-- =====================================
+       PAGE CONTENT
+  ====================================== -->
+
+  <main class="auth-content">
+    <router-outlet />
+  </main>
+</div>

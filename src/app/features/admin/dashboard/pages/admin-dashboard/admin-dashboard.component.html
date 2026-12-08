@@ -8,17 +8,17 @@
         class="mb-1.5 inline-flex items-center gap-2 rounded-full border border-[#F2D3AE] bg-[#FFF1DF] px-2.5 py-1 text-[10px] font-bold text-[#BD6B24] shadow-sm sm:text-xs dark:border-[#785033] dark:bg-[#493527] dark:text-[#F0A15F]"
       >
         <span class="h-1.5 w-1.5 rounded-full bg-[#F29A45] sm:h-2 sm:w-2"></span>
-        Admin overview
+        {{ translation.t('admin.dashboard.overview') }}
       </div>
 
       <h1
         class="text-2xl font-black tracking-tight text-[#221C16] sm:text-3xl dark:text-(--admin-text)"
       >
-        Dashboard
+        {{ translation.t('admin.nav.dashboard') }}
       </h1>
 
       <p class="mt-1 text-xs text-[#857568] sm:text-sm dark:text-(--admin-text-muted)">
-        Overview of platform activity and performance.
+        {{ translation.t('admin.dashboard.subtitle') }}
       </p>
     </div>
 
@@ -27,10 +27,10 @@
       <app-skeleton variant="dashboard" [count]="7" />
 
       <!-- Error -->
-    } @else if (errorMessage()) {
+    } @else if (errorMessage(); as message) {
       <app-error-state
-        title="Dashboard unavailable"
-        [message]="errorMessage()!"
+        [title]="translation.t('admin.dashboard.errorTitle')"
+        [message]="message"
         (retry)="retryLoad()"
       />
     } @else if (statistics(); as stats) {
@@ -46,13 +46,13 @@
           </div>
 
           <p class="mt-3 text-xl font-black text-[#221C16] sm:text-2xl dark:text-(--admin-text)">
-            {{ stats.totalEvents }}
+            {{ localeFormat.formatNumber(stats.totalEvents) }}
           </p>
 
           <p
             class="mt-0.5 text-[11px] font-semibold text-[#8B7B6D] sm:text-sm dark:text-(--admin-text-muted)"
           >
-            Total events
+            {{ translation.t('admin.dashboard.totalEvents') }}
           </p>
         </article>
 
@@ -67,13 +67,13 @@
           </div>
 
           <p class="mt-3 text-xl font-black text-[#221C16] sm:text-2xl dark:text-(--admin-text)">
-            {{ stats.activeEvents }}
+            {{ localeFormat.formatNumber(stats.activeEvents) }}
           </p>
 
           <p
             class="mt-0.5 text-[11px] font-semibold text-[#8B7B6D] sm:text-sm dark:text-(--admin-text-muted)"
           >
-            Active events
+            {{ translation.t('admin.dashboard.activeEvents') }}
           </p>
         </article>
 
@@ -88,13 +88,13 @@
           </div>
 
           <p class="mt-3 text-xl font-black text-[#221C16] sm:text-2xl dark:text-(--admin-text)">
-            {{ stats.totalUsers }}
+            {{ localeFormat.formatNumber(stats.totalUsers) }}
           </p>
 
           <p
             class="mt-0.5 text-[11px] font-semibold text-[#8B7B6D] sm:text-sm dark:text-(--admin-text-muted)"
           >
-            Total users
+            {{ translation.t('admin.dashboard.totalUsers') }}
           </p>
         </article>
 
@@ -109,13 +109,13 @@
           </div>
 
           <p class="mt-3 text-xl font-black text-[#221C16] sm:text-2xl dark:text-(--admin-text)">
-            {{ stats.totalBookings }}
+            {{ localeFormat.formatNumber(stats.totalBookings) }}
           </p>
 
           <p
             class="mt-0.5 text-[11px] font-semibold text-[#8B7B6D] sm:text-sm dark:text-(--admin-text-muted)"
           >
-            Total bookings
+            {{ translation.t('admin.dashboard.totalBookings') }}
           </p>
         </article>
 
@@ -130,13 +130,13 @@
           </div>
 
           <p class="mt-3 text-xl font-black text-[#221C16] sm:text-2xl dark:text-(--admin-text)">
-            {{ stats.paidBookings }}
+            {{ localeFormat.formatNumber(stats.paidBookings) }}
           </p>
 
           <p
             class="mt-0.5 text-[11px] font-semibold text-[#8B7B6D] sm:text-sm dark:text-(--admin-text-muted)"
           >
-            Paid bookings
+            {{ translation.t('admin.dashboard.paidBookings') }}
           </p>
         </article>
 
@@ -150,17 +150,19 @@
             <svg lucideBadgeDollarSign [size]="17"></svg>
           </div>
 
+          <!-- The statistics response does not include a currency. -->
           <p class="mt-3 text-lg font-black text-[#221C16] sm:text-2xl dark:text-(--admin-text)">
-            <span class="text-xs font-extrabold text-[#C97839] sm:text-sm dark:text-orange-300">
-              EGP
-            </span>
-            {{ stats.totalRevenue }}
+            {{
+              localeFormat.formatNumber(stats.totalRevenue, {
+                maximumFractionDigits: 2,
+              })
+            }}
           </p>
 
           <p
             class="mt-0.5 text-[11px] font-semibold text-[#8B7B6D] sm:text-sm dark:text-(--admin-text-muted)"
           >
-            Total revenue
+            {{ translation.t('admin.dashboard.totalRevenue') }}
           </p>
         </article>
 
@@ -179,20 +181,24 @@
               <p
                 class="mt-3 text-xl font-black text-[#221C16] sm:text-2xl dark:text-(--admin-text)"
               >
-                {{ stats.upcomingSessionsNext30Days }}
+                {{ localeFormat.formatNumber(stats.upcomingSessionsNext30Days) }}
               </p>
 
               <p
                 class="mt-0.5 text-[11px] font-semibold text-[#8B7B6D] sm:text-sm dark:text-(--admin-text-muted)"
               >
-                Upcoming sessions
+                {{ translation.t('admin.dashboard.upcomingSessions') }}
               </p>
             </div>
 
             <span
               class="rounded-full border border-[#D5E4F4] bg-[#EFF6FC] px-2.5 py-1 text-[9px] font-extrabold text-[#557FA8] dark:border-sky-400/25 dark:bg-sky-400/10 dark:text-sky-300"
             >
-              Next 30 days
+              {{
+                translation.t('admin.dashboard.next30Days', {
+                  days: localeFormat.formatNumber(30),
+                })
+              }}
             </span>
           </div>
         </article>

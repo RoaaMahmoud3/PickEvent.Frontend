@@ -32,18 +32,22 @@ import { TranslationService } from '../../../../../core/services/translation.ser
 
 import { LocaleFormatService } from '../../../../../core/services/locale-format.service';
 
+import { ThemeService } from '../../../../../core/services/theme.service';
+
 import type { TranslationKey } from '../../../../../core/localization/translations';
 
 import { SkeletonComponent } from '../../../../../shared/components/skeleton/skeleton.component';
 
 import { ErrorStateComponent } from '../../../../../shared/components/error-state/error-state.component';
 
+import { AuthNavbarComponent } from '../../../../../layouts/auth-layout/auth-navbar/auth-navbar.component';
+
 import { getImageUrl, handleImageError } from '../../../../../shared/helpers/image-url.helper';
 
 @Component({
   selector: 'app-interests-page',
   standalone: true,
-  imports: [SkeletonComponent, ErrorStateComponent],
+  imports: [SkeletonComponent, ErrorStateComponent, AuthNavbarComponent],
   templateUrl: './interests-page.component.html',
   styleUrl: './interests-page.component.css',
 })
@@ -64,11 +68,13 @@ export class InterestsPageComponent implements OnInit, OnDestroy {
 
   private readonly authService = inject(AuthService);
 
-  private readonly languageService = inject(LanguageService);
+  readonly languageService = inject(LanguageService);
 
   readonly translation = inject(TranslationService);
 
   readonly localeFormat = inject(LocaleFormatService);
+
+  readonly themeService = inject(ThemeService);
 
   // ========================================
   // SESSION STATE
@@ -247,6 +253,7 @@ export class InterestsPageComponent implements OnInit, OnDestroy {
     this.errorMessage.set(null);
 
     // Do not interrupt an active save operation.
+
     if (this.isSaving()) {
       this.refreshPending = true;
 
@@ -414,6 +421,7 @@ export class InterestsPageComponent implements OnInit, OnDestroy {
 
         this.feedback.error(
           this.translation.t('interests.saveError'),
+
           this.translation.t('interests.feedbackTitle'),
         );
 

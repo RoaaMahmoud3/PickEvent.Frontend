@@ -1,0 +1,33 @@
+<div class="auth-navbar" [class.is-dark]="themeService.isDark()">
+  <!-- =====================================
+       LANGUAGE SWITCHER
+  ====================================== -->
+
+  <app-language-switcher />
+
+  <!-- DIVIDER -->
+
+  <span class="navbar-divider" aria-hidden="true"></span>
+
+  <!-- =====================================
+       THEME SWITCHER
+  ====================================== -->
+
+  <button
+    type="button"
+    class="theme-button"
+    (click)="toggleTheme()"
+    [attr.aria-label]="
+      translation.t(themeService.isDark() ? 'theme.switchToLight' : 'theme.switchToDark')
+    "
+    [attr.title]="
+      translation.t(themeService.isDark() ? 'theme.switchToLight' : 'theme.switchToDark')
+    "
+  >
+    @if (themeService.isDark()) {
+      <svg lucideSunMedium [size]="21" [strokeWidth]="2" aria-hidden="true"></svg>
+    } @else {
+      <svg lucideMoonStar [size]="21" [strokeWidth]="2" aria-hidden="true"></svg>
+    }
+  </button>
+</div>

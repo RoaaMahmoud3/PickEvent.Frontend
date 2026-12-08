@@ -1,7 +1,6 @@
-import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
@@ -12,13 +11,19 @@ import { SkeletonComponent } from '../../../../../shared/components/skeleton/ske
 import { ErrorStateComponent } from '../../../../../shared/components/error-state/error-state.component';
 
 import { AdminUser } from '../../models/admin-user.model';
+
 import { AdminUsersService } from '../../services/admin-users.service';
+
+import { TranslationService } from '../../../../../core/services/translation.service';
+
+import { LocaleFormatService } from '../../../../../core/services/locale-format.service';
+
+import type { TranslationKey } from '../../../../../core/localization/translations';
 
 @Component({
   selector: 'app-admin-users',
   standalone: true,
   imports: [
-    DatePipe,
     PaginationComponent,
     SkeletonComponent,
     ErrorStateComponent,
@@ -36,25 +41,41 @@ export class AdminUsersComponent implements OnInit {
   // ========================================
 
   private readonly usersService = inject(AdminUsersService);
+
   private readonly destroyRef = inject(DestroyRef);
+
+  readonly translation = inject(TranslationService);
+
+  readonly localeFormat = inject(LocaleFormatService);
 
   // ========================================
   // PAGE STATE
   // ========================================
 
   readonly users = signal<AdminUser[]>([]);
+
   readonly isLoading = signal(false);
-  readonly errorMessage = signal<string | null>(null);
+
+  private readonly errorKey = signal<TranslationKey | null>(null);
+
+  readonly errorMessage = computed(() => {
+    const key = this.errorKey();
+
+    return key ? this.translation.t(key) : null;
+  });
 
   // ========================================
   // PAGINATION
   // ========================================
 
   readonly currentPage = signal(1);
+
   readonly totalPages = signal(1);
+
   readonly totalCount = signal(0);
 
   private readonly pageSize = 20;
+
   private requestedPage = 1;
 
   // ========================================
@@ -80,12 +101,13 @@ export class AdminUsersComponent implements OnInit {
       !Number.isInteger(page) ||
       page < 1 ||
       page > this.totalPages() ||
-      (page === this.requestedPage && !this.errorMessage())
+      (page === this.requestedPage && !this.errorKey())
     ) {
       return;
     }
 
     this.requestedPage = page;
+
     this.loadUsers();
   }
 
@@ -95,10 +117,12 @@ export class AdminUsersComponent implements OnInit {
 
   loadUsers(): void {
     const requestId = ++this.requestId;
+
     const pageNumber = this.requestedPage;
 
     this.isLoading.set(true);
-    this.errorMessage.set(null);
+
+    this.errorKey.set(null);
 
     this.usersService
       .getUsers({
@@ -112,7 +136,7 @@ export class AdminUsersComponent implements OnInit {
             return;
           }
 
-          // Recover if the requested page no longer exists
+          // Recover if the requested page no longer exists.
           if (
             response.data.length === 0 &&
             response.totalCount > 0 &&
@@ -121,18 +145,23 @@ export class AdminUsersComponent implements OnInit {
             this.requestedPage = Math.max(1, response.totalPages);
 
             this.loadUsers();
+
             return;
           }
 
           this.users.set(response.data);
+
           this.currentPage.set(response.currentPage);
+
           this.totalPages.set(response.totalPages);
+
           this.totalCount.set(response.totalCount);
 
           this.requestedPage = response.currentPage;
 
           this.isLoading.set(false);
-          this.errorMessage.set(null);
+
+          this.errorKey.set(null);
         },
 
         error: (error: HttpErrorResponse) => {
@@ -144,9 +173,7 @@ export class AdminUsersComponent implements OnInit {
 
           this.isLoading.set(false);
 
-          this.errorMessage.set(
-            this.getErrorMessage(error, 'Could not load users. Please try again.'),
-          );
+          this.errorKey.set(this.resolveErrorKey(error));
         },
       });
   }
@@ -164,28 +191,68 @@ export class AdminUsersComponent implements OnInit {
   }
 
   // ========================================
-  // ERROR HELPERS
+  // LOCALIZED DATE & TIME
   // ========================================
 
-  private getErrorMessage(error: HttpErrorResponse, fallback: string): string {
-    if (typeof error.error?.detail === 'string') {
-      return error.error.detail;
+  formatJoinedDate(value: string): string {
+    const timestamp = this.parseCreatedAt(value);
+
+    return this.localeFormat.formatDate(timestamp, {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+  }
+
+  formatJoinedTime(value: string): string {
+    const timestamp = this.parseCreatedAt(value);
+
+    return this.localeFormat.formatTime(timestamp);
+  }
+
+  formatJoinedAt(value: string): string {
+    const timestamp = this.parseCreatedAt(value);
+
+    return this.localeFormat.formatDate(timestamp, {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    });
+  }
+
+  private parseCreatedAt(value: string): number {
+    const normalizedValue = value?.trim();
+
+    if (!normalizedValue) {
+      return Number.NaN;
     }
 
-    const validationErrors = error.error?.errors;
+    // User creation timestamps are stored in UTC.
+    // SQL Server may return a timestamp without an explicit offset.
+    // Preserve existing UTC or offset information when provided.
+    const normalized = /(?:Z|[+-]\d{2}:\d{2})$/i.test(normalizedValue)
+      ? normalizedValue
+      : `${normalizedValue}Z`;
 
-    if (validationErrors && typeof validationErrors === 'object') {
-      const firstError = Object.values(validationErrors).flat()[0];
+    return Date.parse(normalized);
+  }
 
-      if (typeof firstError === 'string') {
-        return firstError;
-      }
+  // ========================================
+  // ERROR LOCALIZATION
+  // ========================================
+
+  private resolveErrorKey(error: HttpErrorResponse): TranslationKey {
+    if (error.status === 401) {
+      return 'admin.common.sessionExpired';
     }
 
-    if (typeof error.error?.title === 'string') {
-      return error.error.title;
+    if (error.status === 403) {
+      return 'admin.common.forbidden';
     }
 
-    return fallback;
+    return 'admin.users.loadError';
   }
 }

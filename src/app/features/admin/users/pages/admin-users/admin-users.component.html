@@ -13,13 +13,15 @@
             class="mb-2.5 inline-flex items-center gap-2 rounded-full border border-[#F1B875]/30 bg-[#F29A45]/12 px-3 py-1 text-xs font-bold text-[#FFC883]"
           >
             <span class="h-2 w-2 rounded-full bg-[#F6C36B]"></span>
-            User management
+            {{ translation.t('admin.users.management') }}
           </div>
 
-          <h1 class="text-2xl font-black tracking-tight text-white">Users</h1>
+          <h1 class="text-2xl font-black tracking-tight text-white">
+            {{ translation.t('admin.nav.users') }}
+          </h1>
 
           <p class="mt-1.5 max-w-2xl text-sm leading-6 text-[#D9CEC5]">
-            Review registered users and their contact information.
+            {{ translation.t('admin.users.subtitle') }}
           </p>
         </div>
 
@@ -29,11 +31,11 @@
         >
           <div>
             <p class="text-[11px] font-extrabold uppercase tracking-widest text-[#D8C7B9]">
-              Total users
+              {{ translation.t('admin.users.totalUsers') }}
             </p>
 
             <p class="mt-1 text-xl font-black text-[#F6C36B]">
-              {{ totalCount() }}
+              {{ localeFormat.formatNumber(totalCount()) }}
             </p>
           </div>
 
@@ -51,10 +53,10 @@
       <app-skeleton variant="admin-users" [count]="5" />
 
       <!-- Error -->
-    } @else if (errorMessage()) {
+    } @else if (errorMessage(); as message) {
       <app-error-state
-        title="Users unavailable"
-        [message]="errorMessage()!"
+        [title]="translation.t('admin.users.errorTitle')"
+        [message]="message"
         (retry)="retryLoad()"
       />
     } @else {
@@ -78,7 +80,7 @@
                   <h2
                     class="mt-1 truncate text-sm font-black text-[#2A211B] dark:text-(--admin-text)"
                   >
-                    {{ user.fullName }}
+                    <bdi>{{ user.fullName }}</bdi>
                   </h2>
                 </div>
               </div>
@@ -92,8 +94,10 @@
                     class="mt-0.5 shrink-0 text-[#B97A45] dark:text-orange-300"
                   ></svg>
 
-                  <p class="break-all text-sm font-medium text-[#65584D] dark:text-[#D1C0B1]">
-                    {{ user.email }}
+                  <p
+                    class="min-w-0 break-all text-sm font-medium text-[#65584D] dark:text-[#D1C0B1]"
+                  >
+                    <bdi dir="ltr">{{ user.email }}</bdi>
                   </p>
                 </div>
 
@@ -105,7 +109,11 @@
                   ></svg>
 
                   <p class="text-sm font-medium text-[#65584D] dark:text-[#D1C0B1]">
-                    {{ user.phoneNumber ?? 'No phone number' }}
+                    @if (user.phoneNumber) {
+                      <bdi dir="ltr">{{ user.phoneNumber }}</bdi>
+                    } @else {
+                      {{ translation.t('admin.users.noPhone') }}
+                    }
                   </p>
                 </div>
               </div>
@@ -113,7 +121,11 @@
               <p
                 class="mt-4 border-t border-[#F1E8DF] pt-3 text-xs text-[#9A8A7C] dark:border-(--admin-border) dark:text-(--admin-text-muted)"
               >
-                Joined {{ user.createdAt | date: 'dd MMM yyyy, h:mm a' }}
+                {{
+                  translation.t('admin.users.joinedAt', {
+                    date: formatJoinedAt(user.createdAt),
+                  })
+                }}
               </p>
             </div>
           </article>
@@ -128,7 +140,7 @@
             </div>
 
             <p class="mt-4 text-base font-extrabold text-[#3B3028] dark:text-(--admin-text)">
-              No users found
+              {{ translation.t('admin.users.empty') }}
             </p>
           </div>
         }
@@ -141,13 +153,24 @@
         <div class="h-1 bg-linear-to-r from-[#E98639] via-[#F3A85D] to-[#F6C36B]"></div>
 
         <div class="overflow-x-auto">
-          <table class="w-full min-w-212.5 text-left">
+          <table class="w-full min-w-212.5 text-start">
             <thead class="bg-[#2A211B] dark:bg-[#403026]">
               <tr class="text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#F4DCC7]">
-                <th class="px-5 py-3">User</th>
-                <th class="px-4 py-3">Email</th>
-                <th class="px-4 py-3">Phone</th>
-                <th class="px-4 py-3">Joined</th>
+                <th scope="col" class="px-5 py-3 text-start">
+                  {{ translation.t('admin.users.user') }}
+                </th>
+
+                <th scope="col" class="px-4 py-3 text-start">
+                  {{ translation.t('field.email') }}
+                </th>
+
+                <th scope="col" class="px-4 py-3 text-start">
+                  {{ translation.t('admin.users.phone') }}
+                </th>
+
+                <th scope="col" class="px-4 py-3 text-start">
+                  {{ translation.t('admin.users.joined') }}
+                </th>
               </tr>
             </thead>
 
@@ -167,7 +190,7 @@
 
                       <div class="min-w-0">
                         <p class="text-sm font-extrabold text-[#2A211B] dark:text-(--admin-text)">
-                          {{ user.fullName }}
+                          <bdi>{{ user.fullName }}</bdi>
                         </p>
                       </div>
                     </div>
@@ -185,7 +208,7 @@
                       <p
                         class="max-w-70 truncate text-sm font-medium text-[#5F5248] dark:text-[#D1C0B1]"
                       >
-                        {{ user.email }}
+                        <bdi dir="ltr">{{ user.email }}</bdi>
                       </p>
                     </div>
                   </td>
@@ -203,13 +226,13 @@
                         <p
                           class="whitespace-nowrap text-sm font-medium text-[#5F5248] dark:text-[#D1C0B1]"
                         >
-                          {{ user.phoneNumber }}
+                          <bdi dir="ltr">{{ user.phoneNumber }}</bdi>
                         </p>
                       } @else {
                         <span
                           class="inline-flex rounded-full border border-[#E7DDD4] bg-[#F7F3EF] px-2.5 py-1 text-xs font-bold text-[#8C7E72] dark:border-(--admin-border) dark:bg-(--admin-surface-muted) dark:text-(--admin-text-muted)"
                         >
-                          No phone
+                          {{ translation.t('admin.users.noPhone') }}
                         </span>
                       }
                     </div>
@@ -220,11 +243,11 @@
                     <p
                       class="whitespace-nowrap text-xs font-semibold text-[#5F5248] dark:text-(--admin-text)"
                     >
-                      {{ user.createdAt | date: 'dd MMM yyyy' }}
+                      {{ formatJoinedDate(user.createdAt) }}
                     </p>
 
                     <p class="mt-0.5 text-xs text-[#A09286] dark:text-(--admin-text-muted)">
-                      {{ user.createdAt | date: 'h:mm a' }}
+                      {{ formatJoinedTime(user.createdAt) }}
                     </p>
                   </td>
                 </tr>
@@ -240,7 +263,7 @@
                     <p
                       class="mt-4 text-base font-extrabold text-[#3B3028] dark:text-(--admin-text)"
                     >
-                      No users found
+                      {{ translation.t('admin.users.empty') }}
                     </p>
                   </td>
                 </tr>
@@ -256,17 +279,21 @@
           >
             <div class="flex items-center gap-2">
               <span class="text-xs font-semibold text-[#806F62] dark:text-(--admin-text-muted)">
-                Showing page
+                {{ translation.t('admin.common.showingPage') }}
               </span>
 
               <span
                 class="rounded-full bg-[#2A211B] px-2.5 py-1 text-xs font-extrabold text-[#F6C36B] dark:bg-(--admin-surface)"
               >
-                {{ currentPage() }}
+                {{ localeFormat.formatNumber(currentPage()) }}
               </span>
 
               <span class="text-xs text-[#9A8A7C] dark:text-(--admin-text-muted)">
-                of {{ totalPages() }}
+                {{
+                  translation.t('admin.common.ofPages', {
+                    total: localeFormat.formatNumber(totalPages()),
+                  })
+                }}
               </span>
             </div>
 
@@ -286,17 +313,21 @@
         >
           <div class="flex items-center gap-2">
             <span class="text-xs font-semibold text-[#806F62] dark:text-(--admin-text-muted)">
-              Showing page
+              {{ translation.t('admin.common.showingPage') }}
             </span>
 
             <span
               class="rounded-full bg-[#2A211B] px-2.5 py-1 text-xs font-extrabold text-[#F6C36B] dark:bg-(--admin-surface)"
             >
-              {{ currentPage() }}
+              {{ localeFormat.formatNumber(currentPage()) }}
             </span>
 
             <span class="text-xs text-[#9A8A7C] dark:text-(--admin-text-muted)">
-              of {{ totalPages() }}
+              {{
+                translation.t('admin.common.ofPages', {
+                  total: localeFormat.formatNumber(totalPages()),
+                })
+              }}
             </span>
           </div>
 

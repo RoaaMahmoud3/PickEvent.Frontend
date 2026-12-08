@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 
 import { inject, Injectable } from '@angular/core';
 
-import { Observable } from 'rxjs';
+import { EMPTY, Observable, expand, map, of, reduce, throwError } from 'rxjs';
 
 import { environment } from '../../../../../environments/environment';
 
@@ -14,6 +14,14 @@ import {
   LocationTranslationResponse,
   PatchLocationTranslationRequest,
 } from '../models/admin-localization.model';
+
+import {
+  getMatchingAdminLocationTranslations,
+  isValidAdminLocationContext,
+  normalizeAdminLocationContext,
+} from '../helpers/admin-location.helper';
+
+import type { AdminLocationContext } from '../helpers/admin-location.helper';
 
 @Injectable({
   providedIn: 'root',
@@ -46,6 +54,74 @@ export class AdminLocationTranslationsService {
   }
 
   // ========================================
+  // FIND ALL MATCHING TRANSLATIONS
+  // ========================================
+
+  findMatchingTranslations(
+    context: AdminLocationContext,
+  ): Observable<LocationTranslationResponse[]> {
+    const normalized = normalizeAdminLocationContext(context);
+
+    const search = normalized.originalText;
+
+    // Empty venue or hall values do not need translations.
+    if (search === null) {
+      return of([]);
+    }
+
+    if (!isValidAdminLocationContext(normalized)) {
+      return throwError(() => new Error('Invalid location translation context.'));
+    }
+
+    const pageSize = 100;
+
+    // Do not restrict the request by city or event.
+    // Doing so would exclude applicable global translations
+    // and other valid scopes.
+
+    return this.getLocationTranslations({
+      search,
+
+      pageNumber: 1,
+
+      pageSize,
+    }).pipe(
+      expand((page) => {
+        const nextPage = page.nextPage;
+
+        if (nextPage === null || nextPage <= page.currentPage || nextPage > page.totalPages) {
+          return EMPTY;
+        }
+
+        return this.getLocationTranslations({
+          search,
+
+          pageNumber: nextPage,
+
+          pageSize,
+        });
+      }, 1),
+
+      reduce(
+        (entries, page) => [...entries, ...page.data],
+
+        [] as LocationTranslationResponse[],
+      ),
+
+      map((entries) => {
+        // Deduplicate records returned across pages.
+        const uniqueEntries = [...new Map(entries.map((entry) => [entry.id, entry])).values()];
+
+        return getMatchingAdminLocationTranslations(
+          uniqueEntries,
+
+          normalized,
+        );
+      }),
+    );
+  }
+
+  // ========================================
   // GET LOCATION BY ID
   // ========================================
 
@@ -60,7 +136,11 @@ export class AdminLocationTranslationsService {
   createLocationTranslation(
     request: CreateLocationTranslationRequest,
   ): Observable<LocationTranslationResponse> {
-    return this.http.post<LocationTranslationResponse>(this.baseUrl, request);
+    return this.http.post<LocationTranslationResponse>(
+      this.baseUrl,
+
+      request,
+    );
   }
 
   // ========================================
@@ -69,18 +149,35 @@ export class AdminLocationTranslationsService {
 
   patchLocationTranslation(
     id: number,
+
     request: PatchLocationTranslationRequest,
   ): Observable<LocationTranslationResponse> {
-    return this.http.patch<LocationTranslationResponse>(`${this.baseUrl}/${id}`, request);
+    return this.http.patch<LocationTranslationResponse>(
+      `${this.baseUrl}/${id}`,
+
+      request,
+    );
   }
 
   // ========================================
   // DELETE LOCATION TRANSLATION
   // ========================================
 
-  deleteLocationTranslation(id: number, expectedVersion: string): Observable<void> {
-    const params = new HttpParams().set('expectedVersion', expectedVersion);
+  deleteLocationTranslation(
+    id: number,
 
-    return this.http.delete<void>(`${this.baseUrl}/${id}`, { params });
+    expectedVersion: string,
+  ): Observable<void> {
+    const params = new HttpParams().set(
+      'expectedVersion',
+
+      expectedVersion,
+    );
+
+    return this.http.delete<void>(
+      `${this.baseUrl}/${id}`,
+
+      { params },
+    );
   }
 }

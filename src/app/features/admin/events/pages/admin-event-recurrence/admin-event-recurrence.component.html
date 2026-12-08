@@ -1,15 +1,39 @@
+@let sectionClass =
+  'rounded-2xl border bg-white p-5 shadow-[0_6px_18px_rgba(50,39,29,0.05)] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_6px_20px_rgba(0,0,0,0.16)]';
+
+@let titleClass = 'text-lg font-extrabold text-[#221C16] dark:text-(--admin-text)';
+
+@let hintClass = 'mt-2 text-sm leading-6 text-[#8B7B6D] dark:text-(--admin-text-muted)';
+
+@let labelClass = 'mb-2 block text-base font-bold text-[#5F5146] dark:text-[#E8D8C8]';
+
+@let inputClass =
+  'w-full rounded-xl border border-[#E4D8CD] bg-[#FFFDFB] px-4 py-3 text-base text-[#312820] outline-none transition focus:border-[#F0A15F] focus:ring-2 focus:ring-[#F0A15F]/15 disabled:cursor-not-allowed disabled:opacity-60 dark:scheme-dark dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:placeholder:text-[#A99686] dark:focus:border-[#F0A15F] dark:focus:bg-[#382A21]';
+
+@let errorClass = 'mt-2 text-sm font-semibold text-red-600 dark:text-red-300';
+
+@let primaryButtonClass =
+  'inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-[#E9A35A] bg-linear-to-r from-[#F29A45] to-[#F6C36B] px-6 py-3 text-base font-extrabold text-[#2B2118] shadow-[0_8px_18px_rgba(231,145,63,0.22)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0';
+
+@let secondaryButtonClass =
+  'inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-[#E4D7CC] bg-white px-5 py-3 text-base font-bold text-[#65564A] shadow-sm transition hover:bg-[#FFF8F1] disabled:cursor-not-allowed disabled:opacity-60 dark:border-(--admin-border) dark:bg-(--admin-surface-raised) dark:text-(--admin-text) dark:hover:bg-(--admin-surface-muted)';
+
 <section class="min-h-screen bg-[#F8F4EF] px-4 py-5 lg:px-6 dark:bg-(--admin-page-bg)">
   <div class="mx-auto w-full max-w-4xl">
-    <!-- Header -->
+    <!-- =====================================
+         PAGE HEADER
+    ====================================== -->
+
     <div class="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div class="flex min-w-0 items-center gap-3">
         <button
           type="button"
           (click)="goBack()"
-          aria-label="Go back"
-          class="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#EADACB] bg-white text-[#6B5B4E] shadow-sm transition hover:-translate-y-0.5 hover:border-[#E6B27D] hover:bg-[#FFF5EA] hover:text-[#C8752D] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:text-(--admin-text) dark:hover:border-[#F0A15F] dark:hover:bg-(--admin-surface-muted) dark:hover:text-orange-300"
+          [disabled]="isBusy()"
+          [attr.aria-label]="translation.t('common.goBack')"
+          class="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#EADACB] bg-white text-[#6B5B4E] shadow-sm transition hover:-translate-y-0.5 hover:border-[#E6B27D] hover:bg-[#FFF5EA] hover:text-[#C8752D] disabled:cursor-not-allowed disabled:opacity-60 dark:border-(--admin-border) dark:bg-(--admin-surface) dark:text-(--admin-text) dark:hover:bg-(--admin-surface-muted)"
         >
-          <svg lucideArrowLeft [size]="18"></svg>
+          <svg lucideArrowLeft [size]="18" class="rtl:rotate-180"></svg>
         </button>
 
         <div class="min-w-0">
@@ -17,313 +41,452 @@
             class="mb-1.5 inline-flex items-center gap-2 rounded-full border border-[#F2D3AE] bg-[#FFF1DF] px-3 py-1.5 text-sm font-bold text-[#BD6B24] shadow-sm dark:border-orange-400/30 dark:bg-orange-400/15 dark:text-orange-300"
           >
             <span class="h-2 w-2 rounded-full bg-[#F29A45]"></span>
-            Event schedule
+
+            {{ translation.t('admin.recurrence.schedule') }}
           </div>
 
           <h1 class="text-3xl font-black tracking-tight text-[#221C16] dark:text-(--admin-text)">
-            Event Recurrence
+            {{ translation.t('admin.recurrence.title') }}
           </h1>
 
           <p class="mt-1 text-base text-[#857568] dark:text-(--admin-text-muted)">
-            Configure how and when this event repeats.
+            {{ translation.t('admin.recurrence.subtitle') }}
           </p>
         </div>
       </div>
 
-      <!-- Guide and primary action -->
+      <!-- GUIDE AND PRIMARY ACTION -->
+
       <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-        <app-admin-help title="Event Recurrence Guide" [sections]="helpSections" />
+        <app-admin-help
+          [title]="translation.t('admin.recurrence.guide')"
+          [sections]="helpSections()"
+        />
 
         <button
           type="button"
           (click)="save()"
-          [disabled]="!isReady() || isLoading() || isBusy()"
-          class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-[#E9A35A] bg-linear-to-r from-[#F29A45] to-[#F6C36B] px-6 py-3 text-base font-extrabold text-[#2B2118] shadow-[0_8px_18px_rgba(231,145,63,0.22)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
+          [disabled]="isSaveDisabled()"
+          [class]="primaryButtonClass"
         >
           <svg lucideSave [size]="18"></svg>
 
-          @if (isSaving()) {
-            Saving...
-          } @else if (isEditMode()) {
-            Update
-          } @else {
-            Create
-          }
+          {{
+            translation.t(
+              isSaving()
+                ? 'common.saving'
+                : isEditMode()
+                  ? 'common.update'
+                  : 'admin.recurrence.create'
+            )
+          }}
         </button>
       </div>
     </div>
 
-    <!-- Loading -->
+    <!-- =====================================
+         LOADING / ERROR
+    ====================================== -->
+
     @if (isLoading()) {
       <app-skeleton variant="admin-form" [count]="4" />
-
-      <!-- Error -->
-    } @else if (errorMessage()) {
+    } @else if (errorMessage(); as message) {
       <app-error-state
-        title="Recurrence unavailable"
-        [message]="errorMessage()!"
+        [title]="translation.t('admin.recurrence.errorTitle')"
+        [message]="message"
         [showRetry]="canRetry()"
         (retry)="retryLoad()"
       />
     } @else if (isReady()) {
-      <!-- Recurrence Form -->
-      <form [formGroup]="form" class="space-y-4">
-        <!-- =====================================
-             RECURRENCE RULE
-        ====================================== -->
-        <section
-          class="rounded-2xl border border-[#F0DCC9] bg-white p-5 shadow-[0_6px_18px_rgba(50,39,29,0.05)] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_6px_20px_rgba(0,0,0,0.16)]"
+      <!-- =====================================
+           OPERATION ERROR
+      ====================================== -->
+
+      @if (operationErrorMessage(); as message) {
+        <div
+          role="alert"
+          class="mb-4 rounded-2xl border border-red-200 bg-red-50 p-4 dark:border-red-400/30 dark:bg-red-400/10"
         >
-          <div class="mb-5 flex items-center gap-3">
-            <div
-              class="flex h-10 w-10 items-center justify-center rounded-xl border border-[#F4D7BC] bg-[#FFF0E2] text-[#C96F2C] dark:border-orange-400/30 dark:bg-orange-400/15 dark:text-orange-300"
+          <p class="text-sm font-semibold leading-6 text-red-700 dark:text-red-200">
+            {{ message }}
+          </p>
+
+          @if (reloadRequired()) {
+            <button
+              type="button"
+              (click)="reloadLatestSchedule()"
+              [disabled]="isBusy()"
+              [class]="secondaryButtonClass"
+              class="mt-3"
             >
-              <svg lucideCalendarDays [size]="19"></svg>
-            </div>
+              {{ translation.t('admin.recurrence.reload') }}
+            </button>
+          }
+        </div>
+      }
 
-            <div>
-              <h2 class="text-lg font-extrabold text-[#221C16] dark:text-(--admin-text)">
-                Recurrence rule
-              </h2>
+      <!-- =====================================
+           MISSING BOOKING CONFIGURATION
+      ====================================== -->
 
-              <p class="mt-1 text-sm text-[#8B7B6D] dark:text-(--admin-text-muted)">
-                Choose how often this event repeats.
-              </p>
-            </div>
-          </div>
+      @if (!hasBookingConfiguration()) {
+        <div
+          role="alert"
+          class="mb-4 rounded-2xl border border-[#F0D7AE] bg-[#FFF8E8] p-4 dark:border-amber-400/30 dark:bg-amber-400/10"
+        >
+          <p class="text-sm font-semibold leading-6 text-[#9C702E] dark:text-amber-200">
+            {{ translation.t('admin.recurrence.noConfiguration') }}
+          </p>
 
-          <div class="grid gap-5 sm:grid-cols-2">
-            <!-- Frequency -->
-            <div>
-              <label class="mb-2 block text-base font-bold text-[#5F5146] dark:text-[#E8D8C8]">
-                Frequency
-              </label>
+          <button
+            type="button"
+            (click)="openBookingConfiguration()"
+            [disabled]="isBusy() || hasUnsavedChanges()"
+            [class]="secondaryButtonClass"
+            class="mt-3"
+          >
+            {{ translation.t('admin.recurrence.openConfiguration') }}
+          </button>
+        </div>
+      }
 
-              <select
-                formControlName="frequency"
-                (change)="onFrequencyChange()"
-                class="w-full rounded-xl border border-[#E4D8CD] bg-[#FFFDFB] px-4 py-3 text-base text-[#312820] outline-none transition focus:border-[#F0A15F] focus:ring-2 focus:ring-[#F0A15F]/15 dark:scheme-dark dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:focus:border-[#F0A15F] dark:focus:bg-[#382A21] dark:focus:ring-[#F0A15F]/15"
+      <!-- INACTIVE RECURRENCE -->
+
+      @if (isEditMode() && !isActive()) {
+        <div
+          class="mb-4 rounded-2xl border border-[#E5DCEF] bg-[#F8F4FC] p-4 dark:border-purple-400/30 dark:bg-purple-400/10"
+        >
+          <p class="text-sm font-semibold leading-6 text-[#7259A8] dark:text-purple-200">
+            {{ translation.t('admin.recurrence.inactiveHint') }}
+          </p>
+        </div>
+      }
+
+      <!-- =====================================
+           RECURRENCE FORM
+      ====================================== -->
+
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <fieldset [disabled]="isFormLocked()" class="min-w-0 space-y-4">
+          <!-- =====================================
+               RECURRENCE RULE
+          ====================================== -->
+
+          <section [class]="sectionClass" class="border-[#F0DCC9]">
+            <div class="mb-5 flex items-center gap-3">
+              <div
+                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#F4D7BC] bg-[#FFF0E2] text-[#C96F2C] dark:border-orange-400/30 dark:bg-orange-400/15 dark:text-orange-300"
               >
-                @for (frequency of frequencies; track frequency) {
-                  <option [value]="frequency">
-                    {{ frequency }}
-                  </option>
-                }
-              </select>
+                <svg lucideCalendarDays [size]="19"></svg>
+              </div>
+
+              <div>
+                <h2 [class]="titleClass">
+                  {{ translation.t('admin.recurrence.rule') }}
+                </h2>
+
+                <p [class]="hintClass">
+                  {{ translation.t('admin.recurrence.ruleHint') }}
+                </p>
+              </div>
             </div>
 
-            <!-- Repeat Every -->
-            <div>
-              <label class="mb-2 block text-base font-bold text-[#5F5146] dark:text-[#E8D8C8]">
-                Repeat every
-              </label>
+            <div class="grid gap-5 sm:grid-cols-2">
+              <!-- FREQUENCY -->
 
-              <select
-                formControlName="interval"
-                class="w-full rounded-xl border border-[#E4D8CD] bg-[#FFFDFB] px-4 py-3 text-base text-[#312820] outline-none transition focus:border-[#F0A15F] focus:ring-2 focus:ring-[#F0A15F]/15 dark:scheme-dark dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:focus:border-[#F0A15F] dark:focus:bg-[#382A21] dark:focus:ring-[#F0A15F]/15"
-              >
-                <option [ngValue]="1">1</option>
-                <option [ngValue]="2">2</option>
-              </select>
-
-              <p class="mt-2 text-sm text-[#9A8B7E] dark:text-(--admin-text-muted)">
-                Current MVP supports intervals of 1 or 2.
-              </p>
-            </div>
-
-            <!-- Weekly -->
-            @if (form.controls.frequency.value === 'Weekly') {
-              <div class="sm:col-span-2">
-                <label class="mb-2 block text-base font-bold text-[#5F5146] dark:text-[#E8D8C8]">
-                  Day of week
+              <div>
+                <label for="recurrenceFrequency" [class]="labelClass">
+                  {{ translation.t('admin.recurrence.frequency') }}
                 </label>
 
-                <select
-                  formControlName="dayOfWeek"
-                  class="w-full rounded-xl border border-[#E4D8CD] bg-[#FFFDFB] px-4 py-3 text-base text-[#312820] outline-none transition focus:border-[#F0A15F] focus:ring-2 focus:ring-[#F0A15F]/15 dark:scheme-dark dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:focus:border-[#F0A15F] dark:focus:bg-[#382A21] dark:focus:ring-[#F0A15F]/15"
-                >
-                  <option value="">Select a day</option>
-
-                  @for (day of daysOfWeek; track day) {
-                    <option [value]="day">
-                      {{ day }}
+                <select id="recurrenceFrequency" formControlName="frequency" [class]="inputClass">
+                  @for (frequency of frequencies; track frequency) {
+                    <option [value]="frequency">
+                      {{ translation.t(frequencyLabel(frequency)) }}
                     </option>
                   }
                 </select>
               </div>
-            }
 
-            <!-- Monthly -->
-            @if (form.controls.frequency.value === 'Monthly') {
+              <!-- INTERVAL -->
+
+              <div>
+                <label for="recurrenceInterval" [class]="labelClass">
+                  {{ translation.t('admin.recurrence.repeatEvery') }}
+                </label>
+
+                <select id="recurrenceInterval" formControlName="interval" [class]="inputClass">
+                  @for (interval of intervals; track interval) {
+                    <option [ngValue]="interval">
+                      {{ translation.t(intervalLabel(form.controls.frequency.value, interval)) }}
+                    </option>
+                  }
+                </select>
+
+                <p [class]="hintClass">
+                  {{ translation.t('admin.recurrence.intervalHint') }}
+                </p>
+              </div>
+
+              <!-- WEEKLY -->
+
+              @if (form.controls.frequency.value === 'Weekly') {
+                <div class="sm:col-span-2">
+                  <label for="recurrenceWeekday" [class]="labelClass">
+                    {{ translation.t('admin.recurrence.dayOfWeek') }}
+                  </label>
+
+                  <select id="recurrenceWeekday" formControlName="dayOfWeek" [class]="inputClass">
+                    <option value="">
+                      {{ translation.t('admin.recurrence.selectDay') }}
+                    </option>
+
+                    @for (day of daysOfWeek; track day) {
+                      <option [value]="day">
+                        {{ translation.t(weekdayLabel(day)) }}
+                      </option>
+                    }
+                  </select>
+                </div>
+              }
+
+              <!-- MONTHLY -->
+
+              @if (form.controls.frequency.value === 'Monthly') {
+                <div class="sm:col-span-2">
+                  <label for="recurrenceMonthDay" [class]="labelClass">
+                    {{ translation.t('admin.recurrence.dayOfMonth') }}
+                  </label>
+
+                  <input
+                    id="recurrenceMonthDay"
+                    type="number"
+                    dir="ltr"
+                    min="1"
+                    max="31"
+                    step="1"
+                    formControlName="dayOfMonth"
+                    [placeholder]="localeFormat.formatNumber(15)"
+                    [class]="inputClass"
+                  />
+
+                  <p [class]="hintClass">
+                    {{ translation.t('admin.recurrence.monthlyHint') }}
+                  </p>
+
+                  @if (form.controls.dayOfMonth.touched && form.controls.dayOfMonth.invalid) {
+                    <p [class]="errorClass">
+                      {{ translation.t('admin.recurrence.monthDayRequired') }}
+                    </p>
+                  }
+                </div>
+              }
+            </div>
+
+            <!-- RECURRENCE RULE VALIDATION -->
+
+            @if (recurrenceRuleError(); as message) {
+              <p
+                role="alert"
+                class="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-300"
+              >
+                {{ message }}
+              </p>
+            }
+          </section>
+
+          <!-- =====================================
+               DATE & TIME
+          ====================================== -->
+
+          <section [class]="sectionClass" class="border-[#D8E5F1]">
+            <div class="mb-5">
+              <h2 [class]="titleClass">
+                {{ translation.t('admin.recurrence.dateTime') }}
+              </h2>
+
+              <p [class]="hintClass">
+                {{ translation.t('admin.recurrence.dateTimeHint') }}
+              </p>
+            </div>
+
+            <div class="grid gap-5 sm:grid-cols-2">
+              <!-- START DATE -->
+
               <div class="sm:col-span-2">
-                <label class="mb-2 block text-base font-bold text-[#5F5146] dark:text-[#E8D8C8]">
-                  Day of month
+                <label for="recurrenceStartDate" [class]="labelClass">
+                  {{ translation.t('admin.recurrence.startDate') }}
                 </label>
 
                 <input
-                  type="number"
-                  min="1"
-                  max="31"
-                  formControlName="dayOfMonth"
-                  placeholder="e.g. 15"
-                  class="w-full rounded-xl border border-[#E4D8CD] bg-[#FFFDFB] px-4 py-3 text-base text-[#312820] outline-none transition focus:border-[#F0A15F] focus:ring-2 focus:ring-[#F0A15F]/15 dark:scheme-dark dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:placeholder:text-[#A99686] dark:focus:border-[#F0A15F] dark:focus:bg-[#382A21] dark:focus:ring-[#F0A15F]/15"
+                  id="recurrenceStartDate"
+                  type="date"
+                  dir="ltr"
+                  min="0001-01-01"
+                  max="9999-12-31"
+                  [attr.lang]="languageService.language()"
+                  formControlName="startDate"
+                  [class]="inputClass"
+                  class="border-[#D9E4EF] bg-[#FCFEFF]"
                 />
 
-                @if (form.controls.dayOfMonth.touched && form.controls.dayOfMonth.hasError('min')) {
-                  <p class="mt-2 text-sm font-semibold text-red-600 dark:text-red-300">
-                    Day of month must be at least 1.
+                @if (formatStartDate(form.controls.startDate.value); as formattedDate) {
+                  <p [class]="hintClass">
+                    <bdi>{{ formattedDate }}</bdi>
                   </p>
                 }
 
-                @if (form.controls.dayOfMonth.touched && form.controls.dayOfMonth.hasError('max')) {
-                  <p class="mt-2 text-sm font-semibold text-red-600 dark:text-red-300">
-                    Day of month cannot be greater than 31.
+                @if (form.controls.startDate.touched && form.controls.startDate.invalid) {
+                  <p [class]="errorClass">
+                    {{ translation.t('admin.recurrence.invalidDate') }}
                   </p>
                 }
               </div>
-            }
-          </div>
 
-          <!-- Recurrence Validation -->
-          @if (recurrenceRuleError()) {
-            <p
-              class="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-300"
+              <!-- START TIME -->
+
+              <div>
+                <label for="recurrenceStartTime" [class]="labelClass">
+                  {{ translation.t('admin.recurrence.startTime') }}
+                </label>
+
+                <input
+                  id="recurrenceStartTime"
+                  type="time"
+                  dir="ltr"
+                  step="1"
+                  [attr.lang]="languageService.language()"
+                  formControlName="startTime"
+                  [class]="inputClass"
+                  class="border-[#D9E4EF] bg-[#FCFEFF]"
+                />
+
+                @if (formatLocalTime(form.controls.startTime.value); as formattedTime) {
+                  <p [class]="hintClass">
+                    <bdi>{{ formattedTime }}</bdi>
+                  </p>
+                }
+              </div>
+
+              <!-- END TIME -->
+
+              <div>
+                <label for="recurrenceEndTime" [class]="labelClass">
+                  {{ translation.t('admin.recurrence.endTime') }}
+                </label>
+
+                <input
+                  id="recurrenceEndTime"
+                  type="time"
+                  dir="ltr"
+                  step="1"
+                  [attr.lang]="languageService.language()"
+                  formControlName="endTime"
+                  [class]="inputClass"
+                  class="border-[#D9E4EF] bg-[#FCFEFF]"
+                />
+
+                @if (formatLocalTime(form.controls.endTime.value); as formattedTime) {
+                  <p [class]="hintClass">
+                    <bdi>{{ formattedTime }}</bdi>
+                  </p>
+                }
+              </div>
+            </div>
+
+            <!-- TIMEZONE AND FALLBACK HINTS -->
+
+            <div
+              class="mt-4 space-y-2 rounded-xl border border-[#DDE8F2] bg-[#F4F9FD] p-4 dark:border-sky-400/25 dark:bg-sky-400/10"
             >
-              {{ recurrenceRuleError() }}
-            </p>
-          }
-        </section>
+              <p class="text-sm font-bold text-[#2F536D] dark:text-sky-200">
+                {{ translation.t('admin.recurrence.timeZone') }}
+              </p>
 
-        <!-- =====================================
-             DATE & TIME
-        ====================================== -->
-        <section
-          class="rounded-2xl border border-[#D8E5F1] bg-white p-5 shadow-[0_6px_18px_rgba(50,39,29,0.05)] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_6px_20px_rgba(0,0,0,0.16)]"
-        >
-          <div class="mb-5">
-            <h2 class="text-lg font-extrabold text-[#221C16] dark:text-(--admin-text)">
-              Date & time
-            </h2>
+              <p class="text-sm leading-6 text-[#6F8798] dark:text-(--admin-text-muted)">
+                {{ translation.t('admin.recurrence.timePair') }}
+              </p>
 
-            <p class="mt-1 text-sm text-[#8B7B6D] dark:text-(--admin-text-muted)">
-              Set when recurrence starts and the optional time window.
-            </p>
-          </div>
+              <p class="text-sm leading-6 text-[#6F8798] dark:text-(--admin-text-muted)">
+                {{ translation.t('admin.recurrence.overnightHint') }}
+              </p>
 
-          <div class="grid gap-5 sm:grid-cols-2">
-            <!-- Start Date -->
-            <div class="sm:col-span-2">
-              <label class="mb-2 block text-base font-bold text-[#5F5146] dark:text-[#E8D8C8]">
-                Start date
-              </label>
-
-              <input
-                type="date"
-                formControlName="startDate"
-                class="w-full rounded-xl border border-[#D9E4EF] bg-[#FCFEFF] px-4 py-3 text-base text-[#312820] outline-none transition focus:border-[#7AA7CF] focus:ring-2 focus:ring-[#7AA7CF]/15 dark:scheme-dark dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:focus:border-[#F0A15F] dark:focus:bg-[#382A21] dark:focus:ring-[#F0A15F]/15"
-              />
-
-              @if (form.controls.startDate.touched && form.controls.startDate.invalid) {
-                <p class="mt-2 text-sm font-semibold text-red-600 dark:text-red-300">
-                  Start date is required.
+              @if (requiresTimeSlot()) {
+                <p class="text-sm leading-6 text-[#6F8798] dark:text-(--admin-text-muted)">
+                  {{ translation.t('admin.recurrence.fallbackHint') }}
                 </p>
               }
             </div>
 
-            <!-- Start Time -->
-            <div>
-              <label class="mb-2 block text-base font-bold text-[#5F5146] dark:text-[#E8D8C8]">
-                Start time
-              </label>
-
-              <input
-                type="time"
-                formControlName="startTime"
-                class="w-full rounded-xl border border-[#D9E4EF] bg-[#FCFEFF] px-4 py-3 text-base text-[#312820] outline-none transition focus:border-[#7AA7CF] focus:ring-2 focus:ring-[#7AA7CF]/15 dark:scheme-dark dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:focus:border-[#F0A15F] dark:focus:bg-[#382A21] dark:focus:ring-[#F0A15F]/15"
-              />
-            </div>
-
-            <!-- End Time -->
-            <div>
-              <label class="mb-2 block text-base font-bold text-[#5F5146] dark:text-[#E8D8C8]">
-                End time
-              </label>
-
-              <input
-                type="time"
-                formControlName="endTime"
-                class="w-full rounded-xl border border-[#D9E4EF] bg-[#FCFEFF] px-4 py-3 text-base text-[#312820] outline-none transition focus:border-[#7AA7CF] focus:ring-2 focus:ring-[#7AA7CF]/15 dark:scheme-dark dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:focus:border-[#F0A15F] dark:focus:bg-[#382A21] dark:focus:ring-[#F0A15F]/15"
-              />
-            </div>
-          </div>
-
-          <p class="mt-3 text-sm text-[#8294A2] dark:text-(--admin-text-muted)">
-            Start and end time must either both be provided or both left empty.
-          </p>
-
-          @if (timeRangeError()) {
-            <p
-              class="mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-300"
-            >
-              {{ timeRangeError() }}
-            </p>
-          }
-        </section>
-
-        <!-- =====================================
-             SESSION GENERATION
-        ====================================== -->
-        <section
-          class="rounded-2xl border border-[#DCEADC] bg-white p-5 shadow-[0_6px_18px_rgba(50,39,29,0.05)] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_6px_20px_rgba(0,0,0,0.16)]"
-        >
-          <div class="mb-5">
-            <h2 class="text-lg font-extrabold text-[#221C16] dark:text-(--admin-text)">
-              Session generation
-            </h2>
-
-            <p class="mt-1 text-sm text-[#8B7B6D] dark:text-(--admin-text-muted)">
-              Control how far ahead recurring sessions are generated.
-            </p>
-          </div>
-
-          <div>
-            <label class="mb-2 block text-base font-bold text-[#5F5146] dark:text-[#E8D8C8]">
-              Generate months ahead
-            </label>
-
-            <input
-              type="number"
-              min="1"
-              formControlName="generateMonthsAhead"
-              placeholder="e.g. 3"
-              class="w-full rounded-xl border border-[#DDE8DC] bg-[#FCFEFC] px-4 py-3 text-base text-[#312820] outline-none transition focus:border-[#79A77B] focus:ring-2 focus:ring-[#79A77B]/15 dark:scheme-dark dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:placeholder:text-[#A99686] dark:focus:border-[#F0A15F] dark:focus:bg-[#382A21] dark:focus:ring-[#F0A15F]/15"
-            />
-
-            @if (
-              form.controls.generateMonthsAhead.touched && form.controls.generateMonthsAhead.invalid
-            ) {
-              <p class="mt-2 text-sm font-semibold text-red-600 dark:text-red-300">
-                Generate months ahead must be greater than 0.
+            @if (timeRangeError(); as message) {
+              <p
+                role="alert"
+                class="mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-300"
+              >
+                {{ message }}
               </p>
             }
-          </div>
-        </section>
+          </section>
+
+          <!-- =====================================
+               SESSION GENERATION
+          ====================================== -->
+
+          <section [class]="sectionClass" class="border-[#DCEADC]">
+            <div class="mb-5">
+              <h2 [class]="titleClass">
+                {{ translation.t('admin.recurrence.generation') }}
+              </h2>
+
+              <p [class]="hintClass">
+                {{ translation.t('admin.recurrence.generationHint') }}
+              </p>
+            </div>
+
+            <div>
+              <label for="recurrenceMonthsAhead" [class]="labelClass">
+                {{ translation.t('admin.recurrence.monthsAhead') }}
+              </label>
+
+              <input
+                id="recurrenceMonthsAhead"
+                type="number"
+                dir="ltr"
+                min="1"
+                max="2147483647"
+                step="1"
+                formControlName="generateMonthsAhead"
+                [placeholder]="localeFormat.formatNumber(3)"
+                [class]="inputClass"
+                class="border-[#DDE8DC] bg-[#FCFEFC]"
+              />
+
+              @if (
+                form.controls.generateMonthsAhead.touched &&
+                form.controls.generateMonthsAhead.invalid
+              ) {
+                <p [class]="errorClass">
+                  {{ translation.t('admin.recurrence.invalidMonths') }}
+                </p>
+              }
+            </div>
+          </section>
+        </fieldset>
 
         <!-- =====================================
-             EXISTING RECURRENCE CONTROLS
+             EXISTING RECURRENCE STATUS
         ====================================== -->
+
         @if (isEditMode()) {
-          <section
-            class="rounded-2xl border border-[#E5DCEF] bg-white p-5 shadow-[0_6px_18px_rgba(50,39,29,0.05)] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_6px_20px_rgba(0,0,0,0.16)]"
-          >
+          <section [class]="sectionClass" class="mt-4 border-[#E5DCEF]">
             <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 class="text-lg font-extrabold text-[#221C16] dark:text-(--admin-text)">
-                  Recurrence status
+                <h2 [class]="titleClass">
+                  {{ translation.t('admin.recurrence.status') }}
                 </h2>
 
-                <p class="mt-1 text-sm text-[#8B7B6D] dark:text-(--admin-text-muted)">
-                  Manage the existing recurrence rule and generated sessions.
+                <p [class]="hintClass">
+                  {{ translation.t('admin.recurrence.statusHint') }}
                 </p>
               </div>
 
@@ -332,64 +495,161 @@
                   class="inline-flex w-fit items-center gap-2 rounded-full border border-[#CFE7D6] bg-[#EAF7EE] px-3 py-1.5 text-sm font-extrabold text-[#4F8F61] dark:border-green-400/30 dark:bg-green-400/15 dark:text-green-300"
                 >
                   <span class="h-2 w-2 rounded-full bg-[#5DAA71]"></span>
-                  Active
+
+                  {{ translation.t('admin.recurrence.active') }}
                 </span>
               } @else {
                 <span
                   class="inline-flex w-fit items-center gap-2 rounded-full border border-[#DDD5CE] bg-[#F3F0ED] px-3 py-1.5 text-sm font-extrabold text-[#83766B] dark:border-(--admin-border) dark:bg-(--admin-surface-muted) dark:text-(--admin-text-muted)"
                 >
                   <span class="h-2 w-2 rounded-full bg-[#9E9186]"></span>
-                  Inactive
+
+                  {{ translation.t('admin.recurrence.inactive') }}
                 </span>
               }
             </div>
 
-            <!-- Status Actions -->
+            <!-- UNSAVED CHANGES -->
+
+            @if (hasUnsavedChanges() && !reloadRequired()) {
+              <div
+                class="mb-4 rounded-xl border border-[#F0D7AE] bg-[#FFF8E8] p-4 dark:border-amber-400/30 dark:bg-amber-400/10"
+              >
+                <p class="text-sm font-semibold leading-6 text-[#9C702E] dark:text-amber-200">
+                  {{ translation.t('admin.recurrence.unsavedChanges') }}
+                </p>
+
+                <button
+                  type="button"
+                  (click)="discardChanges()"
+                  [disabled]="isBusy()"
+                  [class]="secondaryButtonClass"
+                  class="mt-3"
+                >
+                  {{ translation.t('admin.recurrence.discard') }}
+                </button>
+              </div>
+            }
+
+            <!-- STATUS ACTIONS -->
+
             <div class="flex flex-col gap-3 sm:flex-row">
               <button
                 type="button"
                 (click)="toggleStatus()"
-                [disabled]="isBusy()"
+                [disabled]="isStatusDisabled()"
                 class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-[#E1D7EE] bg-[#F8F4FC] px-5 py-3 text-base font-bold text-[#7259A8] transition hover:bg-[#EFE8F8] disabled:cursor-not-allowed disabled:opacity-60 dark:border-purple-400/30 dark:bg-purple-400/15 dark:text-purple-300 dark:hover:bg-purple-400/25"
               >
                 @if (isActive()) {
                   <svg lucidePower [size]="17"></svg>
-                  {{ isChangingStatus() ? 'Deactivating...' : 'Deactivate recurrence' }}
+
+                  {{
+                    translation.t(
+                      isChangingStatus()
+                        ? 'admin.recurrence.deactivating'
+                        : 'admin.recurrence.deactivate'
+                    )
+                  }}
                 } @else {
                   <svg lucideRotateCcw [size]="17"></svg>
-                  {{ isChangingStatus() ? 'Reactivating...' : 'Reactivate recurrence' }}
+
+                  {{
+                    translation.t(
+                      isChangingStatus()
+                        ? 'admin.recurrence.reactivating'
+                        : 'admin.recurrence.reactivate'
+                    )
+                  }}
                 }
               </button>
 
               <button
                 type="button"
                 (click)="extendSessions()"
-                [disabled]="
-                  isBusy() || !isActive() || !requiresTimeSlot() || isBookingConfigurationLoading()
-                "
+                [disabled]="isExtendDisabled()"
                 class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-[#D8E5F1] bg-[#F4F9FD] px-5 py-3 text-base font-bold text-[#557FA8] transition hover:bg-[#EAF3FA] disabled:cursor-not-allowed disabled:opacity-60 dark:border-sky-400/30 dark:bg-sky-400/15 dark:text-sky-300 dark:hover:bg-sky-400/25"
               >
                 <svg lucideRefreshCw [size]="17"></svg>
 
-                @if (isBookingConfigurationLoading()) {
-                  Checking configuration...
-                } @else {
-                  {{ isExtending() ? 'Extending...' : 'Extend sessions' }}
-                }
+                {{
+                  translation.t(
+                    isExtending() ? 'admin.recurrence.extending' : 'admin.recurrence.extend'
+                  )
+                }}
               </button>
             </div>
 
-            <p class="mt-3 text-sm leading-relaxed text-[#8294A2] dark:text-(--admin-text-muted)">
-              Extend sessions generates any missing future sessions using the current recurrence
-              settings and the selected generation window.
+            <p [class]="hintClass">
+              {{ translation.t('admin.recurrence.extendHint') }}
             </p>
 
-            @if (!isBookingConfigurationLoading() && !requiresTimeSlot()) {
+            @if (hasBookingConfiguration() && !requiresTimeSlot()) {
               <p
                 class="mt-3 rounded-xl border border-[#F0D7AE] bg-[#FFF8E8] px-4 py-3 text-sm font-semibold text-[#A1846B] dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-200"
               >
-                Extend sessions is unavailable because this event does not use time-slot sessions.
+                {{ translation.t('admin.recurrence.noTimeSlot') }}
               </p>
+            }
+
+            <!-- =====================================
+                 STATUS CHANGE CONFIRMATION
+            ====================================== -->
+
+            @if (statusConfirmation(); as action) {
+              <div
+                role="group"
+                aria-labelledby="recurrenceConfirmationMessage"
+                class="mt-4 rounded-xl border p-4"
+                [class]="
+                  action === 'deactivate'
+                    ? 'border-red-200 bg-red-50 dark:border-red-400/30 dark:bg-red-400/10'
+                    : 'border-green-200 bg-green-50 dark:border-green-400/30 dark:bg-green-400/10'
+                "
+              >
+                <p
+                  id="recurrenceConfirmationMessage"
+                  class="text-sm font-semibold leading-6 text-[#625348] dark:text-(--admin-text)"
+                >
+                  {{
+                    translation.t(
+                      action === 'deactivate'
+                        ? 'admin.recurrence.confirmDeactivate'
+                        : 'admin.recurrence.confirmReactivate'
+                    )
+                  }}
+                </p>
+
+                <div class="mt-4 flex flex-wrap justify-end gap-2">
+                  <button
+                    type="button"
+                    (click)="cancelStatusChange()"
+                    [disabled]="isBusy()"
+                    [class]="secondaryButtonClass"
+                  >
+                    {{ translation.t('common.cancel') }}
+                  </button>
+
+                  <button
+                    type="button"
+                    (click)="confirmStatusChange()"
+                    [disabled]="isBusy()"
+                    class="cursor-pointer rounded-full px-5 py-3 text-sm font-extrabold text-white transition disabled:cursor-not-allowed disabled:opacity-60"
+                    [class]="
+                      action === 'deactivate'
+                        ? 'bg-red-500 hover:bg-red-600'
+                        : 'bg-[#57A36B] hover:bg-[#478B5A]'
+                    "
+                  >
+                    {{
+                      translation.t(
+                        action === 'deactivate'
+                          ? 'admin.recurrence.deactivate'
+                          : 'admin.recurrence.reactivate'
+                      )
+                    }}
+                  </button>
+                </div>
+              </div>
             }
           </section>
         }
@@ -397,31 +657,31 @@
         <!-- =====================================
              BOTTOM ACTIONS
         ====================================== -->
-        <div class="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
+
+        <div class="mt-4 flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
           <button
             type="button"
             (click)="goBack()"
-            class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-[#E4D7CC] bg-white px-5 py-3 text-base font-bold text-[#65564A] shadow-sm transition hover:bg-[#FFF8F1] dark:border-(--admin-border) dark:bg-(--admin-surface-raised) dark:text-(--admin-text) dark:hover:bg-(--admin-surface-muted)"
+            [disabled]="isBusy()"
+            [class]="secondaryButtonClass"
           >
-            <svg lucideArrowLeft [size]="18"></svg>
-            Back
+            <svg lucideArrowLeft [size]="18" class="rtl:rotate-180"></svg>
+
+            {{ translation.t('common.back') }}
           </button>
 
-          <button
-            type="button"
-            (click)="save()"
-            [disabled]="!isReady() || isBusy()"
-            class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-[#E9A35A] bg-linear-to-r from-[#F29A45] to-[#F6C36B] px-6 py-3 text-base font-extrabold text-[#2B2118] shadow-[0_8px_18px_rgba(231,145,63,0.22)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
-          >
+          <button type="submit" [disabled]="isSaveDisabled()" [class]="primaryButtonClass">
             <svg lucideSave [size]="18"></svg>
 
-            @if (isSaving()) {
-              Saving...
-            } @else if (isEditMode()) {
-              Update recurrence
-            } @else {
-              Create recurrence
-            }
+            {{
+              translation.t(
+                isSaving()
+                  ? 'common.saving'
+                  : isEditMode()
+                    ? 'admin.recurrence.update'
+                    : 'admin.recurrence.create'
+              )
+            }}
           </button>
         </div>
       </form>

@@ -8,9 +8,14 @@ import { TranslationService } from './translation.service';
 })
 export class LocaleFormatService {
   private readonly languageService = inject(LanguageService);
+
   private readonly translation = inject(TranslationService);
 
   private readonly timeZone = 'Africa/Cairo';
+
+  // ========================================
+  // NUMBER FORMATTING
+  // ========================================
 
   formatNumber(value: number, options: Intl.NumberFormatOptions = {}): string {
     if (!Number.isFinite(value)) {
@@ -20,6 +25,10 @@ export class LocaleFormatService {
     return new Intl.NumberFormat(this.languageService.locale(), options).format(value);
   }
 
+  // ========================================
+  // CURRENCY FORMATTING
+  // ========================================
+
   formatCurrency(value: number, currency: string): string {
     if (!Number.isFinite(value)) {
       return this.translation.t('common.notAvailable');
@@ -27,6 +36,21 @@ export class LocaleFormatService {
 
     const currencyCode = currency.trim().toUpperCase();
 
+    // Keep the stored currency code unchanged.
+    // Localize its display label only.
+    if (currencyCode === 'EGP') {
+      const formattedValue = this.formatNumber(value, {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2,
+      });
+
+      const currencyLabel = this.languageService.isArabic() ? 'ج.م' : 'EGP';
+
+      return `${formattedValue}\u00A0${currencyLabel}`;
+    }
+
+    // Preserve the actual currency for any historical
+    // or unexpected records instead of relabeling their prices.
     try {
       return new Intl.NumberFormat(this.languageService.locale(), {
         style: 'currency',
@@ -38,6 +62,10 @@ export class LocaleFormatService {
       return `${this.formatNumber(value)} ${currencyCode}`.trim();
     }
   }
+
+  // ========================================
+  // DATE FORMATTING
+  // ========================================
 
   formatDate(
     timestamp: number,
@@ -57,6 +85,10 @@ export class LocaleFormatService {
     }).format(timestamp);
   }
 
+  // ========================================
+  // TIME FORMATTING
+  // ========================================
+
   formatTime(
     timestamp: number,
     options: Intl.DateTimeFormatOptions = {
@@ -74,6 +106,10 @@ export class LocaleFormatService {
       timeZone: this.timeZone,
     }).format(timestamp);
   }
+
+  // ========================================
+  // DATE KEY FORMATTING
+  // ========================================
 
   formatDateKey(
     dateKey: string,
@@ -98,6 +134,10 @@ export class LocaleFormatService {
       timeZone: 'UTC',
     }).format(date);
   }
+
+  // ========================================
+  // DATE VALIDATION
+  // ========================================
 
   private isValidTimestamp(timestamp: number): boolean {
     return Number.isFinite(timestamp) && Number.isFinite(new Date(timestamp).getTime());

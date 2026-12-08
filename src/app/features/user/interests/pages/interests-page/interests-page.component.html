@@ -1,6 +1,24 @@
-<section class="min-h-screen bg-[#F7F0E7] px-6 py-12 pb-24 dark:bg-(--theme-page-bg)">
+<section
+  class="user-shell relative isolate min-h-screen bg-[#F7F0E7] px-6 pt-28 pb-24 sm:pt-24 dark:bg-(--theme-page-bg)"
+  [class.dark]="themeService.isDark()"
+  [attr.dir]="languageService.direction()"
+  [attr.lang]="languageService.language()"
+>
+  <!-- =====================================
+       AUTH NAVBAR
+  ====================================== -->
+
+  <app-auth-navbar />
+
+  <!-- =====================================
+       PAGE CONTENT
+  ====================================== -->
+
   <div class="mx-auto w-full max-w-6xl">
-    <!-- Header -->
+    <!-- =====================================
+         PAGE HEADER
+    ====================================== -->
+
     <div class="text-center">
       <p
         class="text-sm font-bold uppercase tracking-[0.2em] rtl:tracking-normal text-orange-500 dark:text-orange-300"
@@ -20,7 +38,10 @@
         }}
       </p>
 
-      <!-- Selected Interests Count -->
+      <!-- =====================================
+           SELECTED INTERESTS COUNT
+      ====================================== -->
+
       <p class="mt-2 text-sm font-semibold text-orange-600 dark:text-orange-300" aria-live="polite">
         {{
           translation.t('interests.selectedCount', {
@@ -32,13 +53,18 @@
       </p>
     </div>
 
-    <!-- Loading -->
+    <!-- =====================================
+         LOADING STATE
+    ====================================== -->
+
     @if (isLoading()) {
       <div class="mt-10">
         <app-skeleton variant="interest" [count]="10" />
       </div>
 
-      <!-- Error -->
+      <!-- =====================================
+         ERROR STATE
+    ====================================== -->
     } @else if (errorMessage(); as error) {
       <div class="mt-10">
         <app-error-state
@@ -48,13 +74,17 @@
         />
       </div>
 
-      <!-- Language Refresh -->
+      <!-- =====================================
+         LANGUAGE REFRESH
+    ====================================== -->
     } @else if (!isLanguageCurrent() && !isSaving()) {
       <div class="mt-10">
         <app-skeleton variant="interest" [count]="10" />
       </div>
 
-      <!-- Empty State -->
+      <!-- =====================================
+         EMPTY STATE
+    ====================================== -->
     } @else if (categories().length === 0) {
       <div
         class="mt-10 rounded-2xl bg-white/70 p-8 text-center text-sm font-semibold text-slate-700 shadow-sm dark:border dark:border-(--theme-border) dark:bg-(--theme-surface) dark:text-(--theme-text-muted)"
@@ -62,9 +92,14 @@
         {{ translation.t('interests.empty') }}
       </div>
 
-      <!-- Interests Content -->
+      <!-- =====================================
+         INTERESTS CONTENT
+    ====================================== -->
     } @else {
-      <!-- Selection Warning -->
+      <!-- =====================================
+           SELECTION WARNING
+      ====================================== -->
+
       @if (selectionWarning(); as warning) {
         <p
           role="alert"
@@ -74,7 +109,10 @@
         </p>
       }
 
-      <!-- Interests Grid -->
+      <!-- =====================================
+           INTERESTS GRID
+      ====================================== -->
+
       <div
         class="mt-10 grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
       >
@@ -90,7 +128,10 @@
               isCategoryDisabled(category.id) && !isSelected(category.id) && !isSaving()
             "
           >
-            <!-- Category Image -->
+            <!-- =====================================
+                 CATEGORY IMAGE
+            ====================================== -->
+
             <div
               class="h-32 w-32 overflow-hidden rounded-full border-4 transition duration-200 sm:h-36 sm:w-36 lg:h-40 lg:w-40"
               [class.border-orange-500]="isSelected(category.id)"
@@ -107,7 +148,10 @@
               />
             </div>
 
-            <!-- Localized Category Name -->
+            <!-- =====================================
+                 LOCALIZED CATEGORY NAME
+            ====================================== -->
+
             <span
               dir="auto"
               class="mt-3 text-center text-sm font-bold text-slate-800 dark:text-(--theme-text)"
@@ -120,7 +164,10 @@
         }
       </div>
 
-      <!-- Continue -->
+      <!-- =====================================
+           CONTINUE BUTTON
+      ====================================== -->
+
       <div class="mt-12 flex justify-center">
         <button
           type="button"

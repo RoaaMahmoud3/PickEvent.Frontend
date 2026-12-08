@@ -1,75 +1,175 @@
 <section class="auth-page auth-page--login">
-  <img src="/images/ProjectName.png" alt="PickEvent" class="auth-logo" />
+  <form
+    class="auth-card"
+    [formGroup]="loginForm"
+    (ngSubmit)="onSubmit()"
+    [attr.aria-busy]="isSubmitting()"
+    autocomplete="on"
+    novalidate
+  >
+    <!-- =====================================
+         LOGIN HEADER
+    ====================================== -->
 
-  <form class="auth-card" [formGroup]="loginForm" (ngSubmit)="onSubmit()" autocomplete="on">
-    <h1 class="auth-title">Welcome back</h1>
-    <p class="auth-subtitle">Sign in to continue.</p>
+    <h1 class="auth-title">
+      {{ translation.t('auth.login.title') }}
+    </h1>
 
-    <div class="auth-fields">
+    <p class="auth-subtitle">
+      {{ translation.t('auth.login.subtitle') }}
+    </p>
+
+    <!-- =====================================
+         LOGIN FIELDS
+    ====================================== -->
+
+    <fieldset class="auth-fields min-w-0 border-0 p-0" [disabled]="isSubmitting()">
+      <!-- =====================================
+           EMAIL ADDRESS
+      ====================================== -->
+
       <div class="flex flex-col gap-1">
         <div class="field">
-          <label for="login-email" class="sr-only">Email address</label>
-          <span class="field-icon"><svg lucideMail [size]="18"></svg></span>
+          <label for="login-email" class="sr-only">
+            {{ translation.t('field.email') }}
+          </label>
+
+          <span class="field-icon pointer-events-none" aria-hidden="true">
+            <svg lucideMail [size]="18"></svg>
+          </span>
+
           <input
             id="login-email"
             formControlName="email"
             type="email"
             autocomplete="username"
-            placeholder="Email address"
-            class="field-input focus:text-orange-600 caret-orange-500"
+            inputmode="email"
+            autocapitalize="none"
+            spellcheck="false"
+            [attr.dir]="loginForm.controls.email.value ? 'ltr' : null"
+            [placeholder]="translation.t('field.email')"
+            [attr.aria-invalid]="
+              loginForm.controls.email.touched && loginForm.controls.email.invalid
+            "
+            class="field-input"
           />
         </div>
-        <app-error-message [control]="loginForm.controls.email" label="Email" />
+
+        <app-error-message
+          [control]="loginForm.controls.email"
+          [label]="translation.t('field.email')"
+        />
       </div>
+
+      <!-- =====================================
+           PASSWORD
+      ====================================== -->
 
       <div class="flex flex-col gap-1">
         <div class="field">
-          <label for="login-password" class="sr-only">Password</label>
-          <span class="field-icon"><svg lucideLock [size]="18"></svg></span>
+          <label for="login-password" class="sr-only">
+            {{ translation.t('field.password') }}
+          </label>
+
+          <span class="field-icon pointer-events-none" aria-hidden="true">
+            <svg lucideLock [size]="18"></svg>
+          </span>
+
           <input
             id="login-password"
             formControlName="password"
             autocomplete="current-password"
-            [type]="showPassword ? 'text' : 'password'"
-            placeholder="Password"
-            class="field-input focus:text-orange-600 caret-orange-500"
+            autocapitalize="none"
+            spellcheck="false"
+            [type]="showPassword() ? 'text' : 'password'"
+            [attr.dir]="loginForm.controls.password.value ? 'ltr' : null"
+            [placeholder]="translation.t('field.password')"
+            [attr.aria-invalid]="
+              loginForm.controls.password.touched && loginForm.controls.password.invalid
+            "
+            class="field-input"
           />
+
+          <!-- PASSWORD VISIBILITY -->
+
           <button
             type="button"
-            (click)="showPassword = !showPassword"
-            class="field-icon field-icon--trailing cursor-pointer text-orange-500 transition hover:text-orange-600"
-            aria-label="Toggle password visibility"
+            (click)="togglePassword()"
+            class="field-icon field-icon--trailing cursor-pointer transition hover:text-orange-500"
+            [attr.aria-label]="
+              translation.t(showPassword() ? 'auth.password.hide' : 'auth.password.show')
+            "
+            [attr.title]="
+              translation.t(showPassword() ? 'auth.password.hide' : 'auth.password.show')
+            "
           >
-            @if (showPassword) {
-              <svg lucideEyeOff [size]="18"></svg>
+            @if (showPassword()) {
+              <svg lucideEyeOff [size]="18" aria-hidden="true"></svg>
             } @else {
-              <svg lucideEye [size]="18"></svg>
+              <svg lucideEye [size]="18" aria-hidden="true"></svg>
             }
           </button>
         </div>
-        <app-error-message [control]="loginForm.controls.password" label="Password" />
+
+        <app-error-message
+          [control]="loginForm.controls.password"
+          [label]="translation.t('field.password')"
+        />
       </div>
+
+      <!-- =====================================
+           REMEMBER ME & FORGOT PASSWORD
+      ====================================== -->
 
       <div class="auth-options">
         <label class="check-label">
           <input type="checkbox" formControlName="rememberMe" />
-          Remember me
+
+          <span>
+            {{ translation.t('auth.login.rememberMe') }}
+          </span>
         </label>
-        <a routerLink="/forgot-password" class="auth-link">Forgot password?</a>
+
+        @if (isSubmitting()) {
+          <span class="auth-link opacity-50" aria-disabled="true">
+            {{ translation.t('auth.login.forgotPassword') }}
+          </span>
+        } @else {
+          <a routerLink="/forgot-password" class="auth-link">
+            {{ translation.t('auth.login.forgotPassword') }}
+          </a>
+        }
       </div>
+
+      <!-- =====================================
+           SUBMIT BUTTON
+      ====================================== -->
 
       <button
         type="submit"
         class="btn-primary disabled:cursor-not-allowed disabled:opacity-50"
         [disabled]="isSubmitting()"
       >
-        {{ isSubmitting() ? 'Signing in...' : 'Sign in' }}
+        {{ translation.t(isSubmitting() ? 'auth.login.submitting' : 'auth.login.submit') }}
       </button>
-    </div>
+    </fieldset>
+
+    <!-- =====================================
+         REGISTER LINK
+    ====================================== -->
 
     <p class="auth-switch">
-      Don't have an account?
-      <a routerLink="/register" class="auth-link">Create account</a>
+      {{ translation.t('auth.login.noAccount') }}
+
+      @if (isSubmitting()) {
+        <span class="auth-link opacity-50" aria-disabled="true">
+          {{ translation.t('auth.login.createAccount') }}
+        </span>
+      } @else {
+        <a routerLink="/register" class="auth-link">
+          {{ translation.t('auth.login.createAccount') }}
+        </a>
+      }
     </p>
   </form>
 </section>

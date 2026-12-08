@@ -1,168 +1,321 @@
 <section class="auth-page auth-page--register">
-  <img src="/images/ProjectName.png" alt="PickEvent" class="auth-logo" />
+  <form
+    class="auth-card"
+    [formGroup]="registerForm"
+    (ngSubmit)="onSubmit()"
+    [attr.aria-busy]="isSubmitting()"
+    autocomplete="on"
+    novalidate
+  >
+    <!-- =====================================
+         REGISTER HEADER
+    ====================================== -->
 
-  <form class="auth-card" [formGroup]="registerForm" (ngSubmit)="onSubmit()">
-    <h1 class="auth-title">Create account</h1>
-    <p class="auth-subtitle">Join the event community.</p>
+    <h1 class="auth-title">
+      {{ translation.t('auth.register.title') }}
+    </h1>
 
-    <div class="auth-fields">
-      <div class="flex flex-col gap-1">
-        <div class="field">
-          <label for="register-fullname" class="sr-only">Full name</label>
-          <span class="field-icon">
-            <svg lucideUser [size]="18"></svg>
-          </span>
-
-          <input
-            id="register-fullname"
-            formControlName="fullName"
-            type="text"
-            placeholder="Full name"
-            class="field-input focus:text-orange-600 caret-orange-500"
-          />
-        </div>
-
-        <app-error-message [control]="registerForm.controls.fullName"label="Full name" patternMessage="Please enter your first and last name."/>
-      </div>
-
-      <div class="flex flex-col gap-1">
-        <div class="field">
-          <label for="register-email" class="sr-only">Email address</label>
-          <span class="field-icon">
-            <svg lucideMail [size]="18"></svg>
-          </span>
-
-          <input
-            id="register-email"
-            formControlName="email"
-            type="email"
-            placeholder="Email address"
-            class="field-input focus:text-orange-600 caret-orange-500"
-          />
-        </div>
-
-        <app-error-message [control]="registerForm.controls.email" label="Email" />
-      </div>
-
-      <div class="flex flex-col gap-1">
-        <div class="field">
-          <label for="register-phone" class="sr-only">Phone number</label>
-          <span class="field-icon">
-            <svg lucidePhone [size]="18"></svg>
-          </span>
-
-          <input
-            id="register-phone"
-            formControlName="phoneNumber"
-            type="tel"
-            placeholder="Phone number"
-            class="field-input focus:text-orange-600 caret-orange-500"
-          />
-        </div>
-
-        <app-error-message
-          [control]="registerForm.controls.phoneNumber"
-          label="Phone number"
-          patternMessage="Please enter a valid Egyptian mobile number."
-        />
-      </div>
-
-      <div class="flex flex-col gap-1">
-        <div class="field">
-          <label for="register-password" class="sr-only">Password</label>
-          <span class="field-icon">
-            <svg lucideLock [size]="18"></svg>
-          </span>
-
-          <input
-            id="register-password"
-            formControlName="password"
-            autocomplete="new-password"
-            [type]="showPassword ? 'text' : 'password'"
-            placeholder="Password"
-            class="field-input focus:text-orange-600 caret-orange-500"
-          />
-
-          <button
-            type="button"
-            (click)="showPassword = !showPassword"
-            class="field-icon field-icon--trailing cursor-pointer text-orange-500 transition hover:text-orange-600"
-            aria-label="Toggle password visibility"
-          >
-            @if (showPassword) {
-              <svg lucideEyeOff [size]="18"></svg>
-            } @else {
-              <svg lucideEye [size]="18"></svg>
-            }
-          </button>
-        </div>
-
-        <app-error-message [control]="registerForm.controls.password" label="Password" />
-      </div>
-
-      <div class="flex flex-col gap-1">
-        <div class="field">
-          <label for="register-confirm-password" class="sr-only"> Confirm password </label>
-
-          <span class="field-icon">
-            <svg lucideLock [size]="18"></svg>
-          </span>
-
-          <input
-            id="register-confirm-password"
-            formControlName="confirmPassword"
-            autocomplete="new-password"
-            [type]="showConfirmPassword ? 'text' : 'password'"
-            placeholder="Confirm password"
-            class="field-input focus:text-orange-600 caret-orange-500"
-          />
-
-          <button
-            type="button"
-            (click)="showConfirmPassword = !showConfirmPassword"
-            class="field-icon field-icon--trailing cursor-pointer text-orange-500 transition hover:text-orange-600"
-            aria-label="Toggle confirm password visibility"
-          >
-            @if (showConfirmPassword) {
-              <svg lucideEyeOff [size]="18"></svg>
-            } @else {
-              <svg lucideEye [size]="18"></svg>
-            }
-          </button>
-        </div>
-
-        <app-error-message
-          [control]="registerForm.controls.confirmPassword"
-          label="Confirm password"
-        />
-
-        @if (
-          registerForm.controls.confirmPassword.touched &&
-          registerForm.controls.confirmPassword.value &&
-          registerForm.hasError('passwordMismatch')
-        ) {
-          <div
-            class="rounded-lg border border-red-300/50 bg-red-50/70 px-3 py-1.5 text-sm text-red-700"
-          >
-            <ul class="list-disc pl-4">
-              <li>Passwords do not match.</li>
-            </ul>
-          </div>
-        }
-      </div>
-
-      <button
-        type="submit"
-        class="btn-primary disabled:cursor-not-allowed disabled:opacity-50"
-        [disabled]="isSubmitting()"
-      >
-        {{ isSubmitting() ? 'Creating account...' : 'Create account' }}
-      </button>
-    </div>
-
-    <p class="auth-switch">
-      Already have an account?
-      <a routerLink="/login" class="auth-link">Sign in</a>
+    <p class="auth-subtitle">
+      {{ translation.t('auth.register.subtitle') }}
     </p>
+
+    @if (accountCreated()) {
+      <!-- =====================================
+           ACCOUNT CREATED STATE
+      ====================================== -->
+
+      <div
+        role="status"
+        class="mt-6 rounded-xl border border-green-300/50 bg-green-50/80 p-4 text-sm leading-6 text-green-700 dark:border-green-400/25 dark:bg-green-400/10 dark:text-green-300"
+      >
+        {{ translation.t('auth.register.accountCreated') }}
+      </div>
+
+      <a routerLink="/login" class="btn-primary mt-4 block text-center">
+        {{ translation.t('auth.register.signIn') }}
+      </a>
+    } @else {
+      <!-- =====================================
+           REGISTER FIELDS
+      ====================================== -->
+
+      <fieldset class="auth-fields min-w-0 border-0 p-0" [disabled]="isSubmitting()">
+        <!-- =====================================
+             FULL NAME
+        ====================================== -->
+
+        <div class="flex flex-col gap-1">
+          <div class="field">
+            <label for="register-fullname" class="sr-only">
+              {{ translation.t('field.fullName') }}
+            </label>
+
+            <span class="field-icon pointer-events-none" aria-hidden="true">
+              <svg lucideUser [size]="18"></svg>
+            </span>
+
+            <input
+              id="register-fullname"
+              formControlName="fullName"
+              type="text"
+              autocomplete="name"
+              maxlength="150"
+              [placeholder]="translation.t('field.fullName')"
+              [attr.dir]="registerForm.controls.fullName.value ? 'auto' : null"
+              [attr.aria-invalid]="
+                registerForm.controls.fullName.touched && registerForm.controls.fullName.invalid
+              "
+              class="field-input"
+            />
+          </div>
+
+          <app-error-message
+            [control]="registerForm.controls.fullName"
+            [label]="translation.t('field.fullName')"
+            [patternMessage]="translation.t('auth.validation.fullName')"
+          />
+        </div>
+
+        <!-- =====================================
+             EMAIL ADDRESS
+        ====================================== -->
+
+        <div class="flex flex-col gap-1">
+          <div class="field">
+            <label for="register-email" class="sr-only">
+              {{ translation.t('field.email') }}
+            </label>
+
+            <span class="field-icon pointer-events-none" aria-hidden="true">
+              <svg lucideMail [size]="18"></svg>
+            </span>
+
+            <input
+              id="register-email"
+              formControlName="email"
+              type="email"
+              autocomplete="email"
+              inputmode="email"
+              autocapitalize="none"
+              spellcheck="false"
+              maxlength="256"
+              [placeholder]="translation.t('field.email')"
+              [attr.dir]="registerForm.controls.email.value ? 'ltr' : null"
+              [attr.aria-invalid]="
+                registerForm.controls.email.touched && registerForm.controls.email.invalid
+              "
+              class="field-input"
+            />
+          </div>
+
+          <app-error-message
+            [control]="registerForm.controls.email"
+            [label]="translation.t('field.email')"
+          />
+        </div>
+
+        <!-- =====================================
+             PHONE NUMBER
+        ====================================== -->
+
+        <div class="flex flex-col gap-1">
+          <div class="field">
+            <label for="register-phone" class="sr-only">
+              {{ translation.t('field.phoneNumber') }}
+            </label>
+
+            <span class="field-icon pointer-events-none" aria-hidden="true">
+              <svg lucidePhone [size]="18"></svg>
+            </span>
+
+            <input
+              id="register-phone"
+              formControlName="phoneNumber"
+              type="tel"
+              autocomplete="tel"
+              inputmode="tel"
+              [placeholder]="translation.t('field.phoneNumber')"
+              [attr.dir]="registerForm.controls.phoneNumber.value ? 'ltr' : null"
+              [attr.aria-invalid]="
+                registerForm.controls.phoneNumber.touched &&
+                registerForm.controls.phoneNumber.invalid
+              "
+              class="field-input"
+            />
+          </div>
+
+          <app-error-message
+            [control]="registerForm.controls.phoneNumber"
+            [label]="translation.t('field.phoneNumber')"
+            [patternMessage]="translation.t('auth.validation.phoneNumber')"
+          />
+        </div>
+
+        <!-- =====================================
+             PASSWORD
+        ====================================== -->
+
+        <div class="flex flex-col gap-1">
+          <div class="field">
+            <label for="register-password" class="sr-only">
+              {{ translation.t('field.password') }}
+            </label>
+
+            <span class="field-icon pointer-events-none" aria-hidden="true">
+              <svg lucideLock [size]="18"></svg>
+            </span>
+
+            <input
+              id="register-password"
+              formControlName="password"
+              autocomplete="new-password"
+              autocapitalize="none"
+              spellcheck="false"
+              [type]="showPassword() ? 'text' : 'password'"
+              [placeholder]="translation.t('field.password')"
+              [attr.dir]="registerForm.controls.password.value ? 'ltr' : null"
+              [attr.aria-invalid]="
+                registerForm.controls.password.touched && registerForm.controls.password.invalid
+              "
+              class="field-input"
+            />
+
+            <!-- PASSWORD VISIBILITY -->
+
+            <button
+              type="button"
+              (click)="togglePassword()"
+              class="field-icon field-icon--trailing cursor-pointer transition hover:text-orange-500"
+              [attr.aria-label]="
+                translation.t(showPassword() ? 'auth.password.hide' : 'auth.password.show')
+              "
+              [attr.title]="
+                translation.t(showPassword() ? 'auth.password.hide' : 'auth.password.show')
+              "
+            >
+              @if (showPassword()) {
+                <svg lucideEyeOff [size]="18" aria-hidden="true"></svg>
+              } @else {
+                <svg lucideEye [size]="18" aria-hidden="true"></svg>
+              }
+            </button>
+          </div>
+
+          <!-- PASSWORD REQUIREMENTS -->
+
+          <app-error-message
+            [control]="registerForm.controls.password"
+            [label]="translation.t('field.password')"
+          />
+        </div>
+
+        <!-- =====================================
+             CONFIRM PASSWORD
+        ====================================== -->
+
+        <div class="flex flex-col gap-1">
+          <div class="field">
+            <label for="register-confirm-password" class="sr-only">
+              {{ translation.t('field.confirmPassword') }}
+            </label>
+
+            <span class="field-icon pointer-events-none" aria-hidden="true">
+              <svg lucideLock [size]="18"></svg>
+            </span>
+
+            <input
+              id="register-confirm-password"
+              formControlName="confirmPassword"
+              autocomplete="new-password"
+              autocapitalize="none"
+              spellcheck="false"
+              [type]="showConfirmPassword() ? 'text' : 'password'"
+              [placeholder]="translation.t('field.confirmPassword')"
+              [attr.dir]="registerForm.controls.confirmPassword.value ? 'ltr' : null"
+              [attr.aria-invalid]="
+                (registerForm.controls.confirmPassword.touched &&
+                  registerForm.controls.confirmPassword.invalid) ||
+                hasPasswordMismatch()
+              "
+              class="field-input"
+            />
+
+            <!-- CONFIRM PASSWORD VISIBILITY -->
+
+            <button
+              type="button"
+              (click)="toggleConfirmPassword()"
+              class="field-icon field-icon--trailing cursor-pointer transition hover:text-orange-500"
+              [attr.aria-label]="
+                translation.t(
+                  showConfirmPassword() ? 'auth.password.hideConfirm' : 'auth.password.showConfirm'
+                )
+              "
+              [attr.title]="
+                translation.t(
+                  showConfirmPassword() ? 'auth.password.hideConfirm' : 'auth.password.showConfirm'
+                )
+              "
+            >
+              @if (showConfirmPassword()) {
+                <svg lucideEyeOff [size]="18" aria-hidden="true"></svg>
+              } @else {
+                <svg lucideEye [size]="18" aria-hidden="true"></svg>
+              }
+            </button>
+          </div>
+
+          <app-error-message
+            [control]="registerForm.controls.confirmPassword"
+            [label]="translation.t('field.confirmPassword')"
+          />
+
+          <!-- PASSWORD MISMATCH -->
+
+          @if (hasPasswordMismatch()) {
+            <div
+              aria-live="polite"
+              class="mt-1 rounded-lg border border-red-300/50 bg-red-50/70 px-3 py-2 text-sm text-red-700 dark:border-red-400/25 dark:bg-red-400/10 dark:text-red-300"
+            >
+              <ul class="list-disc ps-4">
+                <li>
+                  {{ translation.t('auth.validation.passwordMismatch') }}
+                </li>
+              </ul>
+            </div>
+          }
+        </div>
+
+        <!-- =====================================
+             REGISTER BUTTON
+        ====================================== -->
+
+        <button
+          type="submit"
+          class="btn-primary disabled:cursor-not-allowed disabled:opacity-50"
+          [disabled]="isSubmitting()"
+        >
+          {{ translation.t(isSubmitting() ? 'auth.register.submitting' : 'auth.register.submit') }}
+        </button>
+      </fieldset>
+
+      <!-- =====================================
+           LOGIN LINK
+      ====================================== -->
+
+      <p class="auth-switch">
+        {{ translation.t('auth.register.hasAccount') }}
+
+        @if (isSubmitting()) {
+          <span class="auth-link opacity-50" aria-disabled="true">
+            {{ translation.t('auth.register.signIn') }}
+          </span>
+        } @else {
+          <a routerLink="/login" class="auth-link">
+            {{ translation.t('auth.register.signIn') }}
+          </a>
+        }
+      </p>
+    }
   </form>
 </section>

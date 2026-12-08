@@ -1,26 +1,30 @@
 <section class="min-h-screen bg-[#F8F4EF] px-4 py-5 dark:bg-(--admin-page-bg) lg:px-6">
   <div class="mx-auto w-full max-w-7xl">
-    <!-- Header -->
+    <!-- HEADER -->
     <div class="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <div
           class="mb-1.5 inline-flex items-center gap-2 rounded-full border border-[#F2D3AE] bg-[#FFF1DF] px-3 py-1.5 text-sm font-bold text-[#BD6B24] shadow-sm dark:border-[#785033] dark:bg-[#493527] dark:text-[#F0A15F]"
         >
           <span class="h-2 w-2 rounded-full bg-[#F29A45]"></span>
-          Event management
+
+          {{ translation.t('admin.events.management') }}
         </div>
 
         <h1 class="text-3xl font-black tracking-tight text-[#221C16] dark:text-(--admin-text)">
-          Events
+          {{ translation.t('nav.events') }}
         </h1>
 
         <p class="mt-1 text-base text-[#857568] dark:text-(--admin-text-muted)">
-          Manage your events, pricing, availability and status.
+          {{ translation.t('admin.events.subtitle') }}
         </p>
       </div>
 
       <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-        <app-admin-help title="Events Management Guide" [sections]="helpSections" />
+        <app-admin-help
+          [title]="translation.t('admin.events.guide.title')"
+          [sections]="helpSections()"
+        />
 
         <button
           type="button"
@@ -32,12 +36,15 @@
           >
             <svg lucidePlus [size]="16"></svg>
           </span>
-          <span>New event</span>
+
+          <span>{{ translation.t('admin.events.new') }}</span>
         </button>
       </div>
     </div>
 
-    <!-- Search / Summary -->
+    <!-- =====================================
+         SEARCH / SUMMARY
+    ====================================== -->
     <div
       class="mb-5 rounded-2xl border border-[#EADFD4] bg-white p-4 shadow-[0_6px_20px_rgba(50,39,29,0.05)] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_6px_20px_rgba(0,0,0,0.15)]"
     >
@@ -45,19 +52,22 @@
         <div class="relative w-full md:max-w-md">
           <input
             type="text"
-            [(ngModel)]="search"
+            [ngModel]="search"
             (ngModelChange)="onSearchInput($event)"
             (keyup.enter)="onSearch()"
-            placeholder="Search by event name..."
-            class="w-full rounded-2xl border border-transparent bg-[#FAF7F3] py-3 pl-4 pr-14 text-base font-medium text-[#221C16] outline-none transition placeholder:text-[#AC9D91] focus:border-[#E8AC72] focus:bg-white focus:ring-4 focus:ring-[#F4B97F]/15 dark:border-(--admin-border) dark:bg-(--admin-surface-raised) dark:text-(--admin-text) dark:placeholder:text-(--admin-text-muted) dark:focus:border-[#F0A15F] dark:focus:bg-(--admin-surface-muted) dark:focus:ring-[#F0A15F]/15"
+            [placeholder]="translation.t('admin.events.searchPlaceholder')"
+            [attr.aria-label]="translation.t('admin.events.searchLabel')"
+            [disabled]="isMutating()"
+            class="w-full rounded-2xl border border-transparent bg-[#FAF7F3] py-3 ps-4 pe-14 text-base font-medium text-[#221C16] outline-none transition placeholder:text-[#AC9D91] focus:border-[#E8AC72] focus:bg-white focus:ring-4 focus:ring-[#F4B97F]/15 dark:border-(--admin-border) dark:bg-(--admin-surface-raised) dark:text-(--admin-text) dark:placeholder:text-(--admin-text-muted) dark:focus:border-[#F0A15F] dark:focus:bg-(--admin-surface-muted) dark:focus:ring-[#F0A15F]/15"
           />
 
           <button
             type="button"
             (click)="onSearch()"
-            aria-label="Search events"
-            title="Search"
-            class="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-[#FFF0DE] text-[#C9742F] shadow-sm transition hover:bg-[#F8D7B2] hover:text-[#A85D22] dark:bg-[#493527] dark:text-[#F0A15F] dark:hover:bg-[#65452F] dark:hover:text-[#FFD0A0]"
+            [disabled]="isMutating()"
+            [attr.aria-label]="translation.t('admin.events.searchLabel')"
+            [attr.title]="translation.t('common.search')"
+            class="absolute insert-e-2 top-1/2 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-[#FFF0DE] text-[#C9742F] shadow-sm transition hover:bg-[#F8D7B2] hover:text-[#A85D22] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#493527] dark:text-[#F0A15F] dark:hover:bg-[#65452F] dark:hover:text-[#FFD0A0]"
           >
             <svg lucideSearch [size]="17"></svg>
           </button>
@@ -67,34 +77,39 @@
           <span
             class="rounded-full border border-[#E8DED4] bg-[#FAF7F3] px-3 py-1.5 text-sm font-bold text-[#75675C] dark:border-(--admin-border) dark:bg-(--admin-surface-raised) dark:text-(--admin-text-muted)"
           >
-            {{ totalCount() }} events
+            {{
+              translation.t('admin.events.count', {
+                count: localeFormat.formatNumber(totalCount()),
+              })
+            }}
           </span>
 
           <span
             class="rounded-full border border-[#CFE7D6] bg-[#ECF8EF] px-3 py-1.5 text-sm font-bold text-[#4F8F61] dark:border-green-400/30 dark:bg-green-400/15 dark:text-green-300"
           >
-            Admin view
+            {{ translation.t('admin.events.adminView') }}
           </span>
         </div>
       </div>
     </div>
 
-    <!-- Loading -->
+    <!-- LOADING -->
     @if (isLoading()) {
       <app-skeleton variant="admin-events" [count]="5" />
 
-      <!-- Error -->
-    } @else if (errorMessage()) {
+      <!-- ERROR -->
+    } @else if (errorMessage(); as message) {
       <app-error-state
-        title="Events unavailable"
-        [message]="errorMessage()!"
+        [title]="translation.t('admin.events.errorTitle')"
+        [message]="message"
         (retry)="retryLoad()"
       />
 
-      <!-- Events Content -->
+      <!-- EVENTS CONTENT -->
     } @else {
-      <!-- MOBILE CARDS -->
-
+      <!-- =====================================
+           MOBILE CARDS
+      ====================================== -->
       <div class="space-y-4 md:hidden">
         @for (event of events(); track event.id) {
           <article
@@ -107,7 +122,7 @@
                 >
                   <img
                     [src]="getImageUrl(event.imageUrl)"
-                    [alt]="event.title"
+                    [alt]="displayTitle(event)"
                     (error)="handleImageError($event)"
                     class="h-16 w-16 rounded-[14px] bg-white object-cover"
                   />
@@ -119,13 +134,13 @@
                       <h2
                         class="truncate text-base font-black text-[#2A211B] dark:text-(--admin-text)"
                       >
-                        {{ event.title }}
+                        <bdi>{{ displayTitle(event) }}</bdi>
                       </h2>
 
                       <p
                         class="mt-1 text-sm font-semibold text-[#A09286] dark:text-(--admin-text-muted)"
                       >
-                        #{{ event.id }}
+                        <bdi dir="ltr">#{{ event.id }}</bdi>
                       </p>
                     </div>
 
@@ -134,35 +149,42 @@
                         class="inline-flex shrink-0 items-center gap-2 rounded-full border border-[#CFE7D6] bg-[#EAF7EE] px-3 py-1.5 text-sm font-extrabold text-[#4F8F61] dark:border-green-400/30 dark:bg-green-400/15 dark:text-green-300"
                       >
                         <span class="h-2 w-2 rounded-full bg-[#5DAA71]"></span>
-                        Active
+
+                        {{ translation.t('admin.events.active') }}
                       </span>
-                    } @else {
+                    } @else if (event.status === 'Archived') {
                       <span
                         class="inline-flex shrink-0 items-center gap-2 rounded-full border border-[#DDD5CE] bg-[#F3F0ED] px-3 py-1.5 text-sm font-extrabold text-[#83766B] dark:border-(--admin-border) dark:bg-(--admin-surface-muted) dark:text-(--admin-text-muted)"
                       >
                         <span class="h-2 w-2 rounded-full bg-[#9E9186]"></span>
-                        Archived
+
+                        {{ translation.t('admin.events.archived') }}
+                      </span>
+                    } @else {
+                      <span class="text-xs font-bold text-[#857568] dark:text-(--admin-text-muted)">
+                        {{ translation.t('common.unknown') }}
                       </span>
                     }
                   </div>
 
+                  <!-- CATEGORY / CITY -->
                   <div class="mt-3 flex flex-wrap gap-2">
                     <span
                       class="inline-flex rounded-full border border-[#EDD4F2] bg-[#FAF0FC] px-3 py-1.5 text-sm font-bold text-[#95609D] dark:border-purple-400/30 dark:bg-purple-400/15 dark:text-purple-300"
                     >
-                      {{ event.category.name }}
+                      <bdi>{{ displayCategory(event) }}</bdi>
                     </span>
 
                     <span
                       class="inline-flex rounded-full border border-[#D5E4F4] bg-[#EFF6FC] px-3 py-1.5 text-sm font-bold text-[#557FA8] dark:border-sky-400/30 dark:bg-sky-400/15 dark:text-sky-300"
                     >
-                      {{ event.city.name }}
+                      <bdi>{{ displayCity(event.city) }}</bdi>
                     </span>
                   </div>
                 </div>
               </div>
 
-              <!-- Price and rating -->
+              <!-- PRICE AND RATING -->
               <div class="mt-4 grid grid-cols-2 gap-3">
                 <div
                   class="rounded-xl border border-[#EEE4DA] bg-[#FCFAF7] px-4 py-3 dark:border-(--admin-border) dark:bg-(--admin-surface-raised)"
@@ -170,16 +192,12 @@
                   <p
                     class="text-xs font-extrabold uppercase tracking-wide text-[#A09286] dark:text-(--admin-text-muted)"
                   >
-                    Price
+                    {{ translation.t('admin.events.price') }}
                   </p>
 
                   <div class="mt-1 flex items-baseline gap-1">
                     <span class="text-base font-black text-[#2A211B] dark:text-(--admin-text)">
-                      {{ event.price }}
-                    </span>
-
-                    <span class="text-sm font-bold text-[#A09286] dark:text-(--admin-text-muted)">
-                      {{ event.currency }}
+                      <bdi>{{ formatPrice(event) }}</bdi>
                     </span>
                   </div>
                 </div>
@@ -190,20 +208,23 @@
                   <p
                     class="text-xs font-extrabold uppercase tracking-wide text-[#A28A50] dark:text-amber-200"
                   >
-                    Rating
+                    {{ translation.t('admin.events.rating') }}
                   </p>
 
                   <div class="mt-1 flex items-center gap-2">
-                    <span class="text-base text-[#E0A533]">★</span>
+                    <span aria-hidden="true" class="text-base text-[#E0A533]">★</span>
+
                     <span class="text-base font-black text-[#725D2F] dark:text-amber-200">
-                      {{ event.averageRating ?? 0 }}
+                      {{ formatRating(event) }}
                     </span>
                   </div>
                 </div>
               </div>
             </div>
 
-            <!-- Mobile Actions -->
+            <!-- =====================================
+                 MOBILE ACTIONS
+            ====================================== -->
             <div
               class="flex flex-wrap items-center justify-end gap-2 border-t border-[#F0E6DD] bg-[#FCFAF7] px-4 py-3 dark:border-(--admin-border) dark:bg-(--admin-surface-raised)"
             >
@@ -214,7 +235,8 @@
                   class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#D9D2F2] bg-[#F5F1FD] px-4 py-2 text-sm font-extrabold text-[#7259A8] transition hover:bg-[#EBE4FA] dark:border-purple-400/30 dark:bg-purple-400/15 dark:text-purple-300 dark:hover:bg-purple-400/25"
                 >
                   <svg lucideSettings2 [size]="15"></svg>
-                  Booking Config
+
+                  {{ translation.t('admin.events.bookingConfig') }}
                 </button>
 
                 <button
@@ -223,7 +245,8 @@
                   class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#D7E4EF] bg-[#F2F8FC] px-4 py-2 text-sm font-extrabold text-[#557FA8] transition hover:bg-[#E5F0F8] dark:border-sky-400/30 dark:bg-sky-400/15 dark:text-sky-300 dark:hover:bg-sky-400/25"
                 >
                   <svg lucideCalendarDays [size]="15"></svg>
-                  Recurrence
+
+                  {{ translation.t('admin.events.recurrence') }}
                 </button>
 
                 <button
@@ -232,7 +255,8 @@
                   class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#DCEADC] bg-[#F4FAF3] px-4 py-2 text-sm font-extrabold text-[#678C69] transition hover:bg-[#EAF5E8] dark:border-green-400/30 dark:bg-green-400/15 dark:text-green-300 dark:hover:bg-green-400/25"
                 >
                   <svg lucideCalendarClock [size]="15"></svg>
-                  Sessions
+
+                  {{ translation.t('admin.events.sessions') }}
                 </button>
 
                 <button
@@ -241,7 +265,8 @@
                   class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#F0D7AE] bg-[#FFF8E8] px-4 py-2 text-sm font-extrabold text-[#A97932] transition hover:bg-[#FFF0CC] dark:border-amber-400/30 dark:bg-amber-400/15 dark:text-amber-300 dark:hover:bg-amber-400/25"
                 >
                   <svg lucideTicket [size]="15"></svg>
-                  Ticket Packages
+
+                  {{ translation.t('admin.events.ticketPackages') }}
                 </button>
 
                 <button
@@ -250,30 +275,36 @@
                   class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#F0D1B3] bg-[#FFF5EB] px-4 py-2 text-sm font-extrabold text-[#C97839] transition hover:bg-[#FFE8D1] dark:border-orange-400/30 dark:bg-orange-400/15 dark:text-orange-300 dark:hover:bg-orange-400/25"
                 >
                   <svg lucidePencil [size]="15"></svg>
-                  Edit
+
+                  {{ translation.t('common.edit') }}
                 </button>
 
                 <button
                   type="button"
                   (click)="openArchiveModal(event)"
-                  class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-red-200 bg-red-50 px-4 py-2 text-sm font-extrabold text-red-500 transition hover:bg-red-100 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-300 dark:hover:bg-red-400/20"
+                  [disabled]="isMutating()"
+                  class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-red-200 bg-red-50 px-4 py-2 text-sm font-extrabold text-red-500 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-300 dark:hover:bg-red-400/20"
                 >
                   <svg lucideArchive [size]="15"></svg>
-                  Archive
+
+                  {{ translation.t('admin.events.archive') }}
                 </button>
               } @else if (event.status === 'Archived') {
                 <button
                   type="button"
                   (click)="openReactivateModal(event)"
-                  class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#CFE7D6] bg-[#F2FBF5] px-4 py-2 text-sm font-extrabold text-[#4F8F61] transition hover:bg-[#E4F5E9] dark:border-green-400/30 dark:bg-green-400/15 dark:text-green-300 dark:hover:bg-green-400/25"
+                  [disabled]="isMutating()"
+                  class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#CFE7D6] bg-[#F2FBF5] px-4 py-2 text-sm font-extrabold text-[#4F8F61] transition hover:bg-[#E4F5E9] disabled:cursor-not-allowed disabled:opacity-50 dark:border-green-400/30 dark:bg-green-400/15 dark:text-green-300 dark:hover:bg-green-400/25"
                 >
                   <svg lucideRotateCcw [size]="15"></svg>
-                  Reactivate
+
+                  {{ translation.t('admin.events.reactivate') }}
                 </button>
               }
             </div>
           </article>
         } @empty {
+          <!-- MOBILE EMPTY STATE -->
           <div
             class="rounded-2xl border border-[#E9DDD2] bg-white px-5 py-12 text-center shadow-sm dark:border-(--admin-border) dark:bg-(--admin-surface)"
           >
@@ -284,33 +315,55 @@
             </div>
 
             <p class="mt-4 text-lg font-extrabold text-[#3B3028] dark:text-(--admin-text)">
-              No events found
+              {{ translation.t('admin.events.empty') }}
             </p>
 
             <p class="mt-2 text-sm text-[#9A8A7C] dark:text-(--admin-text-muted)">
-              Try another search or create a new event.
+              {{ translation.t('admin.events.emptyDescription') }}
             </p>
           </div>
         }
       </div>
 
-      <!-- DESKTOP TABLE -->
+      <!-- =====================================
+           DESKTOP TABLE
+      ====================================== -->
       <div
         class="hidden overflow-hidden rounded-3xl border border-[#E9DDD2] bg-white shadow-[0_12px_35px_rgba(50,39,29,0.07)] md:block dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_12px_35px_rgba(0,0,0,0.18)]"
       >
         <div class="overflow-x-auto">
-          <table class="w-full min-w-237.5 text-left">
+          <table class="w-full min-w-237.5 text-start">
             <thead class="bg-[#FBF8F4] dark:bg-(--admin-surface-raised)">
               <tr
                 class="border-b border-[#EEE4DA] text-xs font-extrabold uppercase tracking-[0.08em] text-[#948477] dark:border-(--admin-border) dark:text-(--admin-text-muted)"
               >
-                <th class="px-6 py-4">Event</th>
-                <th class="px-5 py-4">Category</th>
-                <th class="px-5 py-4">City</th>
-                <th class="px-5 py-4">Price</th>
-                <th class="px-5 py-4">Rating</th>
-                <th class="px-5 py-4">Status</th>
-                <th class="px-5 py-4 text-center">Actions</th>
+                <th scope="col" class="px-6 py-4">
+                  {{ translation.t('admin.events.event') }}
+                </th>
+
+                <th scope="col" class="px-5 py-4">
+                  {{ translation.t('admin.events.category') }}
+                </th>
+
+                <th scope="col" class="px-5 py-4">
+                  {{ translation.t('admin.lookup.city') }}
+                </th>
+
+                <th scope="col" class="px-5 py-4">
+                  {{ translation.t('admin.events.price') }}
+                </th>
+
+                <th scope="col" class="px-5 py-4">
+                  {{ translation.t('admin.events.rating') }}
+                </th>
+
+                <th scope="col" class="px-5 py-4">
+                  {{ translation.t('admin.events.status') }}
+                </th>
+
+                <th scope="col" class="px-5 py-4 text-center">
+                  {{ translation.t('admin.events.actions') }}
+                </th>
               </tr>
             </thead>
 
@@ -319,7 +372,7 @@
                 <tr
                   class="group border-b border-[#F1E8DF] transition last:border-b-0 hover:bg-[#FFFBF7] dark:border-(--admin-border) dark:hover:bg-(--admin-surface-raised)"
                 >
-                  <!-- Event -->
+                  <!-- EVENT -->
                   <td class="px-6 py-4">
                     <div class="flex items-center gap-3">
                       <div
@@ -327,7 +380,7 @@
                       >
                         <img
                           [src]="getImageUrl(event.imageUrl)"
-                          [alt]="event.title"
+                          [alt]="displayTitle(event)"
                           (error)="handleImageError($event)"
                           class="h-12 w-12 shrink-0 rounded-[14px] bg-white object-cover"
                         />
@@ -336,62 +389,59 @@
                       <div class="min-w-0">
                         <p
                           class="max-w-77.5 truncate text-base font-extrabold text-[#2A211B] dark:text-(--admin-text)"
+                          [attr.title]="displayTitle(event)"
                         >
-                          {{ event.title }}
+                          <bdi>{{ displayTitle(event) }}</bdi>
                         </p>
 
                         <p class="mt-1 text-sm text-[#A09286] dark:text-(--admin-text-muted)">
-                          #{{ event.id }}
+                          <bdi dir="ltr">#{{ event.id }}</bdi>
                         </p>
                       </div>
                     </div>
                   </td>
 
-                  <!-- Category -->
+                  <!-- CATEGORY -->
                   <td class="px-5 py-4">
                     <span
                       class="inline-flex w-max min-w-max whitespace-nowrap rounded-full border border-[#EDD4F2] bg-[#FAF0FC] px-2.5 py-1.5 text-[11px] font-bold text-[#95609D] dark:border-purple-400/30 dark:bg-purple-400/15 dark:text-purple-300"
                     >
-                      {{ event.category.name }}
+                      <bdi>{{ displayCategory(event) }}</bdi>
                     </span>
                   </td>
 
-                  <!-- City -->
+                  <!-- CITY -->
                   <td class="px-5 py-4">
                     <span
                       class="inline-flex rounded-full border border-[#D5E4F4] bg-[#EFF6FC] px-3 py-1.5 text-sm font-bold text-[#557FA8] dark:border-sky-400/30 dark:bg-sky-400/15 dark:text-sky-300"
                     >
-                      {{ event.city.name }}
+                      <bdi>{{ displayCity(event.city) }}</bdi>
                     </span>
                   </td>
 
-                  <!-- Price -->
+                  <!-- PRICE -->
                   <td class="px-5 py-4">
-                    <div class="inline-flex items-baseline gap-1">
+                    <div class="inline-flex items-baseline gap-1 whitespace-nowrap">
                       <span class="text-base font-black text-[#2A211B] dark:text-(--admin-text)">
-                        {{ event.price }}
-                      </span>
-
-                      <span class="text-sm font-bold text-[#A09286] dark:text-(--admin-text-muted)">
-                        {{ event.currency }}
+                        <bdi>{{ formatPrice(event) }}</bdi>
                       </span>
                     </div>
                   </td>
 
-                  <!-- Rating -->
+                  <!-- RATING -->
                   <td class="px-5 py-4">
                     <div
                       class="inline-flex items-center gap-2 rounded-full border border-[#F4DFAC] bg-[#FFF8E6] px-3 py-1.5 dark:border-amber-400/30 dark:bg-amber-400/10"
                     >
-                      <span class="text-base text-[#E0A533]">★</span>
+                      <span aria-hidden="true" class="text-base text-[#E0A533]">★</span>
 
                       <span class="text-sm font-extrabold text-[#725D2F] dark:text-amber-200">
-                        {{ event.averageRating ?? 0 }}
+                        {{ formatRating(event) }}
                       </span>
                     </div>
                   </td>
 
-                  <!-- Status -->
+                  <!-- STATUS -->
                   <td class="px-5 py-4">
                     @if (event.status === 'Active') {
                       <span
@@ -400,26 +450,37 @@
                         <span
                           class="h-2 w-2 rounded-full bg-[#5DAA71] shadow-[0_0_0_3px_rgba(93,170,113,0.13)]"
                         ></span>
-                        Active
+
+                        {{ translation.t('admin.events.active') }}
                       </span>
-                    } @else {
+                    } @else if (event.status === 'Archived') {
                       <span
                         class="inline-flex items-center gap-2 rounded-full border border-[#DDD5CE] bg-[#F3F0ED] px-3 py-1.5 text-sm font-extrabold text-[#83766B] dark:border-(--admin-border) dark:bg-(--admin-surface-muted) dark:text-(--admin-text-muted)"
                       >
                         <span class="h-2 w-2 rounded-full bg-[#9E9186]"></span>
-                        Archived
+
+                        {{ translation.t('admin.events.archived') }}
+                      </span>
+                    } @else {
+                      <span
+                        class="text-sm font-semibold text-[#857568] dark:text-(--admin-text-muted)"
+                      >
+                        {{ translation.t('common.unknown') }}
                       </span>
                     }
                   </td>
 
-                  <!-- Desktop Actions -->
+                  <!-- =====================================
+                       DESKTOP ACTIONS
+                  ====================================== -->
                   <td class="px-5 py-4">
                     <div class="flex items-center justify-center gap-2">
                       @if (event.status === 'Active') {
                         <button
                           type="button"
-                          title="Booking configuration"
                           (click)="openBookingConfiguration(event.id)"
+                          [attr.title]="translation.t('admin.events.bookingConfiguration')"
+                          [attr.aria-label]="translation.t('admin.events.bookingConfiguration')"
                           class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#D9D2F2] bg-[#F5F1FD] text-[#7259A8] shadow-sm transition hover:-translate-y-0.5 hover:border-[#BFB0E8] hover:bg-[#EBE4FA] dark:border-purple-400/30 dark:bg-purple-400/15 dark:text-purple-300 dark:hover:bg-purple-400/25"
                         >
                           <svg lucideSettings2 [size]="16"></svg>
@@ -427,8 +488,9 @@
 
                         <button
                           type="button"
-                          title="Event recurrence"
                           (click)="openRecurrence(event.id)"
+                          [attr.title]="translation.t('admin.events.recurrence')"
+                          [attr.aria-label]="translation.t('admin.events.recurrence')"
                           class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#D7E4EF] bg-[#F2F8FC] text-[#557FA8] shadow-sm transition hover:-translate-y-0.5 hover:border-[#ABC8DF] hover:bg-[#E5F0F8] dark:border-sky-400/30 dark:bg-sky-400/15 dark:text-sky-300 dark:hover:bg-sky-400/25"
                         >
                           <svg lucideCalendarDays [size]="16"></svg>
@@ -436,8 +498,9 @@
 
                         <button
                           type="button"
-                          title="Event sessions"
                           (click)="openSessions(event.id)"
+                          [attr.title]="translation.t('admin.events.sessions')"
+                          [attr.aria-label]="translation.t('admin.events.sessions')"
                           class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#DCEADC] bg-[#F4FAF3] text-[#678C69] shadow-sm transition hover:-translate-y-0.5 hover:border-[#BCD4BD] hover:bg-[#EAF5E8] dark:border-green-400/30 dark:bg-green-400/15 dark:text-green-300 dark:hover:bg-green-400/25"
                         >
                           <svg lucideCalendarClock [size]="16"></svg>
@@ -445,8 +508,9 @@
 
                         <button
                           type="button"
-                          title="Ticket packages"
                           (click)="openTicketPackages(event.id)"
+                          [attr.title]="translation.t('admin.events.ticketPackages')"
+                          [attr.aria-label]="translation.t('admin.events.ticketPackages')"
                           class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#F0D7AE] bg-[#FFF8E8] text-[#A97932] shadow-sm transition hover:-translate-y-0.5 hover:border-[#E0B96C] hover:bg-[#FFF0CC] dark:border-amber-400/30 dark:bg-amber-400/15 dark:text-amber-300 dark:hover:bg-amber-400/25"
                         >
                           <svg lucideTicket [size]="16"></svg>
@@ -454,8 +518,9 @@
 
                         <button
                           type="button"
-                          title="Edit event"
                           (click)="editEvent(event.id)"
+                          [attr.title]="translation.t('admin.events.edit')"
+                          [attr.aria-label]="translation.t('admin.events.edit')"
                           class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#F0D1B3] bg-[#FFF5EB] text-[#C97839] shadow-sm transition hover:-translate-y-0.5 hover:border-[#E8A466] hover:bg-[#FFE8D1] dark:border-orange-400/30 dark:bg-orange-400/15 dark:text-orange-300 dark:hover:bg-orange-400/25"
                         >
                           <svg lucidePencil [size]="16"></svg>
@@ -463,18 +528,22 @@
 
                         <button
                           type="button"
-                          title="Archive event"
                           (click)="openArchiveModal(event)"
-                          class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#E9DFD7] bg-white text-[#A39589] shadow-sm transition hover:-translate-y-0.5 hover:border-red-200 hover:bg-red-50 hover:text-red-500 dark:border-(--admin-border) dark:bg-(--admin-surface-raised) dark:text-(--admin-text-muted) dark:hover:border-red-400/30 dark:hover:bg-red-400/15 dark:hover:text-red-300"
+                          [disabled]="isMutating()"
+                          [attr.title]="translation.t('admin.events.archiveEvent')"
+                          [attr.aria-label]="translation.t('admin.events.archiveEvent')"
+                          class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#E9DFD7] bg-white text-[#A39589] shadow-sm transition hover:-translate-y-0.5 hover:border-red-200 hover:bg-red-50 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-(--admin-border) dark:bg-(--admin-surface-raised) dark:text-(--admin-text-muted) dark:hover:border-red-400/30 dark:hover:bg-red-400/15 dark:hover:text-red-300"
                         >
                           <svg lucideArchive [size]="16"></svg>
                         </button>
                       } @else if (event.status === 'Archived') {
                         <button
                           type="button"
-                          title="Reactivate event"
                           (click)="openReactivateModal(event)"
-                          class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#CFE7D6] bg-[#F2FBF5] text-[#4F8F61] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#E4F5E9] dark:border-green-400/30 dark:bg-green-400/15 dark:text-green-300 dark:hover:bg-green-400/25"
+                          [disabled]="isMutating()"
+                          [attr.title]="translation.t('admin.events.reactivateEvent')"
+                          [attr.aria-label]="translation.t('admin.events.reactivateEvent')"
+                          class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#CFE7D6] bg-[#F2FBF5] text-[#4F8F61] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#E4F5E9] disabled:cursor-not-allowed disabled:opacity-50 dark:border-green-400/30 dark:bg-green-400/15 dark:text-green-300 dark:hover:bg-green-400/25"
                         >
                           <svg lucideRotateCcw [size]="16"></svg>
                         </button>
@@ -483,6 +552,7 @@
                   </td>
                 </tr>
               } @empty {
+                <!-- DESKTOP EMPTY STATE -->
                 <tr>
                   <td colspan="7" class="px-6 py-20 text-center">
                     <div
@@ -492,11 +562,11 @@
                     </div>
 
                     <p class="mt-4 text-lg font-extrabold text-[#3B3028] dark:text-(--admin-text)">
-                      No events found
+                      {{ translation.t('admin.events.empty') }}
                     </p>
 
                     <p class="mt-2 text-sm text-[#9A8A7C] dark:text-(--admin-text-muted)">
-                      Try another search or create a new event.
+                      {{ translation.t('admin.events.emptyDescription') }}
                     </p>
                   </td>
                 </tr>
@@ -506,24 +576,30 @@
         </div>
       </div>
 
-      <!-- Pagination -->
+      <!-- =====================================
+           PAGINATION
+      ====================================== -->
       @if (totalCount() > 0) {
         <div
           class="mt-3 flex flex-col gap-3 rounded-2xl border border-[#E9DDD2] bg-[#FCFAF7] px-4 py-4 shadow-sm sm:flex-row sm:items-center sm:justify-between md:mt-0 md:rounded-t-none md:border-t-0 md:shadow-none dark:border-(--admin-border) dark:bg-(--admin-surface-raised)"
         >
           <div class="flex items-center gap-2">
             <span class="text-sm font-semibold text-[#88796D] dark:text-(--admin-text-muted)">
-              Showing page
+              {{ translation.t('admin.common.showingPage') }}
             </span>
 
             <span
               class="rounded-full border border-[#E8DDD3] bg-white px-3 py-1 text-sm font-extrabold text-[#4D4036] shadow-sm dark:border-(--admin-border) dark:bg-(--admin-surface) dark:text-(--admin-text)"
             >
-              {{ currentPage() }}
+              {{ localeFormat.formatNumber(currentPage()) }}
             </span>
 
             <span class="text-sm text-[#A09286] dark:text-(--admin-text-muted)">
-              of {{ totalPages() }}
+              {{
+                translation.t('admin.common.ofPages', {
+                  total: localeFormat.formatNumber(totalPages()),
+                })
+              }}
             </span>
           </div>
 
@@ -538,39 +614,54 @@
   </div>
 </section>
 
-<!-- Archive Modal -->
+<!-- =====================================
+     ARCHIVE MODAL
+====================================== -->
 @if (eventToArchive(); as event) {
   <div
     class="fixed inset-0 z-50 flex items-center justify-center bg-[#221C16]/45 px-4 backdrop-blur-[3px] dark:bg-black/70"
   >
     <div
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="archiveEventTitle"
+      aria-describedby="archiveEventDescription"
       class="w-full max-w-md rounded-3xl border border-[#F0DED0] bg-white p-6 shadow-[0_24px_70px_rgba(34,28,22,0.25)] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_24px_70px_rgba(0,0,0,0.35)]"
     >
       <div class="flex items-start justify-between gap-4">
-        <div class="flex gap-3">
+        <div class="flex min-w-0 gap-3">
           <div
             class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-red-200 bg-red-50 text-red-500 dark:border-red-400/30 dark:bg-red-400/15 dark:text-red-300"
           >
             <svg lucideArchive [size]="20"></svg>
           </div>
 
-          <div>
+          <div class="min-w-0">
             <span
               class="inline-flex rounded-full bg-red-50 px-3 py-1.5 text-sm font-extrabold text-red-500 dark:bg-red-400/15 dark:text-red-300"
             >
-              Archive
+              {{ translation.t('admin.events.archive') }}
             </span>
 
-            <h2 class="mt-3 text-xl font-black text-[#221C16] dark:text-(--admin-text)">
-              Archive event?
+            <h2
+              id="archiveEventTitle"
+              class="mt-3 text-xl font-black text-[#221C16] dark:text-(--admin-text)"
+            >
+              {{ translation.t('admin.events.archiveTitle') }}
             </h2>
 
-            <p class="mt-2 text-sm leading-6 text-[#7E7064] dark:text-(--admin-text-muted)">
-              Are you sure you want to archive
-              <span class="font-extrabold text-[#221C16] dark:text-(--admin-text)">
-                {{ event.title }} </span
-              >?
-            </p>
+            <div
+              id="archiveEventDescription"
+              class="mt-2 space-y-1 text-sm leading-6 text-[#7E7064] dark:text-(--admin-text-muted)"
+            >
+              <p>
+                {{ translation.t('admin.events.archiveMessage') }}
+              </p>
+
+              <p class="wrap-break-word font-extrabold text-[#221C16] dark:text-(--admin-text)">
+                <bdi>{{ displayTitle(event) }}</bdi>
+              </p>
+            </div>
           </div>
         </div>
 
@@ -578,21 +669,21 @@
           type="button"
           (click)="closeArchiveModal()"
           [disabled]="isArchiving()"
-          aria-label="Close archive dialog"
+          [attr.aria-label]="translation.t('common.close')"
           class="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#EEE3D9] text-[#8B7B6D] transition hover:bg-[#F7F1EB] disabled:cursor-not-allowed disabled:opacity-50 dark:border-(--admin-border) dark:text-(--admin-text-muted) dark:hover:bg-(--admin-surface-muted)"
         >
           <svg lucideX [size]="18"></svg>
         </button>
       </div>
 
-      <div class="mt-6 flex justify-end gap-3">
+      <div class="mt-6 flex flex-wrap justify-end gap-3">
         <button
           type="button"
           (click)="closeArchiveModal()"
           [disabled]="isArchiving()"
           class="cursor-pointer rounded-full border border-[#E6D9CC] bg-white px-5 py-3 text-base font-bold text-[#5E5146] transition hover:bg-[#FAF5F0] disabled:cursor-not-allowed disabled:opacity-50 dark:border-(--admin-border) dark:bg-(--admin-surface-raised) dark:text-(--admin-text) dark:hover:bg-(--admin-surface-muted)"
         >
-          Cancel
+          {{ translation.t('common.cancel') }}
         </button>
 
         <button
@@ -601,47 +692,63 @@
           [disabled]="isArchiving()"
           class="cursor-pointer rounded-full bg-red-500 px-5 py-3 text-base font-extrabold text-white shadow-[0_8px_18px_rgba(239,68,68,0.22)] transition hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {{ isArchiving() ? 'Archiving...' : 'Archive event' }}
+          {{
+            translation.t(isArchiving() ? 'admin.events.archiving' : 'admin.events.archiveEvent')
+          }}
         </button>
       </div>
     </div>
   </div>
 }
 
-<!-- Reactivate Modal -->
+<!-- =====================================
+     REACTIVATE MODAL
+====================================== -->
 @if (eventToReactivate(); as event) {
   <div
     class="fixed inset-0 z-50 flex items-center justify-center bg-[#221C16]/45 px-4 backdrop-blur-[3px] dark:bg-black/70"
   >
     <div
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="reactivateEventTitle"
+      aria-describedby="reactivateEventDescription"
       class="w-full max-w-md rounded-3xl border border-[#DDEADF] bg-white p-6 shadow-[0_24px_70px_rgba(34,28,22,0.25)] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_24px_70px_rgba(0,0,0,0.35)]"
     >
       <div class="flex items-start justify-between gap-4">
-        <div class="flex gap-3">
+        <div class="flex min-w-0 gap-3">
           <div
             class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#CFE7D6] bg-[#EAF7EE] text-[#4F8F61] dark:border-green-400/30 dark:bg-green-400/15 dark:text-green-300"
           >
             <svg lucideRotateCcw [size]="20"></svg>
           </div>
 
-          <div>
+          <div class="min-w-0">
             <span
               class="inline-flex rounded-full bg-[#EAF7EE] px-3 py-1.5 text-sm font-extrabold text-[#4F8F61] dark:bg-green-400/15 dark:text-green-300"
             >
-              Reactivate
+              {{ translation.t('admin.events.reactivate') }}
             </span>
 
-            <h2 class="mt-3 text-xl font-black text-[#221C16] dark:text-(--admin-text)">
-              Reactivate event?
+            <h2
+              id="reactivateEventTitle"
+              class="mt-3 text-xl font-black text-[#221C16] dark:text-(--admin-text)"
+            >
+              {{ translation.t('admin.events.reactivateTitle') }}
             </h2>
 
-            <p class="mt-2 text-sm leading-6 text-[#7E7064] dark:text-(--admin-text-muted)">
-              Restore
-              <span class="font-extrabold text-[#221C16] dark:text-(--admin-text)">
-                {{ event.title }}
-              </span>
-              and make it active again?
-            </p>
+            <div
+              id="reactivateEventDescription"
+              class="mt-2 space-y-1 text-sm leading-6 text-[#7E7064] dark:text-(--admin-text-muted)"
+            >
+              <p>
+                {{ translation.t('admin.events.reactivateMessage') }}
+              </p>
+
+              <p class="wrap-break-word font-extrabold text-[#221C16] dark:text-(--admin-text)">
+                <bdi>{{ displayTitle(event) }}</bdi>
+              </p>
+            </div>
           </div>
         </div>
 
@@ -649,30 +756,34 @@
           type="button"
           (click)="closeReactivateModal()"
           [disabled]="isReactivating()"
-          aria-label="Close reactivate dialog"
+          [attr.aria-label]="translation.t('common.close')"
           class="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#EEE3D9] text-[#8B7B6D] transition hover:bg-[#F7F1EB] disabled:cursor-not-allowed disabled:opacity-50 dark:border-(--admin-border) dark:text-(--admin-text-muted) dark:hover:bg-(--admin-surface-muted)"
         >
           <svg lucideX [size]="18"></svg>
         </button>
       </div>
 
-      <div class="mt-6 flex justify-end gap-3">
+      <div class="mt-6 flex flex-wrap justify-end gap-3">
         <button
           type="button"
           (click)="closeReactivateModal()"
           [disabled]="isReactivating()"
           class="cursor-pointer rounded-full border border-[#E6D9CC] bg-white px-5 py-3 text-base font-bold text-[#5E5146] transition hover:bg-[#FAF5F0] disabled:cursor-not-allowed disabled:opacity-50 dark:border-(--admin-border) dark:bg-(--admin-surface-raised) dark:text-(--admin-text) dark:hover:bg-(--admin-surface-muted)"
         >
-          Cancel
+          {{ translation.t('common.cancel') }}
         </button>
 
         <button
           type="button"
           (click)="confirmReactivate()"
           [disabled]="isReactivating()"
-          class="cursor-pointer rounded-full bg-[#57A36B] px-5 py-3 text-base font-extrabold text-white shadow-[0_8px_18px_rgba(79,143,97,0.24)] transition hover:bg-[#478B5A] disabled:cursor-not-allowed disabled:opacity-60"
+          class="cursor-pointer rounded-full bg-[#57A36B] px-5 py-3 text-base font-extrabold text-white shadow-[0_8px_18px_rgba(87,163,107,0.22)] transition hover:bg-[#478B5A] disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {{ isReactivating() ? 'Reactivating...' : 'Reactivate event' }}
+          {{
+            translation.t(
+              isReactivating() ? 'admin.events.reactivating' : 'admin.events.reactivateEvent'
+            )
+          }}
         </button>
       </div>
     </div>

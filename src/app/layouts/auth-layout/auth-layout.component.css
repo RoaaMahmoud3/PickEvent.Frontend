@@ -1,0 +1,141 @@
+:host {
+  display: block;
+
+  min-height: 100dvh;
+}
+
+/* ========================================
+   AUTH SHELL — LIGHT THEME
+======================================== */
+
+.auth-shell {
+  position: relative;
+
+  isolation: isolate;
+
+  min-height: 100dvh;
+
+  overflow-x: clip;
+
+  background-color: #f7f0e7;
+
+  background-image: url('/images/BgImgBig.png');
+
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: left top;
+
+  /* AUTH THEME TOKENS */
+
+  --auth-text: #2a2824;
+  --auth-text-muted: #525252;
+
+  --auth-title: #ea580c;
+  --auth-accent: #ea580c;
+
+  --auth-card-bg: rgba(255, 255, 255, 0.62);
+  --auth-card-border: rgba(255, 255, 255, 0.55);
+
+  --auth-card-shadow: 0 20px 45px -20px rgba(36, 28, 20, 0.35);
+
+  --auth-input-bg: rgba(255, 255, 255, 0.8);
+  --auth-input-border: #e5e5e5;
+  --auth-input-text: #2a2824;
+  --auth-input-placeholder: #857970;
+
+  color: var(--auth-text);
+}
+
+/* ========================================
+   AUTH PAGE CONTENT
+======================================== */
+
+.auth-content {
+  position: relative;
+
+  z-index: 1;
+
+  min-height: 100dvh;
+}
+
+/* ========================================
+   DESKTOP — ARABIC LIGHT
+======================================== */
+
+.auth-shell[dir='rtl'] {
+  background-image: url('/images/BgImgBigAr.png');
+
+  background-position: right top;
+}
+
+/* ========================================
+   DESKTOP — DARK THEME
+======================================== */
+
+.auth-shell.dark {
+  color-scheme: dark;
+
+  background-color: #090b1b;
+
+  background-image: url('/images/BgImgBigDark.png');
+
+  /* AUTH DARK THEME TOKENS */
+
+  --auth-text: #fff8f6;
+  --auth-text-muted: #c4c1d2;
+
+  --auth-title: #ffa84d;
+  --auth-accent: #ffa84d;
+
+  --auth-card-bg: rgba(23, 26, 40, 0.76);
+  --auth-card-border: rgba(96, 98, 127, 0.45);
+
+  --auth-card-shadow: 0 22px 55px rgba(0, 0, 0, 0.35), 0 0 25px rgba(120, 39, 250, 0.08);
+
+  --auth-input-bg: rgba(9, 11, 27, 0.72);
+  --auth-input-border: #393d52;
+  --auth-input-text: #fff8f6;
+  --auth-input-placeholder: #a6a3b8;
+}
+
+/* ========================================
+   DESKTOP — ARABIC DARK
+======================================== */
+
+.auth-shell.dark[dir='rtl'] {
+  background-image: url('/images/BgImgBigDarkAr.png');
+}
+
+/* ========================================
+   MOBILE BACKGROUNDS
+======================================== */
+
+@media (max-width: 767px) {
+  /* ENGLISH — LIGHT */
+
+  .auth-shell {
+    background-image: url('/images/BgImgSmall.png');
+
+    background-position: left top;
+  }
+
+  /* ARABIC — LIGHT */
+
+  .auth-shell[dir='rtl'] {
+    background-image: url('/images/BgImgSmallAr.png');
+
+    background-position: right top;
+  }
+
+  /* ENGLISH — DARK */
+
+  .auth-shell.dark {
+    background-image: url('/images/BgImgSmallDark.png');
+  }
+
+  /* ARABIC — DARK */
+
+  .auth-shell.dark[dir='rtl'] {
+    background-image: url('/images/BgImgSmallDarkAr.png');
+  }
+}

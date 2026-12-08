@@ -1,693 +1,604 @@
+@let panel =
+  'rounded-2xl border border-[#EADFD4] bg-white p-5 shadow-[0_6px_18px_rgba(50,39,29,0.05)] dark:border-(--admin-border) dark:bg-(--admin-surface)';
+
+@let field =
+  'w-full rounded-xl border border-[#E4D8CD] bg-[#FFFDFB] px-4 py-3 text-base text-[#312820] outline-none focus:border-[#F0A15F] focus:ring-2 focus:ring-[#F0A15F]/15 disabled:opacity-60 dark:scheme-dark dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text)';
+
+@let label = 'mb-2 block text-sm font-bold text-[#625348] dark:text-[#E8D8C8]';
+
+@let hint = 'mt-2 text-sm leading-6 text-[#88786B] dark:text-(--admin-text-muted)';
+
+@let primary =
+  'inline-flex items-center justify-center gap-2 rounded-full border border-[#E9A35A] bg-linear-to-r from-[#F29A45] to-[#F6C36B] px-5 py-3 text-sm font-extrabold text-[#2B2118] shadow-sm transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60';
+
+@let secondary =
+  'inline-flex items-center justify-center gap-2 rounded-full border border-[#E4D7CC] bg-white px-4 py-2.5 text-sm font-bold text-[#65564A] transition hover:bg-[#FFF8F1] disabled:cursor-not-allowed disabled:opacity-60 dark:border-(--admin-border) dark:bg-(--admin-surface-raised) dark:text-(--admin-text)';
+
+@let danger =
+  'inline-flex items-center justify-center gap-2 rounded-full border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-bold text-red-700 disabled:opacity-60 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-200';
+
+@let title = 'text-lg font-black text-[#2D241D] dark:text-(--admin-text)';
+
 <section class="min-h-screen bg-[#F8F4EF] px-4 py-5 lg:px-6 dark:bg-(--admin-page-bg)">
-  <div class="mx-auto w-full max-w-6xl">
-    <!-- Header -->
+  <div class="mx-auto max-w-6xl">
+    <!-- =====================================
+         PAGE HEADER
+    ====================================== -->
+
     <div class="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div class="flex min-w-0 items-center gap-3">
         <button
           type="button"
           (click)="goBack()"
-          aria-label="Go back"
-          class="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#EADACB] bg-white text-[#6B5B4E] shadow-sm transition hover:-translate-y-0.5 hover:border-[#E6B27D] hover:bg-[#FFF5EA] hover:text-[#C8752D] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:text-(--admin-text) dark:hover:border-[#F0A15F] dark:hover:bg-(--admin-surface-muted) dark:hover:text-orange-300"
+          [disabled]="isBusy()"
+          [attr.aria-label]="translation.t('common.goBack')"
+          [class]="secondary"
         >
-          <svg lucideArrowLeft [size]="18"></svg>
+          <svg lucideArrowLeft [size]="18" class="rtl:rotate-180"></svg>
         </button>
 
-        <div class="min-w-0">
-          <div
-            class="mb-1.5 inline-flex items-center gap-2 rounded-full border border-[#D8E5F1] bg-[#F2F8FC] px-3 py-1.5 text-sm font-bold text-[#557FA8] shadow-sm dark:border-sky-400/30 dark:bg-sky-400/15 dark:text-sky-300"
-          >
-            <span class="h-2 w-2 rounded-full bg-[#6D9DC5]"></span>
-            Event availability
-          </div>
+        <div>
+          <p class="text-sm font-bold text-[#C97839] dark:text-orange-300">
+            {{ translation.t('admin.events.management') }}
+          </p>
 
-          <h1 class="text-3xl font-black tracking-tight text-[#221C16] dark:text-(--admin-text)">
-            Event Sessions
+          <h1 class="text-3xl font-black text-[#221C16] dark:text-(--admin-text)">
+            {{ translation.t('admin.ops.sessions') }}
           </h1>
 
-          <p class="mt-1 text-base text-[#857568] dark:text-(--admin-text-muted)">
-            Manage manual sessions and review recurrence-generated sessions.
+          <p [class]="hint">
+            {{ translation.t('admin.ops.sessionsHint') }}
           </p>
         </div>
       </div>
 
-      <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-        <app-admin-help title="Event Sessions Guide" [sections]="helpSections" />
+      <div class="flex flex-wrap gap-2">
+        <app-admin-help [title]="translation.t('admin.ops.sessions')" [sections]="helpSections()" />
 
         <button
           type="button"
           (click)="openCreateForm()"
-          [disabled]="!isReady() || isLoading() || isSaving() || isArchiving() !== null"
-          class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-[#E9A35A] bg-linear-to-r from-[#F29A45] to-[#F6C36B] px-6 py-3 text-base font-extrabold text-[#2B2118] shadow-[0_8px_18px_rgba(231,145,63,0.22)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
+          [disabled]="!canAct() || isFormOpen()"
+          [class]="primary"
         >
           <svg lucidePlus [size]="18"></svg>
-          Add Session
+
+          {{ translation.t('admin.ops.newSession') }}
         </button>
       </div>
     </div>
 
-    <!-- Session Form -->
-    @if (isFormOpen()) {
-      <section
-        class="mb-5 overflow-hidden rounded-2xl border border-[#F0DCC9] bg-white shadow-[0_8px_24px_rgba(50,39,29,0.06)] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_8px_24px_rgba(0,0,0,0.16)]"
-      >
-        <div
-          class="flex items-center justify-between border-b border-[#F1E5DA] bg-[#FFF9F3] px-5 py-4 dark:border-(--admin-border) dark:bg-(--admin-surface-raised)"
-        >
-          <div>
-            <h2 class="text-lg font-extrabold text-[#221C16] dark:text-(--admin-text)">
-              {{ editingSessionId() ? 'Edit Session' : 'Create Manual Session' }}
-            </h2>
+    <!-- =====================================
+         LOADING & ERROR STATE
+    ====================================== -->
 
-            <p class="mt-1 text-sm text-[#8B7B6D] dark:text-(--admin-text-muted)">
-              {{
-                editingSessionId()
-                  ? 'Update the selected manual session.'
-                  : 'Add a standalone session for this event.'
-              }}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            (click)="closeForm()"
-            [disabled]="isSaving()"
-            aria-label="Close session form"
-            class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#E5DAD0] bg-white text-[#75675C] transition hover:bg-[#F8F3EE] disabled:cursor-not-allowed disabled:opacity-50 dark:border-(--admin-border) dark:bg-(--admin-surface) dark:text-(--admin-text-muted) dark:hover:bg-(--admin-surface-muted)"
-          >
-            <svg lucideX [size]="18"></svg>
-          </button>
-        </div>
-
-        <form [formGroup]="form" (ngSubmit)="save()" class="space-y-6 p-5">
-          <!-- Date & Time -->
-          <div>
-            <div class="mb-4">
-              <h3 class="text-lg font-extrabold text-[#221C16] dark:text-(--admin-text)">
-                Date & time
-              </h3>
-
-              <p class="mt-1 text-sm text-[#918175] dark:text-(--admin-text-muted)">
-                Set when this session starts and ends.
-              </p>
-            </div>
-
-            <div class="grid gap-5 sm:grid-cols-2">
-              <div>
-                <label class="mb-2 block text-base font-bold text-[#5F5146] dark:text-[#E8D8C8]">
-                  Start date & time
-                </label>
-
-                <input
-                  type="datetime-local"
-                  formControlName="startDateTime"
-                  class="w-full rounded-xl border border-[#D9E4EF] bg-[#FCFEFF] px-4 py-3 text-base text-[#312820] outline-none transition focus:border-[#7AA7CF] focus:ring-2 focus:ring-[#7AA7CF]/15 dark:scheme-dark dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:focus:border-[#F0A15F] dark:focus:bg-[#382A21] dark:focus:ring-[#F0A15F]/15"
-                />
-
-                @if (form.controls.startDateTime.touched && form.controls.startDateTime.invalid) {
-                  <p class="mt-2 text-sm font-semibold text-red-600 dark:text-red-300">
-                    Start date and time are required.
-                  </p>
-                }
-              </div>
-
-              <div>
-                <label class="mb-2 block text-base font-bold text-[#5F5146] dark:text-[#E8D8C8]">
-                  End date & time
-                </label>
-
-                <input
-                  type="datetime-local"
-                  formControlName="endDateTime"
-                  class="w-full rounded-xl border border-[#D9E4EF] bg-[#FCFEFF] px-4 py-3 text-base text-[#312820] outline-none transition focus:border-[#7AA7CF] focus:ring-2 focus:ring-[#7AA7CF]/15 dark:scheme-dark dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:focus:border-[#F0A15F] dark:focus:bg-[#382A21] dark:focus:ring-[#F0A15F]/15"
-                />
-              </div>
-            </div>
-
-            @if (dateRangeError()) {
-              <p
-                class="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-300"
-              >
-                {{ dateRangeError() }}
-              </p>
-            }
-          </div>
-
-          <!-- Location -->
-          <div class="border-t border-[#F1E9E1] pt-6 dark:border-(--admin-border)">
-            <div class="mb-4">
-              <h3 class="text-lg font-extrabold text-[#221C16] dark:text-(--admin-text)">
-                Location
-              </h3>
-
-              <p class="mt-1 text-sm text-[#918175] dark:text-(--admin-text-muted)">
-                Optional venue and hall information.
-              </p>
-            </div>
-
-            <div class="grid gap-5 sm:grid-cols-2">
-              <div>
-                <label class="mb-2 block text-base font-bold text-[#5F5146] dark:text-[#E8D8C8]">
-                  Venue
-                </label>
-
-                <input
-                  type="text"
-                  maxlength="200"
-                  formControlName="venue"
-                  placeholder="e.g. Cairo Opera House"
-                  class="w-full rounded-xl border border-[#E4D8CD] bg-[#FFFDFB] px-4 py-3 text-base text-[#312820] outline-none transition focus:border-[#F0A15F] focus:ring-2 focus:ring-[#F0A15F]/15 dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:placeholder:text-[#A99686] dark:focus:border-[#F0A15F] dark:focus:bg-[#382A21]"
-                />
-
-                @if (form.controls.venue.touched && form.controls.venue.hasError('maxlength')) {
-                  <p class="mt-2 text-sm font-semibold text-red-600 dark:text-red-300">
-                    Venue cannot exceed 200 characters.
-                  </p>
-                }
-              </div>
-
-              <div>
-                <label class="mb-2 block text-base font-bold text-[#5F5146] dark:text-[#E8D8C8]">
-                  Hall
-                </label>
-
-                <input
-                  type="text"
-                  maxlength="200"
-                  formControlName="hall"
-                  placeholder="e.g. Main Hall"
-                  class="w-full rounded-xl border border-[#E4D8CD] bg-[#FFFDFB] px-4 py-3 text-base text-[#312820] outline-none transition focus:border-[#F0A15F] focus:ring-2 focus:ring-[#F0A15F]/15 dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:placeholder:text-[#A99686] dark:focus:border-[#F0A15F] dark:focus:bg-[#382A21]"
-                />
-
-                @if (form.controls.hall.touched && form.controls.hall.hasError('maxlength')) {
-                  <p class="mt-2 text-sm font-semibold text-red-600 dark:text-red-300">
-                    Hall cannot exceed 200 characters.
-                  </p>
-                }
-              </div>
-            </div>
-          </div>
-
-          <!-- Capacity & Price -->
-          <div class="border-t border-[#F1E9E1] pt-6 dark:border-(--admin-border)">
-            <div class="mb-4">
-              <h3 class="text-lg font-extrabold text-[#221C16] dark:text-(--admin-text)">
-                Availability & pricing
-              </h3>
-
-              <p class="mt-1 text-sm text-[#918175] dark:text-(--admin-text-muted)">
-                Configure session capacity and ticket price.
-              </p>
-            </div>
-
-            <div class="grid gap-5 sm:grid-cols-2">
-              <div>
-                <label class="mb-2 block text-base font-bold text-[#5F5146] dark:text-[#E8D8C8]">
-                  Capacity
-                </label>
-
-                <input
-                  type="number"
-                  min="1"
-                  formControlName="capacity"
-                  placeholder="e.g. 100"
-                  class="w-full rounded-xl border border-[#DDE8DC] bg-[#FCFEFC] px-4 py-3 text-base text-[#312820] outline-none transition focus:border-[#79A77B] focus:ring-2 focus:ring-[#79A77B]/15 dark:scheme-dark dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:placeholder:text-[#A99686] dark:focus:border-[#F0A15F] dark:focus:bg-[#382A21]"
-                />
-
-                @if (
-                  form.controls.capacity.touched && form.controls.capacity.hasError('required')
-                ) {
-                  <p class="mt-2 text-sm font-semibold text-red-600 dark:text-red-300">
-                    Capacity is required.
-                  </p>
-                }
-
-                @if (form.controls.capacity.touched && form.controls.capacity.hasError('min')) {
-                  <p class="mt-2 text-sm font-semibold text-red-600 dark:text-red-300">
-                    Capacity must be greater than 0.
-                  </p>
-                }
-              </div>
-
-              <div>
-                <label class="mb-2 block text-base font-bold text-[#5F5146] dark:text-[#E8D8C8]">
-                  Price
-                </label>
-
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  formControlName="price"
-                  placeholder="e.g. 250"
-                  class="w-full rounded-xl border border-[#DDE8DC] bg-[#FCFEFC] px-4 py-3 text-base text-[#312820] outline-none transition focus:border-[#79A77B] focus:ring-2 focus:ring-[#79A77B]/15 dark:scheme-dark dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:placeholder:text-[#A99686] dark:focus:border-[#F0A15F] dark:focus:bg-[#382A21]"
-                />
-
-                @if (form.controls.price.touched && form.controls.price.hasError('required')) {
-                  <p class="mt-2 text-sm font-semibold text-red-600 dark:text-red-300">
-                    Price is required.
-                  </p>
-                }
-
-                @if (form.controls.price.touched && form.controls.price.hasError('min')) {
-                  <p class="mt-2 text-sm font-semibold text-red-600 dark:text-red-300">
-                    Price cannot be negative.
-                  </p>
-                }
-              </div>
-            </div>
-
-            <label
-              class="mt-5 flex cursor-pointer items-start gap-3 rounded-2xl border border-[#E7E0D9] bg-[#FCFAF8] p-4 dark:border-(--admin-border) dark:bg-(--admin-surface-raised)"
-            >
-              <input
-                type="checkbox"
-                formControlName="isBookableSeparately"
-                class="mt-0.5 h-5 w-5 cursor-pointer rounded border-[#CFC2B7] accent-[#F0A15F] dark:border-[#604737]"
-              />
-
-              <span>
-                <span
-                  class="block text-base font-extrabold text-[#40352C] dark:text-(--admin-text)"
-                >
-                  Bookable separately
-                </span>
-
-                <span
-                  class="mt-1 block text-sm leading-relaxed text-[#8B7B6D] dark:text-(--admin-text-muted)"
-                >
-                  Users can select and book this individual session.
-                </span>
-              </span>
-            </label>
-          </div>
-
-          <!-- Details JSON -->
-          <div class="border-t border-[#F1E9E1] pt-6 dark:border-(--admin-border)">
-            <label class="mb-2 block text-base font-bold text-[#5F5146] dark:text-[#E8D8C8]">
-              Details JSON
-            </label>
-
-            <textarea
-              rows="4"
-              formControlName="detailsJson"
-              placeholder='e.g. {"notes":"Doors open 30 minutes before"}'
-              class="w-full resize-y rounded-xl border border-[#E4D8CD] bg-[#FFFDFB] px-4 py-3 font-mono text-base text-[#312820] outline-none transition focus:border-[#F0A15F] focus:ring-2 focus:ring-[#F0A15F]/15 dark:border-[#604737] dark:bg-[#2B211B] dark:text-(--admin-text) dark:placeholder:text-[#A99686] dark:focus:border-[#F0A15F] dark:focus:bg-[#382A21]"
-            ></textarea>
-
-            @if (
-              form.controls.detailsJson.touched && form.controls.detailsJson.hasError('invalidJson')
-            ) {
-              <p class="mt-2 text-sm font-semibold text-red-600 dark:text-red-300">
-                Details must contain valid JSON.
-              </p>
-            }
-
-            <p class="mt-2 text-sm text-[#918175] dark:text-(--admin-text-muted)">
-              Optional structured information for this session.
-            </p>
-          </div>
-
-          <!-- Form Actions -->
-          <div
-            class="flex flex-col-reverse gap-3 border-t border-[#F1E9E1] pt-6 sm:flex-row sm:justify-end dark:border-(--admin-border)"
-          >
-            <button
-              type="button"
-              (click)="closeForm()"
-              [disabled]="isSaving()"
-              class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-[#E4D7CC] bg-white px-5 py-3 text-base font-bold text-[#65564A] transition hover:bg-[#FFF8F1] disabled:cursor-not-allowed disabled:opacity-50 dark:border-(--admin-border) dark:bg-(--admin-surface-raised) dark:text-(--admin-text) dark:hover:bg-(--admin-surface-muted)"
-            >
-              <svg lucideX [size]="17"></svg>
-              Cancel
-            </button>
-
-            <button
-              type="submit"
-              [disabled]="isSaving()"
-              class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-[#E9A35A] bg-linear-to-r from-[#F29A45] to-[#F6C36B] px-6 py-3 text-base font-extrabold text-[#2B2118] shadow-[0_8px_18px_rgba(231,145,63,0.22)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <svg lucideSave [size]="17"></svg>
-
-              @if (isSaving()) {
-                Saving...
-              } @else if (editingSessionId()) {
-                Update Session
-              } @else {
-                Create Session
-              }
-            </button>
-          </div>
-        </form>
-      </section>
-    }
-
-    <!-- Loading -->
     @if (isLoading()) {
       <app-skeleton variant="admin-sessions" [count]="4" />
-
-      <!-- Error -->
-    } @else if (errorMessage()) {
-      <app-error-state
-        title="Sessions unavailable"
-        [message]="errorMessage()!"
-        [showRetry]="canRetry()"
-        (retry)="retryLoad()"
-      />
+    } @else if (errorMessage(); as message) {
+      <app-error-state [message]="message" [showRetry]="canRetry()" (retry)="retryLoad()" />
     } @else if (isReady()) {
-      <!-- Empty -->
-      @if (sessions().length === 0) {
+      <!-- =====================================
+           OPERATION ERRORS
+      ====================================== -->
+
+      @if (formError(); as message) {
         <div
-          class="rounded-2xl border border-dashed border-[#DCCFC3] bg-white px-5 py-12 text-center shadow-sm dark:border-(--admin-border) dark:bg-(--admin-surface)"
+          role="alert"
+          class="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-200"
         >
-          <div
-            class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF1DF] text-[#C96F2C] dark:bg-orange-400/15 dark:text-orange-300"
-          >
-            <svg lucideCalendarClock [size]="25"></svg>
-          </div>
+          {{ message }}
 
-          <h2 class="text-lg font-extrabold text-[#2D241D] dark:text-(--admin-text)">
-            No active sessions
-          </h2>
-
-          <p
-            class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#8B7B6D] dark:text-(--admin-text-muted)"
-          >
-            This event does not currently have any active sessions. Add a manual session when
-            needed.
-          </p>
-
-          <button
-            type="button"
-            (click)="openCreateForm()"
-            class="mt-5 inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-[#E9A35A] bg-linear-to-r from-[#F29A45] to-[#F6C36B] px-5 py-3 text-base font-extrabold text-[#2B2118] transition hover:-translate-y-0.5"
-          >
-            <svg lucidePlus [size]="17"></svg>
-            Add Session
-          </button>
-        </div>
-      } @else {
-        <!-- Summary -->
-        <div
-          class="mb-4 flex flex-col gap-3 rounded-2xl border border-[#E6DDD4] bg-white px-5 py-4 shadow-sm sm:flex-row sm:items-center sm:justify-between dark:border-(--admin-border) dark:bg-(--admin-surface)"
-        >
-          <div>
-            <p class="text-base font-extrabold text-[#40352C] dark:text-(--admin-text)">
-              {{ sessions().length }} active session{{ sessions().length === 1 ? '' : 's' }}
-            </p>
-
-            <p class="mt-1 text-sm text-[#918175] dark:text-(--admin-text-muted)">
-              Review active manual and recurrence-generated sessions for this event.
-            </p>
-          </div>
-
-          <div class="flex flex-wrap gap-2 text-sm font-bold">
-            <span
-              class="rounded-full border border-[#F2D3AE] bg-[#FFF1DF] px-3 py-1.5 text-[#BD6B24] dark:border-orange-400/30 dark:bg-orange-400/15 dark:text-orange-300"
+          @if (reloadRequired()) {
+            <button
+              type="button"
+              (click)="reloadLatest()"
+              [disabled]="isBusy()"
+              [class]="secondary"
+              class="mt-3"
             >
-              Manual
-            </span>
-
-            <span
-              class="rounded-full border border-[#D8E5F1] bg-[#F2F8FC] px-3 py-1.5 text-[#557FA8] dark:border-sky-400/30 dark:bg-sky-400/15 dark:text-sky-300"
-            >
-              Recurrence generated
-            </span>
-          </div>
-        </div>
-
-        <!-- Sessions -->
-        <div class="space-y-4">
-          @for (session of sessions(); track session.id) {
-            <article
-              class="rounded-2xl border border-[#E8DDD3] bg-white p-5 shadow-[0_6px_18px_rgba(50,39,29,0.045)] dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_6px_18px_rgba(0,0,0,0.15)]"
-            >
-              <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                <div class="min-w-0 flex-1">
-                  <div class="mb-4 flex flex-wrap items-center gap-3">
-                    <div
-                      class="flex h-10 w-10 items-center justify-center rounded-xl border border-[#D8E5F1] bg-[#F2F8FC] text-[#557FA8] dark:border-sky-400/30 dark:bg-sky-400/15 dark:text-sky-300"
-                    >
-                      <svg lucideCalendarClock [size]="19"></svg>
-                    </div>
-
-                    <div class="flex flex-wrap items-center gap-2">
-                      <h3 class="text-base font-black text-[#2D241D] dark:text-(--admin-text)">
-                        Session #{{ session.id }}
-                      </h3>
-
-                      @if (isGeneratedSession(session)) {
-                        <span
-                          class="rounded-full border border-[#D8E5F1] bg-[#F2F8FC] px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-[#557FA8] dark:border-sky-400/30 dark:bg-sky-400/15 dark:text-sky-300"
-                        >
-                          Generated
-                        </span>
-                      } @else {
-                        <span
-                          class="rounded-full border border-[#F2D3AE] bg-[#FFF1DF] px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-[#BD6B24] dark:border-orange-400/30 dark:bg-orange-400/15 dark:text-orange-300"
-                        >
-                          Manual
-                        </span>
-                      }
-
-                      <span
-                        class="rounded-full border border-[#CFE7D6] bg-[#EAF7EE] px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-[#4F8F61] dark:border-green-400/30 dark:bg-green-400/15 dark:text-green-300"
-                      >
-                        {{ session.status }}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                    <!-- Starts -->
-                    <div class="rounded-xl bg-[#FAF7F4] p-4 dark:bg-(--admin-surface-raised)">
-                      <p
-                        class="text-xs font-black uppercase tracking-wide text-[#A09185] dark:text-(--admin-text-muted)"
-                      >
-                        Starts
-                      </p>
-
-                      <p class="mt-2 text-sm font-bold text-[#40352C] dark:text-(--admin-text)">
-                        {{ session.startDateTime | date: 'dd MMM yyyy' }}
-                      </p>
-
-                      <p class="mt-1 text-sm text-[#827469] dark:text-(--admin-text-muted)">
-                        {{ session.startDateTime | date: 'h:mm a' }}
-                      </p>
-                    </div>
-
-                    <!-- Ends -->
-                    <div class="rounded-xl bg-[#FAF7F4] p-4 dark:bg-(--admin-surface-raised)">
-                      <p
-                        class="text-xs font-black uppercase tracking-wide text-[#A09185] dark:text-(--admin-text-muted)"
-                      >
-                        Ends
-                      </p>
-
-                      @if (session.endDateTime) {
-                        <p class="mt-2 text-sm font-bold text-[#40352C] dark:text-(--admin-text)">
-                          {{ session.endDateTime | date: 'dd MMM yyyy' }}
-                        </p>
-
-                        <p class="mt-1 text-sm text-[#827469] dark:text-(--admin-text-muted)">
-                          {{ session.endDateTime | date: 'h:mm a' }}
-                        </p>
-                      } @else {
-                        <p
-                          class="mt-2 text-sm font-bold text-[#9A8B7E] dark:text-(--admin-text-muted)"
-                        >
-                          Not specified
-                        </p>
-                      }
-                    </div>
-
-                    <!-- Availability -->
-                    <div class="rounded-xl bg-[#F7FAF6] p-4 dark:bg-green-400/10">
-                      <p
-                        class="text-xs font-black uppercase tracking-wide text-[#8DA08A] dark:text-green-300"
-                      >
-                        Availability
-                      </p>
-
-                      <p class="mt-2 text-sm font-bold text-[#40352C] dark:text-(--admin-text)">
-                        {{ session.availableTickets }} / {{ session.capacity }}
-                      </p>
-
-                      <p class="mt-1 text-sm text-[#827469] dark:text-(--admin-text-muted)">
-                        tickets available
-                      </p>
-                    </div>
-
-                    <!-- Price -->
-                    <div class="rounded-xl bg-[#FFF8F0] p-4 dark:bg-orange-400/10">
-                      <p
-                        class="text-xs font-black uppercase tracking-wide text-[#B38B65] dark:text-orange-300"
-                      >
-                        Price
-                      </p>
-
-                      <p class="mt-2 text-sm font-bold text-[#40352C] dark:text-(--admin-text)">
-                        {{ session.price }}
-                      </p>
-
-                      <p class="mt-1 text-sm text-[#827469] dark:text-(--admin-text-muted)">
-                        {{
-                          session.isBookableSeparately
-                            ? 'Bookable separately'
-                            : 'Not separately bookable'
-                        }}
-                      </p>
-                    </div>
-                  </div>
-
-                  <!-- Venue / Hall -->
-                  @if (session.venue || session.hall) {
-                    <div
-                      class="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-[#77685C] dark:text-(--admin-text-muted)"
-                    >
-                      @if (session.venue) {
-                        <span>
-                          <strong class="text-[#51443A] dark:text-(--admin-text)">Venue:</strong>
-                          {{ session.venue }}
-                        </span>
-                      }
-
-                      @if (session.hall) {
-                        <span>
-                          <strong class="text-[#51443A] dark:text-(--admin-text)">Hall:</strong>
-                          {{ session.hall }}
-                        </span>
-                      }
-                    </div>
-                  }
-
-                  <!-- Generated Session Info -->
-                  @if (isGeneratedSession(session)) {
-                    <div
-                      class="mt-4 rounded-xl border border-[#DDE8F1] bg-[#F7FBFE] px-4 py-3 text-sm leading-relaxed text-[#65809A] dark:border-sky-400/25 dark:bg-sky-400/10 dark:text-sky-200"
-                    >
-                      This session was generated from recurrence #{{ session.eventRecurrenceId }}
-                      and is managed by the recurrence rule.
-                    </div>
-                  }
-                </div>
-
-                <!-- Session Actions -->
-                <div class="flex shrink-0 flex-wrap gap-2 lg:flex-col">
-                  @if (!isGeneratedSession(session)) {
-                    <button
-                      type="button"
-                      (click)="editSession(session)"
-                      [disabled]="isSaving() || isArchiving() !== null || !isReady()"
-                      class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-[#D8E5F1] bg-[#F4F9FD] px-4 py-2.5 text-sm font-bold text-[#557FA8] transition hover:bg-[#EAF3FA] dark:border-sky-400/30 dark:bg-sky-400/15 dark:text-sky-300 dark:hover:bg-sky-400/25"
-                    >
-                      <svg lucidePencil [size]="15"></svg>
-                      Edit
-                    </button>
-
-                    <button
-                      type="button"
-                      (click)="archiveSession(session)"
-                      [disabled]="isSaving() || isArchiving() !== null || !isReady()"
-                      class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-[#F0D1CC] bg-[#FFF4F2] px-4 py-2.5 text-sm font-bold text-[#B65B50] transition hover:bg-[#FBE8E5] disabled:cursor-not-allowed disabled:opacity-60 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-300 dark:hover:bg-red-400/20"
-                    >
-                      <svg lucideTrash2 [size]="15"></svg>
-
-                      @if (isArchiving() === session.id) {
-                        Archiving...
-                      } @else {
-                        Archive
-                      }
-                    </button>
-                  } @else {
-                    <div
-                      class="rounded-full border border-[#E2E8ED] bg-[#F7F9FA] px-4 py-2.5 text-center text-sm font-bold text-[#82909A] dark:border-(--admin-border) dark:bg-(--admin-surface-muted) dark:text-(--admin-text-muted)"
-                    >
-                      Read only
-                    </div>
-                  }
-                </div>
-              </div>
-            </article>
+              {{ translation.t('admin.ops.reload') }}
+            </button>
           }
         </div>
       }
-    }
-  </div>
 
-  <!-- Archive Modal -->
-  @if (sessionToArchive(); as session) {
-    <div
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black/35 px-4 backdrop-blur-[2px] dark:bg-black/70"
-    >
-      <div
-        class="w-full max-w-md rounded-3xl border border-[#E8DDD3] bg-white p-6 shadow-2xl dark:border-(--admin-border) dark:bg-(--admin-surface) dark:shadow-[0_24px_70px_rgba(0,0,0,0.4)]"
-      >
-        <div class="mb-5 flex items-start justify-between gap-4">
-          <div>
-            <span
-              class="inline-flex rounded-full bg-[#FFF0ED] px-3 py-1 text-sm font-extrabold text-[#B65B50] dark:bg-red-400/15 dark:text-red-300"
-            >
-              Archive
-            </span>
+      <!-- EDIT SNAPSHOT LOADING -->
 
-            <h2 class="mt-3 text-xl font-black text-[#2D241D] dark:text-(--admin-text)">
-              Archive Session
+      @if (isOpening()) {
+        <app-skeleton variant="admin-form" [count]="1" />
+      }
+
+      <!-- =====================================
+           CREATE / EDIT SESSION FORM
+      ====================================== -->
+
+      @if (isFormOpen()) {
+        <form [formGroup]="form" (ngSubmit)="save()" novalidate [class]="panel" class="mb-5">
+          <div class="mb-4 flex items-center justify-between gap-3">
+            <h2 [class]="title">
+              {{ translation.t(editing() ? 'admin.ops.editSession' : 'admin.ops.newSession') }}
             </h2>
 
-            <p class="mt-2 text-sm leading-relaxed text-[#8B7B6D] dark:text-(--admin-text-muted)">
-              Are you sure you want to archive Session #{{ session.id }}?
-            </p>
+            <button
+              type="button"
+              (click)="closeForm()"
+              [disabled]="isBusy() || reloadRequired()"
+              [attr.aria-label]="translation.t('common.close')"
+              [class]="secondary"
+            >
+              <svg lucideX [size]="17"></svg>
+            </button>
           </div>
 
-          <button
-            type="button"
-            (click)="cancelArchive()"
-            [disabled]="isArchiving() !== null"
-            aria-label="Close archive dialog"
-            class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#E5DAD0] bg-white text-[#75675C] transition hover:bg-[#F8F3EE] disabled:cursor-not-allowed disabled:opacity-60 dark:border-(--admin-border) dark:bg-(--admin-surface-raised) dark:text-(--admin-text-muted) dark:hover:bg-(--admin-surface-muted)"
+          <fieldset
+            [disabled]="isBusy() || reloadRequired()"
+            class="grid min-w-0 gap-4 sm:grid-cols-2"
           >
-            <svg lucideX [size]="18"></svg>
-          </button>
-        </div>
+            <!-- =====================================
+                 START DATE & TIME
+            ====================================== -->
 
-        <div
-          class="rounded-2xl border border-[#F0D1CC] bg-[#FFF6F4] p-4 dark:border-red-400/30 dark:bg-red-400/10"
-        >
-          <p class="text-sm font-bold text-[#A65047] dark:text-red-200">
-            This session will no longer appear as an active session.
-          </p>
+            <div class="min-w-0">
+              <label for="startDateTime" [class]="label">
+                {{ translation.t('admin.ops.start') }}
+              </label>
 
-          <p class="mt-2 text-sm leading-relaxed text-[#8B6D69] dark:text-red-200/80">
-            The session will remain stored as archived and will not be permanently deleted.
-          </p>
-        </div>
+              <input
+                id="startDateTime"
+                type="datetime-local"
+                formControlName="startDateTime"
+                [class]="field"
+                step="1"
+                dir="ltr"
+                [attr.lang]="languageService.language()"
+              />
+            </div>
 
-        <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-          <button
-            type="button"
-            (click)="cancelArchive()"
-            [disabled]="isArchiving() !== null"
-            class="inline-flex cursor-pointer items-center justify-center rounded-full border border-[#E4D7CC] bg-white px-5 py-3 text-base font-bold text-[#65564A] transition hover:bg-[#FFF8F1] disabled:cursor-not-allowed disabled:opacity-60 dark:border-(--admin-border) dark:bg-(--admin-surface-raised) dark:text-(--admin-text) dark:hover:bg-(--admin-surface-muted)"
-          >
-            Cancel
-          </button>
+            <!-- END DATE & TIME -->
 
-          <button
-            type="button"
-            (click)="confirmArchive()"
-            [disabled]="isSaving() || isArchiving() !== null || !isReady()"
-            class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-[#F0D1CC] bg-[#FFF0ED] px-5 py-3 text-base font-extrabold text-[#B65B50] transition hover:bg-[#FBE4DF] disabled:cursor-not-allowed disabled:opacity-60 dark:border-red-400/30 dark:bg-red-400/15 dark:text-red-300 dark:hover:bg-red-400/25"
-          >
-            <svg lucideTrash2 [size]="17"></svg>
+            <div class="min-w-0">
+              <label for="endDateTime" [class]="label">
+                {{ translation.t('admin.ops.end') }}
+              </label>
 
-            @if (isArchiving() === session.id) {
-              Archiving...
+              <input
+                id="endDateTime"
+                type="datetime-local"
+                formControlName="endDateTime"
+                [class]="field"
+                step="1"
+                dir="ltr"
+                [attr.lang]="languageService.language()"
+              />
+            </div>
+
+            <p class="sm:col-span-2" [class]="hint">
+              {{ translation.t('admin.ops.cairo') }}
+            </p>
+
+            <!-- =====================================
+                 VENUE
+            ====================================== -->
+
+            <div class="min-w-0">
+              <label for="venue" [class]="label">
+                {{ translation.t('admin.ops.venue') }}
+              </label>
+
+              <input
+                id="venue"
+                type="text"
+                formControlName="venue"
+                [class]="field"
+                dir="auto"
+                maxlength="200"
+              />
+
+              <app-admin-location-translation
+                [context]="venueContext()"
+                [disabled]="isSaving() || reloadRequired()"
+              />
+            </div>
+
+            <!-- HALL -->
+
+            <div class="min-w-0">
+              <label for="hall" [class]="label">
+                {{ translation.t('admin.ops.hall') }}
+              </label>
+
+              <input
+                id="hall"
+                type="text"
+                formControlName="hall"
+                [class]="field"
+                dir="auto"
+                maxlength="200"
+              />
+
+              <app-admin-location-translation
+                [context]="hallContext()"
+                [disabled]="isSaving() || reloadRequired()"
+              />
+            </div>
+
+            <p class="sm:col-span-2" [class]="hint">
+              {{ translation.t('admin.ops.locationSaveHint') }}
+            </p>
+
+            <!-- =====================================
+                 CAPACITY
+            ====================================== -->
+
+            <div class="min-w-0">
+              <label for="capacity" [class]="label">
+                {{ translation.t('admin.ops.capacity') }}
+              </label>
+
+              <input
+                id="capacity"
+                type="number"
+                formControlName="capacity"
+                [class]="field"
+                min="1"
+                step="1"
+                dir="ltr"
+              />
+            </div>
+
+            <!-- PRICE -->
+
+            <div class="min-w-0">
+              <label for="price" [class]="label">
+                {{ translation.t('admin.ops.price') }}
+              </label>
+
+              <input
+                id="price"
+                type="number"
+                formControlName="price"
+                [class]="field"
+                min="0"
+                step="0.01"
+                dir="ltr"
+              />
+            </div>
+
+            <p class="sm:col-span-2" [class]="hint">
+              <bdi>
+                {{ localeFormat.formatCurrency(form.controls.price.value ?? 0, currency()) }}
+              </bdi>
+            </p>
+
+            <!-- =====================================
+                 BOOKING BEHAVIOUR
+            ====================================== -->
+
+            <label class="sm:col-span-2 flex items-center gap-3 font-bold">
+              <input
+                type="checkbox"
+                formControlName="isBookableSeparately"
+                class="h-5 w-5 accent-[#E98639]"
+              />
+
+              {{ translation.t('admin.ops.bookable') }}
+            </label>
+
+            <!-- =====================================
+                 ORIGINAL DETAILS JSON
+            ====================================== -->
+
+            <div class="sm:col-span-2">
+              <label for="detailsJson" [class]="label">
+                {{ translation.t('admin.ops.details') }}
+              </label>
+
+              <textarea
+                id="detailsJson"
+                rows="5"
+                dir="ltr"
+                spellcheck="false"
+                formControlName="detailsJson"
+                [class]="field"
+                class="font-mono"
+              ></textarea>
+
+              <p [class]="hint">
+                {{ translation.t('admin.ops.detailsHint') }}
+              </p>
+
+              @if (details.fields() === null) {
+                <p role="alert" class="text-sm text-red-600 dark:text-red-300">
+                  {{ translation.t('admin.ops.invalidDetails') }}
+                </p>
+              }
+
+              <!-- =====================================
+                   DYNAMIC DETAILS TRANSLATIONS
+              ====================================== -->
+
+              @if (details.fields(); as fields) {
+                @if (fields.length) {
+                  <div
+                    class="mt-3 space-y-3 rounded-xl border border-[#E5DCEF] bg-[#FAF6FD] p-4 dark:border-(--admin-border) dark:bg-(--admin-surface-raised)"
+                  >
+                    <h3 [class]="title">
+                      {{ translation.t('admin.ops.detailsTranslations') }}
+                    </h3>
+
+                    @for (item of fields; track item.path) {
+                      <div
+                        class="rounded-xl border border-[#E5DCEF] bg-white p-3 dark:border-(--admin-border) dark:bg-(--admin-surface)"
+                      >
+                        <p [class]="label">
+                          {{ translation.t(detailLabel(item.path)) }}
+                        </p>
+
+                        <p dir="auto" class="mb-3 wrap-break-word">
+                          {{ item.original }}
+                        </p>
+
+                        <div class="grid gap-3 sm:grid-cols-2">
+                          @for (lang of languages; track lang) {
+                            <div>
+                              <label
+                                [attr.for]="'details-' + item.path + '-' + lang"
+                                [class]="label"
+                              >
+                                {{
+                                  translation.t(
+                                    lang === 'ar' ? 'admin.content.arabic' : 'admin.content.english'
+                                  )
+                                }}
+                              </label>
+
+                              <textarea
+                                #textInput
+                                [id]="'details-' + item.path + '-' + lang"
+                                [attr.lang]="lang"
+                                [attr.dir]="lang === 'ar' ? 'rtl' : 'ltr'"
+                                [value]="item[lang]"
+                                (input)="updateDetails(item.path, lang, textInput.value)"
+                                maxlength="2000"
+                                rows="3"
+                                [class]="field"
+                              ></textarea>
+                            </div>
+                          }
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+              }
+            </div>
+          </fieldset>
+
+          <!-- =====================================
+               FORM ACTIONS
+          ====================================== -->
+
+          <div class="mt-5 flex flex-wrap justify-end gap-2">
+            <button
+              type="button"
+              (click)="closeForm()"
+              [disabled]="isBusy() || reloadRequired()"
+              [class]="secondary"
+            >
+              {{ translation.t('common.cancel') }}
+            </button>
+
+            <button type="submit" [disabled]="!canAct()" [class]="primary">
+              <svg lucideSave [size]="17"></svg>
+
+              {{ translation.t(isSaving() ? 'common.saving' : 'common.save') }}
+            </button>
+          </div>
+        </form>
+      }
+
+      <!-- =====================================
+           SESSION CARDS
+      ====================================== -->
+
+      <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        @for (session of sessions(); track session.id) {
+          <article [class]="panel" class="min-w-0">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <h2 [class]="title">
+                <svg lucideCalendarClock [size]="18" class="inline-block me-1"></svg>
+
+                <bdi> #{{ localeFormat.formatNumber(session.id) }} </bdi>
+              </h2>
+
+              <!-- SESSION TYPE -->
+
+              <span
+                class="rounded-full bg-[#FFF0E2] px-3 py-1 text-xs font-bold text-[#C96F2C] dark:bg-orange-400/15 dark:text-orange-300"
+              >
+                {{
+                  translation.t(
+                    isGeneratedSession(session) ? 'admin.ops.generated' : 'admin.ops.manual'
+                  )
+                }}
+              </span>
+            </div>
+
+            <!-- STATUS -->
+
+            <p class="mt-2 text-sm font-bold text-green-700 dark:text-green-300">
+              {{ statusLabel(session.status) }}
+            </p>
+
+            <!-- DATE & LOCATION -->
+
+            <div class="mt-3 space-y-2 text-sm">
+              <p>
+                {{ translation.t('admin.ops.start') }}:
+
+                <bdi>
+                  {{ dateTime(session.startDateTime) }}
+                </bdi>
+              </p>
+
+              @if (session.endDateTime) {
+                <p>
+                  {{ translation.t('admin.ops.end') }}:
+
+                  <bdi>
+                    {{ dateTime(session.endDateTime) }}
+                  </bdi>
+                </p>
+              }
+
+              @if (venueLabel(session)) {
+                <p>
+                  {{ translation.t('admin.ops.venue') }}:
+
+                  <bdi>
+                    {{ venueLabel(session) }}
+                  </bdi>
+                </p>
+              }
+
+              @if (hallLabel(session)) {
+                <p>
+                  {{ translation.t('admin.ops.hall') }}:
+
+                  <bdi>
+                    {{ hallLabel(session) }}
+                  </bdi>
+                </p>
+              }
+            </div>
+
+            <!-- =====================================
+                 PRICE & AVAILABILITY
+            ====================================== -->
+
+            <div class="mt-3 grid grid-cols-2 gap-2">
+              <div class="rounded-xl bg-[#FFF5E8] p-3 dark:bg-amber-400/10">
+                <p [class]="label">
+                  {{ translation.t('admin.ops.price') }}
+                </p>
+
+                <bdi class="font-black">
+                  {{ localeFormat.formatCurrency(session.price, currency()) }}
+                </bdi>
+              </div>
+
+              <div class="rounded-xl bg-[#F4F9FD] p-3 dark:bg-sky-400/10">
+                <p [class]="label">
+                  {{ translation.t('admin.ops.available') }}
+                </p>
+
+                <bdi class="font-black">
+                  {{ localeFormat.formatNumber(session.availableTickets) }}
+                  /
+                  {{ localeFormat.formatNumber(session.capacity) }}
+                </bdi>
+              </div>
+            </div>
+
+            <!-- BOOKABLE SEPARATELY -->
+
+            <p [class]="hint">
+              {{ translation.t('admin.ops.bookable') }}:
+
+              {{ translation.t(session.isBookableSeparately ? 'common.yes' : 'common.no') }}
+            </p>
+
+            <!-- =====================================
+                 GENERATED / MANUAL ACTIONS
+            ====================================== -->
+
+            @if (isGeneratedSession(session)) {
+              <p [class]="hint">
+                {{ translation.t('admin.ops.generatedHint') }}
+              </p>
             } @else {
-              Archive Session
+              <div class="mt-4 flex flex-wrap justify-end gap-2">
+                <button
+                  type="button"
+                  (click)="editSession(session)"
+                  [disabled]="!canAct() || isFormOpen()"
+                  [class]="secondary"
+                >
+                  <svg lucidePencil [size]="15"></svg>
+
+                  {{ translation.t('common.edit') }}
+                </button>
+
+                <button
+                  type="button"
+                  (click)="archiveSession(session)"
+                  [disabled]="!canAct() || isFormOpen()"
+                  [class]="danger"
+                >
+                  <svg lucideTrash2 [size]="15"></svg>
+
+                  {{ translation.t('admin.ops.archive') }}
+                </button>
+              </div>
             }
-          </button>
-        </div>
+          </article>
+        } @empty {
+          <div [class]="panel" class="md:col-span-2 xl:col-span-3 text-center">
+            {{ translation.t('admin.ops.emptySessions') }}
+          </div>
+        }
+      </div>
+    }
+  </div>
+</section>
+
+<!-- =====================================
+     ARCHIVE CONFIRMATION MODAL
+====================================== -->
+
+@if (sessionToArchive(); as record) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+    (keydown.escape)="cancelArchive()"
+  >
+    <div
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="translation.t('admin.ops.archiveTitle')"
+      [class]="panel"
+      class="w-full max-w-md"
+    >
+      <h2 [class]="title">
+        {{ translation.t('admin.ops.archiveTitle') }}
+
+        <bdi> #{{ localeFormat.formatNumber(record.id) }} </bdi>
+      </h2>
+
+      <p [class]="hint">
+        {{ translation.t('admin.ops.archiveHint') }}
+      </p>
+
+      <div class="mt-5 flex flex-wrap justify-end gap-2">
+        <button
+          type="button"
+          (click)="cancelArchive()"
+          [disabled]="isArchiving() !== null"
+          [class]="secondary"
+        >
+          {{ translation.t('common.cancel') }}
+        </button>
+
+        <button
+          type="button"
+          (click)="confirmArchive()"
+          [disabled]="isArchiving() !== null"
+          [class]="danger"
+        >
+          <svg lucideTrash2 [size]="17"></svg>
+
+          {{ translation.t(isArchiving() !== null ? 'admin.ops.archiving' : 'admin.ops.archive') }}
+        </button>
       </div>
     </div>
-  }
-</section>
+  </div>
+}
