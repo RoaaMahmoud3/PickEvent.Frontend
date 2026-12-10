@@ -1,0 +1,260 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+/* ========================================
+   STEP ANIMATION
+   ======================================== */
+
+.planner-step {
+  animation: planner-enter 220ms ease-out both;
+}
+
+@keyframes planner-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ========================================
+   FORM LABELS
+   ======================================== */
+
+.planner-label {
+  display: block;
+  color: #17233c;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.planner-hint {
+  display: block;
+  color: #697080;
+  font-size: 0.8125rem;
+  line-height: 1.7;
+}
+
+.planner-summary-value {
+  margin-top: 0.25rem;
+  color: #17233c;
+  font-size: 0.875rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   MOOD CHOICES
+   ======================================== */
+
+.planner-choice {
+  min-height: 52px;
+  padding: 0.8rem 1rem;
+  border: 1px solid #e5d9cd;
+  border-radius: 1rem;
+  background: #fffaf6;
+  color: #17233c;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease;
+}
+
+.planner-choice:hover {
+  border-color: #f07a24;
+  background: #fff1e3;
+}
+
+.planner-choice-selected,
+.planner-choice-selected:hover {
+  border-color: #d96519;
+  background: #f07a24;
+  color: #ffffff;
+}
+
+/* ========================================
+   CATEGORY CHIPS
+   ======================================== */
+
+.planner-chip {
+  max-width: 100%;
+  padding: 0.65rem 1rem;
+  border: 1px solid #e5d9cd;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #17233c;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease;
+}
+
+.planner-chip:hover {
+  border-color: #f07a24;
+}
+
+.planner-chip-selected,
+.planner-chip-selected:hover {
+  border-color: #d96519;
+  background: #f07a24;
+  color: #ffffff;
+}
+
+/* ========================================
+   PLANNING MODE CARDS
+   ======================================== */
+
+.planner-mode-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 210px;
+  padding: 1.5rem;
+  border: 2px solid #e5d9cd;
+  border-radius: 1.5rem;
+  background: #fffcf9;
+  color: #17233c;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+.planner-mode-card:hover {
+  transform: translateY(-2px);
+  border-color: #f07a24;
+}
+
+.planner-mode-selected {
+  border-color: #f07a24;
+  background: #fff3e8;
+  box-shadow: 0 5px 20px rgba(240, 122, 36, 0.12);
+}
+
+.planner-mode-icon {
+  display: grid;
+  width: 54px;
+  height: 54px;
+  place-items: center;
+  border-radius: 1rem;
+  background: #fce4cd;
+  color: #b45217;
+}
+
+/* ========================================
+   KEYBOARD ACCESSIBILITY
+   ======================================== */
+
+.planner-choice:focus-visible,
+.planner-chip:focus-visible,
+.planner-mode-card:focus-visible {
+  outline: 2px solid #f07a24;
+  outline-offset: 3px;
+}
+
+.planner-choice:disabled,
+.planner-chip:disabled,
+.planner-mode-card:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ========================================
+   DARK MODE
+   ======================================== */
+
+:host-context(.dark) .planner-label,
+:host-context(.dark) .planner-summary-value {
+  color: var(--theme-text, #f8fafc);
+}
+
+:host-context(.dark) .planner-hint {
+  color: #c2c5d0;
+}
+
+:host-context(.dark) .planner-choice,
+:host-context(.dark) .planner-chip,
+:host-context(.dark) .planner-mode-card {
+  border-color: var(--theme-border, #343748);
+  background: var(--theme-surface-raised, #181b2d);
+  color: var(--theme-text, #f8fafc);
+}
+
+:host-context(.dark) .planner-choice:hover,
+:host-context(.dark) .planner-chip:hover,
+:host-context(.dark) .planner-mode-card:hover {
+  border-color: #f07a24;
+}
+
+:host-context(.dark) .planner-choice-selected,
+:host-context(.dark) .planner-chip-selected {
+  border-color: #f07a24;
+  background: #f07a24;
+  color: #ffffff;
+}
+
+:host-context(.dark) .planner-mode-selected {
+  border-color: #f07a24;
+  background: rgba(240, 122, 36, 0.1);
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+}
+
+:host-context(.dark) .planner-mode-icon {
+  background: rgba(240, 122, 36, 0.18);
+  color: #fdba74;
+}
+
+/* ========================================
+   MOBILE
+   ======================================== */
+
+@media (max-width: 640px) {
+  .planner-choice {
+    min-height: 48px;
+    padding: 0.65rem;
+    font-size: 0.8rem;
+  }
+
+  .planner-mode-card {
+    min-height: auto;
+    padding: 1.25rem;
+  }
+}
+
+/* ========================================
+   REDUCED MOTION
+   ======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .planner-step {
+    animation: none;
+  }
+
+  .planner-choice,
+  .planner-chip,
+  .planner-mode-card {
+    transition: none;
+  }
+
+  .planner-mode-card:hover {
+    transform: none;
+  }
+}

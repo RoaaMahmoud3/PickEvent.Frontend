@@ -50,25 +50,23 @@ import { EventDisplayService } from '../../../events/services/event-display.serv
 
 import type { TranslationKey } from '../../../../../core/localization/translations';
 
+import { PlannerHeroComponent } from '../../../day-planner/components/planner-hero/planner-hero.component';
+
 // ========================================
 // CACHE MODEL
 // ========================================
-
 interface ExplorePageState {
   userId: number;
   sessionVersion: number;
 
-  heroEvents: EventResponse[];
   recommendedEvents: EventResponse[];
   recommendationBatchId: string | null;
   exploreEvents: EventResponse[];
   categories: CategoryResponse[];
 
-  activeHeroIndex: number;
   activeRecommendedPage: number;
   activeExplorePage: number;
 
-  heroFavoriteRevision: number;
   recommendedFavoriteRevision: number;
   exploreFavoriteRevision: number;
 
@@ -95,6 +93,7 @@ const EXPLORE_CACHE_DURATION = 15 * 60 * 1000;
     RecommendationImpressionDirective,
     SkeletonComponent,
     ErrorStateComponent,
+    PlannerHeroComponent,
   ],
   templateUrl: './explore-page.component.html',
   styleUrl: './explore-page.component.css',
@@ -134,8 +133,6 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
 
   private readonly updatingFavoriteIds = new Set<number>();
 
-  private heroFavoriteRevision = 0;
-
   private recommendedFavoriteRevision = 0;
 
   private exploreFavoriteRevision = 0;
@@ -143,8 +140,6 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
   // ========================================
   // CAROUSEL TIMERS
   // ========================================
-
-  private heroInterval?: ReturnType<typeof setInterval>;
 
   private recommendedInterval?: ReturnType<typeof setInterval>;
 
@@ -154,23 +149,17 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
   // LOADING STATUS
   // ========================================
 
-  private heroLoaded = false;
-
   private recommendedLoaded = false;
 
   private exploreLoaded = false;
 
   private categoriesLoaded = false;
 
-  readonly isHeroLoading = signal(true);
-
   readonly isRecommendedLoading = signal(true);
 
   readonly isExploreLoading = signal(true);
 
   readonly isCategoriesLoading = signal(true);
-
-  readonly heroError = signal<TranslationKey | null>(null);
 
   readonly recommendedError = signal<TranslationKey | null>(null);
 
@@ -182,8 +171,6 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
   // PAGE STATE
   // ========================================
 
-  readonly heroEvents = signal<EventResponse[]>([]);
-
   readonly recommendedEvents = signal<EventResponse[]>([]);
 
   readonly recommendationBatchId = signal<string | null>(null);
@@ -191,8 +178,6 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
   readonly exploreEvents = signal<EventResponse[]>([]);
 
   readonly categories = signal<CategoryResponse[]>([]);
-
-  readonly activeHeroIndex = signal(0);
 
   readonly activeRecommendedPage = signal(0);
 
@@ -226,16 +211,12 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     if (this.restorePreviousState()) {
-      this.startHeroAutoSlide();
-
       this.startRecommendedAutoSlide();
 
       this.startExploreAutoSlide();
 
       return;
     }
-
-    this.loadHeroEvents();
 
     this.loadRecommendedEvents();
 
@@ -245,8 +226,6 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.stopHeroAutoSlide();
-
     this.stopRecommendedAutoSlide();
 
     this.stopExploreAutoSlide();
@@ -271,7 +250,7 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
   // ========================================
 
   private isFullyLoaded(): boolean {
-    return this.heroLoaded && this.recommendedLoaded && this.exploreLoaded && this.categoriesLoaded;
+    return this.recommendedLoaded && this.exploreLoaded && this.categoriesLoaded;
   }
 
   private restorePreviousState(): boolean {
@@ -295,10 +274,6 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
       return false;
     }
 
-    this.heroEvents.set(
-      this.favoritesService.reconcileEvents(cached.heroEvents, cached.heroFavoriteRevision),
-    );
-
     this.recommendedEvents.set(
       this.favoritesService.reconcileEvents(
         cached.recommendedEvents,
@@ -312,8 +287,6 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
 
     const favoriteRevision = this.favoritesService.getMutationRevision();
 
-    this.heroFavoriteRevision = favoriteRevision;
-
     this.recommendedFavoriteRevision = favoriteRevision;
 
     this.exploreFavoriteRevision = favoriteRevision;
@@ -321,8 +294,6 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
     this.recommendationBatchId.set(cached.recommendationBatchId);
 
     this.categories.set([...cached.categories]);
-
-    this.activeHeroIndex.set(this.clampIndex(cached.activeHeroIndex, this.heroEvents().length));
 
     this.activeRecommendedPage.set(
       this.clampIndex(cached.activeRecommendedPage, this.recommendedPages().length),
@@ -332,23 +303,17 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
       this.clampIndex(cached.activeExplorePage, this.explorePages().length),
     );
 
-    this.heroLoaded = true;
-
     this.recommendedLoaded = true;
 
     this.exploreLoaded = true;
 
     this.categoriesLoaded = true;
 
-    this.isHeroLoading.set(false);
-
     this.isRecommendedLoading.set(false);
 
     this.isExploreLoading.set(false);
 
     this.isCategoriesLoading.set(false);
-
-    this.heroError.set(null);
 
     this.recommendedError.set(null);
 
@@ -371,8 +336,6 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
 
       sessionVersion: this.pageSessionVersion,
 
-      heroEvents: [...this.heroEvents()],
-
       recommendedEvents: [...this.recommendedEvents()],
 
       recommendationBatchId: this.recommendationBatchId(),
@@ -381,13 +344,9 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
 
       categories: [...this.categories()],
 
-      activeHeroIndex: this.activeHeroIndex(),
-
       activeRecommendedPage: this.activeRecommendedPage(),
 
       activeExplorePage: this.activeExplorePage(),
-
-      heroFavoriteRevision: this.heroFavoriteRevision,
 
       recommendedFavoriteRevision: this.recommendedFavoriteRevision,
 
@@ -408,13 +367,6 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
   // ========================================
   // CAROUSEL CONTROLS
   // ========================================
-
-  setHero(index: number): void {
-    this.activeHeroIndex.set(index);
-
-    this.startHeroAutoSlide();
-  }
-
   setRecommendedPage(index: number): void {
     this.activeRecommendedPage.set(index);
 
@@ -442,11 +394,9 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
 
     this.reconcileFavoriteState();
 
-    const currentEvent = [
-      ...this.recommendedEvents(),
-      ...this.exploreEvents(),
-      ...this.heroEvents(),
-    ].find((item) => item.id === event.id);
+    const currentEvent = [...this.recommendedEvents(), ...this.exploreEvents()].find(
+      (item) => item.id === event.id,
+    );
 
     if (!currentEvent) {
       return;
@@ -499,10 +449,6 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
   }
 
   private reconcileFavoriteState(): void {
-    this.heroEvents.set(
-      this.favoritesService.reconcileEvents(this.heroEvents(), this.heroFavoriteRevision),
-    );
-
     this.recommendedEvents.set(
       this.favoritesService.reconcileEvents(
         this.recommendedEvents(),
@@ -516,70 +462,9 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
 
     const favoriteRevision = this.favoritesService.getMutationRevision();
 
-    this.heroFavoriteRevision = favoriteRevision;
-
     this.recommendedFavoriteRevision = favoriteRevision;
 
     this.exploreFavoriteRevision = favoriteRevision;
-  }
-
-  // ========================================
-  // HERO API
-  // ========================================
-
-  loadHeroEvents(): void {
-    if (this.isHeroLoading() && this.heroError() === null && this.heroLoaded) {
-      return;
-    }
-
-    const favoriteRevision = this.favoritesService.getMutationRevision();
-
-    this.isHeroLoading.set(true);
-
-    this.heroError.set(null);
-
-    this.eventsService
-      .getEvents({
-        pageNumber: 1,
-        pageSize: 4,
-        sort: 'newest',
-      })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (response) => {
-          if (!this.isSameSession()) {
-            return;
-          }
-
-          this.heroEvents.set(
-            this.favoritesService.reconcileEvents(response.data, favoriteRevision),
-          );
-
-          this.heroFavoriteRevision = this.favoritesService.getMutationRevision();
-
-          this.activeHeroIndex.set(0);
-
-          this.heroLoaded = true;
-
-          this.isHeroLoading.set(false);
-
-          this.startHeroAutoSlide();
-
-          this.saveCurrentState();
-        },
-
-        error: (error) => {
-          if (!this.isSameSession()) {
-            return;
-          }
-
-          console.error('Failed to load hero events', error);
-
-          this.isHeroLoading.set(false);
-
-          this.heroError.set('explore.heroError');
-        },
-      });
   }
 
   // ========================================
@@ -740,29 +625,6 @@ export class ExplorePageComponent implements OnInit, OnDestroy {
   // ========================================
   // AUTO SLIDE
   // ========================================
-
-  private startHeroAutoSlide(): void {
-    this.stopHeroAutoSlide();
-
-    if (this.heroEvents().length <= 1) {
-      return;
-    }
-
-    this.heroInterval = setInterval(() => {
-      const total = this.heroEvents().length;
-
-      this.activeHeroIndex.update((index) => (index + 1) % total);
-    }, 2300);
-  }
-
-  private stopHeroAutoSlide(): void {
-    if (this.heroInterval) {
-      clearInterval(this.heroInterval);
-
-      this.heroInterval = undefined;
-    }
-  }
-
   private startRecommendedAutoSlide(): void {
     this.stopRecommendedAutoSlide();
 

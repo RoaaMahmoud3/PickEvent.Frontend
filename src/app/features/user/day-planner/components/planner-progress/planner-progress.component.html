@@ -1,0 +1,70 @@
+<nav
+  [attr.aria-label]="
+    translation.t('planner.step', {
+      current: localeFormat.formatNumber(step()),
+      total: localeFormat.formatNumber(4),
+    })
+  "
+  class="mb-8"
+>
+  <!-- Mobile progress label -->
+
+  <div class="mb-4 flex items-center justify-between gap-3 sm:hidden">
+    <span class="text-sm font-bold text-[#B93445] dark:text-orange-300">
+      {{
+        translation.t('planner.step', {
+          current: localeFormat.formatNumber(step()),
+          total: localeFormat.formatNumber(4),
+        })
+      }}
+    </span>
+
+    <span class="text-sm font-semibold text-[#17233C] dark:text-(--theme-text)">
+      {{ translation.t(steps[step() - 1].label) }}
+    </span>
+  </div>
+
+  <!-- Step indicators -->
+
+  <ol class="grid grid-cols-4 gap-2 sm:gap-4">
+    @for (item of steps; track item.number) {
+      <li
+        class="flex flex-col items-center gap-2 text-center"
+        [attr.aria-current]="item.number === step() ? 'step' : null"
+      >
+        <div
+          class="h-1.5 w-full rounded-full transition-colors duration-300 motion-reduce:transition-none"
+          [class.bg-[#F07A24]]="item.number <= step()"
+          [class.bg-[#E8DDD2]]="item.number > step()"
+          [class.dark:bg-(--theme-surface-muted)]="item.number > step()"
+        ></div>
+
+        <span
+          class="flex size-10 items-center justify-center rounded-full text-sm font-bold transition-colors motion-reduce:transition-none"
+          [class.bg-[#F07A24]]="item.number === step()"
+          [class.text-white]="item.number === step()"
+          [class.bg-[#FCE4CD]]="item.number < step()"
+          [class.text-[#A64D18]]="item.number < step()"
+          [class.dark:bg-orange-500/20]="item.number < step()"
+          [class.dark:text-orange-200]="item.number < step()"
+          [class.bg-[#F7F0E7]]="item.number > step()"
+          [class.dark:bg-(--theme-surface-muted)]="item.number > step()"
+          [class.text-gray-500]="item.number > step()"
+          [class.dark:text-gray-400]="item.number > step()"
+        >
+          {{ localeFormat.formatNumber(item.number) }}
+        </span>
+
+        <span
+          class="hidden text-xs font-semibold sm:block"
+          [class.text-[#B93445]]="item.number === step()"
+          [class.dark:text-orange-300]="item.number === step()"
+          [class.text-gray-600]="item.number !== step()"
+          [class.dark:text-gray-400]="item.number !== step()"
+        >
+          {{ translation.t(item.label) }}
+        </span>
+      </li>
+    }
+  </ol>
+</nav>

@@ -1,0 +1,32 @@
+@if (uniqueIssues().length > 0) {
+  <ul class="space-y-2" aria-live="polite">
+    @for (issue of uniqueIssues(); track $index) {
+      <li
+        class="flex items-start gap-3 rounded-xl border px-4 py-3 text-sm leading-relaxed"
+        [class]="
+          issue.severity === 'Error'
+            ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200'
+            : 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200'
+        "
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="mt-0.5 size-4 shrink-0"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 8v4M12 16h.01" />
+        </svg>
+
+        <span>
+          {{ display.issue(issue.code) }}
+        </span>
+      </li>
+    }
+  </ul>
+}

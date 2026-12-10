@@ -1,0 +1,351 @@
+<section
+  class="rounded-3xl border border-[#E8DED5] bg-[#FFFAF6] p-5 sm:p-7 dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
+  [attr.aria-busy]="disabled()"
+>
+  <!-- Header -->
+
+  <header class="mb-5">
+    <p class="text-xs font-bold text-[#B93445] dark:text-orange-300">
+      {{ translation.t('planner.editor.title') }}
+    </p>
+
+    <h3 class="mt-2 text-2xl font-extrabold text-[#17233C] dark:text-(--theme-text)">
+      {{ display.title(option().event) }}
+    </h3>
+
+    <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
+      {{
+        plannerDisplay.packageName(option().package) ||
+          translation.t('planner.editor.standardTicket')
+      }}
+    </p>
+  </header>
+
+  <!-- Booking information -->
+
+  <div class="mb-5 grid gap-3 rounded-2xl bg-white p-4 sm:grid-cols-2 dark:bg-(--theme-surface)">
+    <div>
+      <p class="text-xs text-gray-500 dark:text-gray-400">
+        {{ translation.t('planner.editor.unitPrice') }}
+      </p>
+
+      <p class="mt-1 font-bold text-[#B93445] dark:text-orange-300">
+        {{
+          option().unitPrice === null
+            ? translation.t('common.notAvailable')
+            : localeFormat.formatCurrency(option().unitPrice ?? 0, option().currency)
+        }}
+      </p>
+    </div>
+
+    <div>
+      <p class="text-sm font-semibold text-[#17233C] dark:text-(--theme-text)">
+        {{
+          translation.t('planner.editor.availableQuantity', {
+            value: localeFormat.formatNumber(option().availableQuantity),
+          })
+        }}
+      </p>
+
+      @if (option().suggestedQuantity !== null) {
+        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+          {{
+            translation.t('planner.editor.suggestedQuantity', {
+              value: localeFormat.formatNumber(option().suggestedQuantity ?? 0),
+            })
+          }}
+        </p>
+      }
+    </div>
+  </div>
+
+  <app-planner-issues [issues]="option().issues" />
+
+  <fieldset [disabled]="disabled()" class="mt-6 min-w-0 space-y-6">
+    <!-- Quantity and time -->
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      <label class="block space-y-2 sm:col-span-2">
+        <span class="text-sm font-bold text-[#17233C] dark:text-(--theme-text)">
+          {{ translation.t('planner.editor.quantity') }}
+        </span>
+
+        <input
+          #quantity
+          type="number"
+          min="1"
+          [max]="limits.maxQuantity"
+          step="1"
+          [value]="selection().quantity"
+          (input)="updateQuantity(quantity.valueAsNumber)"
+          class="w-full rounded-xl border border-[#E4D8CC] bg-white p-3 outline-none focus:border-[#F07A24] dark:border-(--theme-border) dark:bg-(--theme-surface) dark:text-(--theme-text)"
+        />
+      </label>
+
+      <label class="block space-y-2">
+        <span class="text-sm font-bold text-[#17233C] dark:text-(--theme-text)">
+          {{ translation.t('planner.editor.start') }}
+        </span>
+
+        <input
+          #start
+          type="time"
+          step="1"
+          [value]="timeValue(selection().plannedStart)"
+          [readOnly]="isFixedStart()"
+          (change)="updateTime('plannedStart', start.value)"
+          class="w-full rounded-xl border border-[#E4D8CC] bg-white p-3 outline-none focus:border-[#F07A24] read-only:opacity-70 dark:border-(--theme-border) dark:bg-(--theme-surface) dark:text-(--theme-text)"
+        />
+      </label>
+
+      <label class="block space-y-2">
+        <span class="text-sm font-bold text-[#17233C] dark:text-(--theme-text)">
+          {{ translation.t('planner.editor.end') }}
+        </span>
+
+        <input
+          #end
+          type="time"
+          step="1"
+          [value]="timeValue(selection().plannedEnd)"
+          (change)="updateTime('plannedEnd', end.value)"
+          class="w-full rounded-xl border border-[#E4D8CC] bg-white p-3 outline-none focus:border-[#F07A24] dark:border-(--theme-border) dark:bg-(--theme-surface) dark:text-(--theme-text)"
+        />
+      </label>
+    </div>
+
+    @if (isFixedStart()) {
+      <p class="text-xs text-gray-500 dark:text-gray-400">
+        {{ translation.t('planner.editor.fixedStart') }}
+      </p>
+    }
+
+    @if (option().knownDurationMinutes !== null) {
+      <p class="text-sm font-semibold text-[#B45217] dark:text-orange-300">
+        {{
+          translation.t('planner.editor.knownDuration', {
+            value: localeFormat.formatNumber(option().knownDurationMinutes ?? 0),
+          })
+        }}
+      </p>
+    }
+
+    <!-- Allowed windows -->
+
+    @if (option().allowedWindows.length > 0) {
+      <div class="rounded-xl bg-orange-50 p-4 dark:bg-orange-500/10">
+        <h4 class="text-sm font-bold text-orange-900 dark:text-orange-200">
+          {{ translation.t('planner.editor.allowedWindows') }}
+        </h4>
+
+        <div class="mt-2 space-y-1">
+          @for (window of option().allowedWindows; track $index) {
+            <p dir="ltr" class="text-sm text-orange-800 dark:text-orange-200">
+              {{ plannerDisplay.time(window.start) }}
+              –
+              {{ plannerDisplay.time(window.end) }}
+            </p>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- Required confirmations -->
+
+    @if (needsConfirmation()) {
+      <section
+        class="space-y-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-500/30 dark:bg-amber-500/10"
+      >
+        <h4 class="font-extrabold text-amber-900 dark:text-amber-200">
+          {{ translation.t('planner.editor.confirmations') }}
+        </h4>
+
+        <!-- Group coverage -->
+
+        @if (needsGroupCoverage()) {
+          <label class="flex items-start gap-3 text-sm text-amber-900 dark:text-amber-200">
+            <input
+              #group
+              type="checkbox"
+              [checked]="selection().confirmGroupCoverage"
+              (change)="confirmGroup(group.checked)"
+              class="mt-1 size-4 shrink-0 accent-[#F07A24]"
+            />
+
+            {{ translation.t('planner.editor.groupCoverage') }}
+          </label>
+
+          @if (needsPeoplePerUnit() && selection().confirmGroupCoverage) {
+            <label class="block space-y-2">
+              <span class="text-sm font-bold text-amber-900 dark:text-amber-200">
+                {{ translation.t('planner.editor.peoplePerUnit') }}
+              </span>
+
+              <input
+                #coverage
+                type="number"
+                min="1"
+                [max]="limits.maxPeople"
+                step="1"
+                [value]="selection().confirmedPeoplePerUnit ?? ''"
+                (input)="updatePeoplePerUnit(coverage.valueAsNumber)"
+                class="w-full rounded-xl border border-amber-200 bg-white p-3 dark:border-(--theme-border) dark:bg-(--theme-surface) dark:text-(--theme-text)"
+              />
+
+              <span class="block text-xs leading-relaxed text-amber-800 dark:text-amber-200">
+                {{ translation.t('planner.editor.groupCoverageHint') }}
+              </span>
+            </label>
+          }
+        }
+
+        <!-- Visitor category -->
+
+        @if (needsVisitorCategory()) {
+          <label class="flex items-start gap-3 text-sm text-amber-900 dark:text-amber-200">
+            <input
+              #visitor
+              type="checkbox"
+              [checked]="selection().confirmVisitorCategory"
+              (change)="
+                patch({
+                  confirmVisitorCategory: visitor.checked,
+                })
+              "
+              class="mt-1 size-4 shrink-0 accent-[#F07A24]"
+            />
+
+            {{ translation.t('planner.editor.visitorCategory') }}
+          </label>
+        }
+
+        <!-- Opening hours -->
+
+        @if (needsOpeningHours()) {
+          <label class="flex items-start gap-3 text-sm text-amber-900 dark:text-amber-200">
+            <input
+              #opening
+              type="checkbox"
+              [checked]="selection().confirmOpeningHours"
+              (change)="confirmOpening(opening.checked)"
+              class="mt-1 size-4 shrink-0 accent-[#F07A24]"
+            />
+
+            {{ translation.t('planner.editor.openingHours') }}
+          </label>
+
+          @if (selection().confirmOpeningHours) {
+            <div class="grid gap-3 sm:grid-cols-2">
+              <label class="block space-y-2">
+                <span class="text-sm text-amber-900 dark:text-amber-200">
+                  {{ translation.t('planner.editor.openingStart') }}
+                </span>
+
+                <input
+                  #openingStart
+                  type="time"
+                  step="1"
+                  [value]="timeValue(selection().confirmedOpeningStart)"
+                  (change)="updateTime('confirmedOpeningStart', openingStart.value)"
+                  class="w-full rounded-xl border border-amber-200 bg-white p-3 dark:border-(--theme-border) dark:bg-(--theme-surface) dark:text-(--theme-text)"
+                />
+              </label>
+
+              <label class="block space-y-2">
+                <span class="text-sm text-amber-900 dark:text-amber-200">
+                  {{ translation.t('planner.editor.openingEnd') }}
+                </span>
+
+                <input
+                  #openingEnd
+                  type="time"
+                  step="1"
+                  [value]="timeValue(selection().confirmedOpeningEnd)"
+                  (change)="updateTime('confirmedOpeningEnd', openingEnd.value)"
+                  class="w-full rounded-xl border border-amber-200 bg-white p-3 dark:border-(--theme-border) dark:bg-(--theme-surface) dark:text-(--theme-text)"
+                />
+              </label>
+            </div>
+          }
+        }
+
+        <!-- Estimated duration -->
+
+        @if (needsEstimatedDuration()) {
+          <label class="flex items-start gap-3 text-sm text-amber-900 dark:text-amber-200">
+            <input
+              #duration
+              type="checkbox"
+              [checked]="selection().confirmEstimatedDuration"
+              (change)="
+                patch({
+                  confirmEstimatedDuration: duration.checked,
+                })
+              "
+              class="mt-1 size-4 shrink-0 accent-[#F07A24]"
+            />
+
+            {{ translation.t('planner.editor.estimatedDuration') }}
+          </label>
+        }
+
+        <!-- Age and restrictions -->
+
+        @if (needsRestrictions()) {
+          @if (option().event.minimumAge !== null) {
+            <p class="text-sm font-bold text-amber-900 dark:text-amber-200">
+              {{ localeFormat.formatNumber(option().event.minimumAge ?? 0) }}+
+            </p>
+          }
+
+          <label class="flex items-start gap-3 text-sm text-amber-900 dark:text-amber-200">
+            <input
+              #restrictions
+              type="checkbox"
+              [checked]="selection().confirmRestrictions"
+              (change)="
+                patch({
+                  confirmRestrictions: restrictions.checked,
+                })
+              "
+              class="mt-1 size-4 shrink-0 accent-[#F07A24]"
+            />
+
+            {{ translation.t('planner.editor.restrictions') }}
+          </label>
+        }
+
+        <p class="text-xs leading-relaxed text-amber-800 dark:text-amber-200">
+          {{ translation.t('planner.editor.confirmationNotice') }}
+        </p>
+      </section>
+    }
+
+    @if (showErrors() && !isInputValid()) {
+      <p
+        role="alert"
+        class="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-200"
+      >
+        {{ translation.t('planner.manual.invalidInput') }}
+      </p>
+    }
+
+    <footer class="flex flex-wrap justify-end gap-3">
+      <button
+        type="button"
+        (click)="cancel.emit()"
+        class="rounded-xl px-4 py-3 text-sm font-bold text-gray-600 dark:text-gray-300"
+      >
+        {{ translation.t('common.cancel') }}
+      </button>
+
+      <button
+        type="button"
+        (click)="submit()"
+        class="rounded-xl bg-[#F07A24] px-5 py-3 text-sm font-bold text-white hover:bg-[#D96519] disabled:opacity-50"
+      >
+        {{ translation.t('planner.manual.save') }}
+      </button>
+    </footer>
+  </fieldset>
+</section>

@@ -1,0 +1,122 @@
+<section class="min-w-0">
+  <h2 class="mb-5 text-2xl font-extrabold text-[#17233C] dark:text-(--theme-text)">
+    {{ translation.t('planner.timeline.title') }}
+  </h2>
+
+  @if (rows().length === 0) {
+    <div
+      class="rounded-3xl border border-dashed border-[#D7C6B7] bg-white/60 p-10 text-center dark:border-(--theme-border) dark:bg-(--theme-surface)"
+    >
+      <p class="text-sm text-gray-600 dark:text-gray-300">
+        {{ translation.t('planner.workspace.empty') }}
+      </p>
+
+      @if (state.plan()?.status === 'NoMatches') {
+        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+          {{ translation.t('planner.workspace.noMatches') }}
+        </p>
+      }
+    </div>
+  } @else {
+    <ol class="relative ms-3 space-y-5 border-s-2 border-[#EABFA0] ps-6 dark:border-orange-500/30">
+      @for (row of rows(); track row.key) {
+        <li class="relative">
+          <!-- Timeline marker -->
+
+          <span
+            class="absolute -inset-s-8 top-5 size-3.5 rounded-full border-2 border-[#F7F0E7] bg-[#F07A24] ring-2 ring-orange-200 dark:border-(--theme-surface) dark:ring-orange-500/30"
+            aria-hidden="true"
+          ></span>
+
+          @if (row.gap; as gap) {
+            <p class="mb-3 text-xs font-semibold text-gray-500 dark:text-gray-400">
+              {{
+                translation.t('planner.timeline.gap', {
+                  value: localeFormat.formatNumber(gap),
+                })
+              }}
+            </p>
+          }
+
+          @if (row.activity; as activity) {
+            <app-planner-activity-card
+              [activity]="activity"
+              [selection]="row.selection"
+              [selected]="row.selected"
+              [disabled]="state.busy()"
+              [stale]="state.isPlanStale()"
+              [basketStatus]="row.basketStatus"
+              (lockToggle)="state.toggleLock($event)"
+              (purchaseToggle)="state.togglePurchaseSelection($event)"
+              (removeActivity)="removeActivity.emit($event)"
+              (editActivity)="editActivity.emit($event)"
+              (replaceActivity)="replaceActivity.emit($event)"
+            />
+          } @else {
+            <!-- Unresolved selection -->
+
+            <article
+              class="rounded-3xl border border-amber-200 bg-amber-50 p-5 dark:border-amber-500/30 dark:bg-amber-500/10"
+            >
+              <h3 class="font-bold text-amber-900 dark:text-amber-200">
+                {{ translation.t('planner.timeline.unresolved') }}
+              </h3>
+
+              <p class="mt-2 text-sm text-amber-900 dark:text-amber-200">
+                {{
+                  translation.t('planner.timeline.eventId', {
+                    id: localeFormat.formatNumber(row.selection.eventId),
+                  })
+                }}
+              </p>
+
+              <div class="mt-4">
+                <app-planner-issues [issues]="row.issues" />
+              </div>
+
+              <div class="mt-4 flex flex-wrap gap-2">
+                @if (row.selection.isLocked) {
+                  <button
+                    type="button"
+                    [disabled]="state.busy()"
+                    (click)="state.toggleLock(row.selection.eventId)"
+                    class="rounded-xl bg-white px-3 py-2 text-xs font-bold text-amber-900 disabled:opacity-50 dark:bg-(--theme-surface) dark:text-amber-200"
+                  >
+                    {{ translation.t('planner.timeline.unlock') }}
+                  </button>
+                }
+
+                <button
+                  type="button"
+                  [disabled]="state.busy() || row.selection.isLocked"
+                  (click)="editActivity.emit(row.selection.eventId)"
+                  class="rounded-xl bg-white px-3 py-2 text-xs font-bold text-amber-900 disabled:opacity-40 dark:bg-(--theme-surface) dark:text-amber-200"
+                >
+                  {{ translation.t('planner.manual.edit') }}
+                </button>
+
+                <button
+                  type="button"
+                  [disabled]="state.busy() || row.selection.isLocked"
+                  (click)="replaceActivity.emit(row.selection.eventId)"
+                  class="rounded-xl bg-white px-3 py-2 text-xs font-bold text-amber-900 disabled:opacity-40 dark:bg-(--theme-surface) dark:text-amber-200"
+                >
+                  {{ translation.t('planner.manual.replace') }}
+                </button>
+
+                <button
+                  type="button"
+                  [disabled]="state.busy() || row.selection.isLocked"
+                  (click)="removeActivity.emit(row.selection.eventId)"
+                  class="rounded-xl px-3 py-2 text-xs font-bold text-red-700 disabled:opacity-40 dark:text-red-300"
+                >
+                  {{ translation.t('planner.timeline.remove') }}
+                </button>
+              </div>
+            </article>
+          }
+        </li>
+      }
+    </ol>
+  }
+</section>

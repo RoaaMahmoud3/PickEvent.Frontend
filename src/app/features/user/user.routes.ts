@@ -105,6 +105,27 @@ export const USER_ROUTES: Routes = [
           },
 
           // ========================================
+          // DAY PLANNER
+          // ========================================
+
+          {
+            path: 'plan-your-day',
+
+            title: 'Plan Your Day',
+
+            data: {
+              ...localizedTitle('planner.title'),
+
+              pageBackground: '#F7F0E7',
+            },
+
+            loadComponent: () =>
+              import('./day-planner/pages/day-planner-page/day-planner-page.component').then(
+                (m) => m.DayPlannerPageComponent,
+              ),
+          },
+
+          // ========================================
           // EVENTS
           // ========================================
 

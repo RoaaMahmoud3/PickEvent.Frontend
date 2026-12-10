@@ -1,0 +1,286 @@
+<section
+  class="rounded-3xl border border-[#E8DED5] bg-white p-5 shadow-sm sm:p-7 dark:border-(--theme-border) dark:bg-(--theme-surface)"
+>
+  <!-- Header -->
+
+  <header class="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <h2 class="text-2xl font-extrabold text-[#17233C] dark:text-(--theme-text)">
+        @if (target()?.mode === 'replace') {
+          {{ translation.t('planner.manual.replacing') }}
+        } @else {
+          {{ translation.t('planner.manual.title') }}
+        }
+      </h2>
+
+      <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
+        {{
+          target()?.mode === 'edit'
+            ? translation.t('planner.manual.editing')
+            : translation.t('planner.manual.description')
+        }}
+      </p>
+    </div>
+
+    <button
+      type="button"
+      [disabled]="state.busy()"
+      (click)="closed.emit()"
+      class="rounded-xl bg-[#F7F0E7] px-4 py-2.5 text-sm font-bold text-[#17233C] disabled:opacity-50 dark:bg-(--theme-surface-muted) dark:text-(--theme-text)"
+    >
+      {{ translation.t('common.close') }}
+    </button>
+  </header>
+
+  <!-- Activity limits -->
+
+  @if (limitReached() || targetLocked()) {
+    <p
+      class="rounded-xl bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200"
+    >
+      {{
+        targetLocked()
+          ? translation.t('planner.manual.locked')
+          : translation.t('planner.manual.limitReached')
+      }}
+    </p>
+  } @else {
+    <!-- ========================================
+         ACTIVITY EDITOR
+         ======================================== -->
+
+    @if (editingOption(); as option) {
+      <app-planner-activity-editor
+        [option]="option"
+        [previousSelection]="previousSelection()"
+        [disabled]="state.busy()"
+        (save)="apply($event)"
+        (cancel)="closeEditor()"
+      />
+
+      @if (editRejected()) {
+        <div
+          role="alert"
+          class="mt-4 space-y-3 rounded-xl border border-red-200 p-4 dark:border-red-500/30"
+        >
+          <p class="text-sm font-bold text-red-700 dark:text-red-300">
+            {{ translation.t('planner.manual.rejected') }}
+          </p>
+
+          <app-planner-issues [issues]="validationIssues()" />
+
+          @for (code of validationErrors() ?? []; track code) {
+            <p class="text-sm text-red-700 dark:text-red-300">
+              {{ plannerDisplay.issue(code) }}
+            </p>
+          }
+        </div>
+      }
+    } @else {
+      <!-- Back to event list -->
+
+      @if (eventId() !== null && target()?.mode !== 'edit') {
+        <button
+          type="button"
+          [disabled]="state.busy()"
+          (click)="backToEvents()"
+          class="mb-5 text-sm font-bold text-[#B93445] dark:text-orange-300"
+        >
+          {{ translation.t('planner.manual.backToEvents') }}
+        </button>
+      }
+
+      <!-- Loading -->
+
+      @if (state.optionsLoading()) {
+        <div role="status">
+          <p class="mb-4 text-sm text-gray-600 dark:text-gray-300">
+            {{ translation.t('planner.manual.loading') }}
+          </p>
+
+          <app-skeleton variant="event-card" [count]="3" />
+        </div>
+      }
+
+      <!-- Request errors -->
+
+      @else if (requestErrors() !== null) {
+        <app-error-state [message]="translation.t('planner.workspace.error')" (retry)="retry()" />
+
+        @for (code of requestErrors() ?? []; track code) {
+          <p class="mt-2 text-sm text-red-700 dark:text-red-300">
+            {{ plannerDisplay.issue(code) }}
+          </p>
+        }
+      }
+
+      <!-- Options -->
+
+      @else if (response(); as result) {
+        <app-planner-issues [issues]="result.draftIssues" />
+
+        @if (result.items.length === 0) {
+          <p class="py-8 text-center text-sm text-gray-500 dark:text-gray-400">
+            {{ translation.t('planner.manual.empty') }}
+          </p>
+        } @else {
+          <div class="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            @for (option of result.items; track optionKey(option)) {
+              <article
+                class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#E8DED5] dark:border-(--theme-border)"
+              >
+                <!-- Event information -->
+
+                <img
+                  [src]="getImageUrl(option.event.imageUrl)"
+                  [alt]="display.title(option.event)"
+                  (error)="handleImageError($event)"
+                  class="h-36 w-full object-cover"
+                  loading="lazy"
+                />
+
+                <div class="flex flex-1 flex-col p-4">
+                  <div class="mb-3 flex flex-wrap items-center gap-2">
+                    <span
+                      class="rounded-full px-2.5 py-1 text-xs font-bold"
+                      [class]="
+                        option.eligibility === 'Ready'
+                          ? 'bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300'
+                          : option.eligibility === 'RequiresInput'
+                            ? 'bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-200'
+                            : 'bg-gray-100 text-gray-600 dark:bg-(--theme-surface-muted) dark:text-gray-300'
+                      "
+                    >
+                      {{ eligibility(option) }}
+                    </span>
+                  </div>
+
+                  <a
+                    [routerLink]="['/events', option.event.id]"
+                    class="font-extrabold text-[#17233C] hover:text-[#B93445] dark:text-(--theme-text) dark:hover:text-orange-300"
+                  >
+                    {{ display.title(option.event) }}
+                  </a>
+
+                  <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                    {{ display.area(option.event) }}
+                  </p>
+
+                  <!-- Exact session/package information -->
+
+                  @if (result.pageUnit === 'Selections') {
+                    <div class="mt-3 space-y-2 text-sm text-gray-600 dark:text-gray-300">
+                      <p class="font-semibold">
+                        {{
+                          plannerDisplay.packageName(option.package) ||
+                            translation.t('planner.editor.standardTicket')
+                        }}
+                      </p>
+
+                      <p>
+                        {{ plannerDisplay.schedule(option.scheduleType) }}
+                      </p>
+
+                      @if (option.sessionStart !== null) {
+                        <p dir="ltr">
+                          {{ plannerDisplay.time(option.sessionStart) }}
+
+                          @if (option.sessionEnd !== null) {
+                            – {{ plannerDisplay.time(option.sessionEnd) }}
+                          }
+                        </p>
+                      }
+
+                      <p class="text-xs">
+                        {{
+                          translation.t('planner.editor.availableQuantity', {
+                            value: localeFormat.formatNumber(option.availableQuantity),
+                          })
+                        }}
+                      </p>
+                    </div>
+
+                    <p class="mt-3 font-bold text-[#B93445] dark:text-orange-300">
+                      {{
+                        option.unitPrice === null
+                          ? translation.t('common.notAvailable')
+                          : localeFormat.formatCurrency(option.unitPrice ?? 0, option.currency)
+                      }}
+                    </p>
+
+                    <p class="text-xs text-gray-500 dark:text-gray-400">
+                      {{ translation.t('planner.editor.unitPrice') }}
+                    </p>
+                  }
+
+                  <!-- Eligibility messages -->
+
+                  <div class="my-3">
+                    <app-planner-issues [issues]="option.issues" />
+                  </div>
+
+                  <!-- Selection actions -->
+
+                  <div class="mt-auto pt-3">
+                    @if (result.pageUnit === 'Events') {
+                      <button
+                        type="button"
+                        [disabled]="state.busy()"
+                        (click)="openEvent(option.event.id)"
+                        class="w-full rounded-xl bg-[#F7F0E7] px-4 py-3 text-sm font-bold text-[#17233C] disabled:opacity-50 dark:bg-(--theme-surface-muted) dark:text-(--theme-text)"
+                      >
+                        {{ translation.t('planner.manual.chooseSelection') }}
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        [disabled]="state.busy() || option.eligibility === 'Unavailable'"
+                        (click)="chooseOption(option)"
+                        class="w-full rounded-xl bg-[#F07A24] px-4 py-3 text-sm font-bold text-white hover:bg-[#D96519] disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        {{ translation.t('planner.manual.choose') }}
+                      </button>
+                    }
+                  </div>
+                </div>
+              </article>
+            }
+          </div>
+        }
+
+        <!-- Pagination -->
+
+        @if (result.totalPages > 1) {
+          <nav
+            [attr.aria-label]="translation.t('pagination.label')"
+            class="mt-6 flex flex-wrap items-center justify-center gap-4"
+          >
+            <button
+              type="button"
+              [disabled]="result.pageNumber <= 1 || state.busy()"
+              (click)="changePage(result.pageNumber - 1)"
+              class="rounded-xl bg-[#F7F0E7] px-4 py-2.5 text-sm font-bold disabled:opacity-40 dark:bg-(--theme-surface-muted)"
+            >
+              {{ translation.t('common.previous') }}
+            </button>
+
+            <span class="text-sm font-semibold text-gray-600 dark:text-gray-300">
+              {{ localeFormat.formatNumber(result.pageNumber) }}
+              /
+              {{ localeFormat.formatNumber(result.totalPages) }}
+            </span>
+
+            <button
+              type="button"
+              [disabled]="result.pageNumber >= result.totalPages || state.busy()"
+              (click)="changePage(result.pageNumber + 1)"
+              class="rounded-xl bg-[#F7F0E7] px-4 py-2.5 text-sm font-bold disabled:opacity-40 dark:bg-(--theme-surface-muted)"
+            >
+              {{ translation.t('common.next') }}
+            </button>
+          </nav>
+        }
+      }
+    }
+  }
+</section>

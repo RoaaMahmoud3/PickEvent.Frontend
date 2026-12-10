@@ -1,0 +1,224 @@
+<section
+  class="planner-hero relative isolate overflow-hidden rounded-[34px] shadow-xl dark:shadow-2xl dark:shadow-black/30"
+>
+  <!-- Decorative elements -->
+
+  <div class="hero-orbit hero-orbit-one" aria-hidden="true"></div>
+
+  <div class="hero-orbit hero-orbit-two" aria-hidden="true"></div>
+
+  <div
+    class="relative z-10 grid items-center gap-8 px-7 py-9 sm:px-10 sm:py-12 lg:min-h-105 lg:grid-cols-[1.1fr_0.9fr] lg:px-14"
+  >
+    <!-- ========================================
+         MAIN CONTENT
+         ======================================== -->
+
+    <div class="min-w-0">
+      <div
+        class="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="size-4 text-[#FFE8B8]"
+          aria-hidden="true"
+        >
+          <path d="M12 3 14.5 9.5 21 12 14.5 14.5 12 21 9.5 14.5 3 12 9.5 9.5Z" />
+        </svg>
+
+        <span class="text-xs font-bold uppercase tracking-[0.15em] text-white rtl:tracking-normal">
+          {{ translation.t('planner.hero.eyebrow') }}
+        </span>
+      </div>
+
+      <h1
+        class="mt-5 max-w-xl text-4xl font-extrabold leading-[1.12] text-white sm:text-5xl lg:text-6xl"
+      >
+        {{ translation.t('planner.hero.title') }}
+      </h1>
+
+      <p class="mt-5 max-w-md text-base leading-relaxed text-white/90 sm:text-lg">
+        {{ translation.t('planner.hero.description') }}
+      </p>
+
+      <!-- Main CTA -->
+
+      <a
+        routerLink="/plan-your-day"
+        class="hero-cta mt-7 inline-flex w-fit items-center justify-center gap-3 rounded-2xl bg-[#FFF7EF] px-6 py-4 font-extrabold text-[#9B3447] shadow-lg sm:px-8"
+      >
+        {{
+          state.workspaceOpen() || state.hasDraft() || state.step() > 1
+            ? translation.t('planner.hero.resume')
+            : translation.t('planner.hero.start')
+        }}
+
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="size-5 rtl:-scale-x-100"
+          aria-hidden="true"
+        >
+          <path d="M5 12h14m-6-6 6 6-6 6" />
+        </svg>
+      </a>
+
+      <!-- Feature labels -->
+
+      <div class="mt-6 flex flex-wrap gap-x-5 gap-y-2">
+        <span class="flex items-center gap-2 text-xs font-semibold text-white/90">
+          <span class="size-1.5 rounded-full bg-[#FFE8B8]"></span>
+          {{ translation.t('planner.hero.personalized') }}
+        </span>
+
+        <span class="flex items-center gap-2 text-xs font-semibold text-white/90">
+          <span class="size-1.5 rounded-full bg-[#FFE8B8]"></span>
+          {{ translation.t('planner.hero.flexible') }}
+        </span>
+      </div>
+    </div>
+
+    <!-- ========================================
+         ILLUSTRATIVE PLANNER CARD
+         ======================================== -->
+
+    <div class="preview-stage">
+      <div class="preview-decoration" aria-hidden="true"></div>
+
+      <div class="preview-card">
+        <!-- Preview header -->
+
+        <div class="mb-5 flex items-center gap-3">
+          <div
+            class="grid size-11 shrink-0 place-items-center rounded-2xl bg-[#FCE4CD] text-[#B45217]"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="size-6"
+              aria-hidden="true"
+            >
+              <rect x="3" y="5" width="18" height="16" rx="3" />
+              <path d="M7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4" />
+            </svg>
+          </div>
+
+          <div>
+            <h2 class="text-lg font-extrabold text-[#17233C]">
+              {{ translation.t('planner.hero.preview') }}
+            </h2>
+
+            <p class="mt-1 text-xs text-[#796A61]">
+              {{ translation.t('planner.hero.example') }}
+            </p>
+          </div>
+        </div>
+
+        <!-- Example timeline -->
+
+        <div class="space-y-3">
+          @for (item of preview; track item.type; let i = $index) {
+            <div
+              class="preview-row flex items-center gap-3 rounded-2xl p-3"
+              [class]="'preview-' + item.type"
+            >
+              <span class="preview-number">
+                {{ localeFormat.formatNumber(i + 1) }}
+              </span>
+
+              <span class="min-w-0 flex-1 text-sm font-bold text-[#493B36]">
+                {{ translation.t(item.label) }}
+              </span>
+
+              @switch (item.type) {
+                @case ('morning') {
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="size-6 shrink-0"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 8h14v5a7 7 0 0 1-14 0Zm14 1h2a3 3 0 1 1-2 6M3 21h16M7 2v3m5-3v3" />
+                  </svg>
+                }
+
+                @case ('afternoon') {
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="size-6 shrink-0"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M12 3a9 9 0 1 0 0 18h2a2 2 0 0 0 1-3.7A2 2 0 0 1 16 14h2a3 3 0 0 0 3-3c0-4.4-4-8-9-8Z"
+                    />
+                    <path d="M7.5 12h.01M10 7.5h.01M15 7.5h.01" />
+                  </svg>
+                }
+
+                @case ('evening') {
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="size-6 shrink-0"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M9 18V5l11-2v13M9 18c0 1.7-1.3 3-3 3s-3-1.3-3-3 1.3-3 3-3 3 1.3 3 3Zm11-2c0 1.7-1.3 3-3 3s-3-1.3-3-3 1.3-3 3-3 3 1.3 3 3Z"
+                    />
+                  </svg>
+                }
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Visual footer -->
+
+        <div class="mt-5 flex items-center justify-center gap-2">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="size-4 text-[#B45217]"
+            aria-hidden="true"
+          >
+            <path d="M12 3 14 10 21 12 14 14 12 21 10 14 3 12 10 10Z" />
+          </svg>
+
+          <span class="text-xs font-semibold text-[#796A61]">
+            {{ translation.t('planner.hero.personalized') }}
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

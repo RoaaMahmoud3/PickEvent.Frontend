@@ -1,0 +1,608 @@
+<section
+  class="overflow-hidden rounded-4xl border border-white/70 bg-white/90 p-5 shadow-xl sm:p-8 lg:p-10 dark:border-(--theme-border) dark:bg-(--theme-surface) dark:shadow-black/20"
+  [attr.aria-busy]="isLoading() || state.busy()"
+>
+  <!-- Loading -->
+
+  @if (isLoading()) {
+    <div role="status" class="space-y-5">
+      <p class="text-sm font-medium text-gray-600 dark:text-gray-300">
+        {{ translation.t('planner.lookups.loading') }}
+      </p>
+
+      <app-skeleton variant="interest" [count]="3" />
+    </div>
+  }
+
+  <!-- Error -->
+
+  @else if (hasError()) {
+    <app-error-state
+      [title]="translation.t('planner.lookups.errorTitle')"
+      [message]="translation.t('planner.lookups.errorMessage')"
+      (retry)="loadLookups()"
+    />
+  }
+
+  <!-- Wizard -->
+
+  @else if (lookups()) {
+    <app-planner-progress [step]="state.step()" />
+
+    <fieldset class="min-w-0" [disabled]="state.busy()">
+      @switch (state.step()) {
+        <!-- ========================================
+             STEP 1: WHEN & WHERE
+             ======================================== -->
+
+        @case (1) {
+          <div class="planner-step">
+            <header class="mb-7">
+              <h2
+                class="text-2xl font-extrabold text-[#17233C] sm:text-3xl dark:text-(--theme-text)"
+              >
+                {{ translation.t('planner.whenWhere.title') }}
+              </h2>
+
+              <p class="mt-2 text-sm leading-relaxed text-gray-600 dark:text-gray-300">
+                {{ translation.t('planner.whenWhere.description') }}
+              </p>
+            </header>
+
+            <div class="grid gap-5 sm:grid-cols-2">
+              <!-- Date -->
+
+              <label class="space-y-2 sm:col-span-2">
+                <span class="planner-label">
+                  {{ translation.t('planner.date') }}
+                </span>
+
+                <input
+                  #dateInput
+                  type="date"
+                  [min]="today()"
+                  [value]="state.settings().date"
+                  [class]="fieldClass"
+                  (change)="updateDate(dateInput.value)"
+                />
+              </label>
+
+              <!-- City -->
+
+              <label class="space-y-2">
+                <span class="planner-label">
+                  {{ translation.t('planner.city') }}
+                </span>
+
+                <select #cityInput [class]="fieldClass" (change)="updateCity(cityInput.value)">
+                  <option value="0" disabled [selected]="state.settings().cityId === 0">
+                    {{ translation.t('planner.selectCity') }}
+                  </option>
+
+                  @for (city of cities(); track city.id) {
+                    <option [value]="city.id" [selected]="state.settings().cityId === city.id">
+                      {{ display.lookupName(city) }}
+                    </option>
+                  }
+                </select>
+              </label>
+
+              <!-- Area -->
+
+              <label class="space-y-2">
+                <span class="planner-label">
+                  {{ translation.t('planner.area') }}
+
+                  <span class="ms-1 text-xs font-normal text-gray-500 dark:text-gray-400">
+                    ({{ translation.t('common.optional') }})
+                  </span>
+                </span>
+
+                <select
+                  #areaInput
+                  [class]="fieldClass"
+                  [disabled]="!selectedCity() || state.busy()"
+                  (change)="updateArea(areaInput.value)"
+                >
+                  <option value="" [selected]="state.settings().areaId === null">
+                    {{ translation.t('planner.allAreas') }}
+                  </option>
+
+                  @for (area of areas(); track area.id) {
+                    <option [value]="area.id" [selected]="state.settings().areaId === area.id">
+                      {{ display.lookupName(area) }}
+                    </option>
+                  }
+                </select>
+              </label>
+
+              <!-- Start Time -->
+
+              <label class="space-y-2">
+                <span class="planner-label">
+                  {{ translation.t('planner.startTime') }}
+                </span>
+
+                <input
+                  #startInput
+                  type="time"
+                  step="60"
+                  [class]="fieldClass"
+                  [value]="timeInputValue(state.settings().startTime)"
+                  (change)="updateTime('startTime', startInput.value)"
+                />
+              </label>
+
+              <!-- End Time -->
+
+              <label class="space-y-2">
+                <span class="planner-label">
+                  {{ translation.t('planner.endTime') }}
+                </span>
+
+                <input
+                  #endInput
+                  type="time"
+                  step="60"
+                  [class]="fieldClass"
+                  [value]="timeInputValue(state.settings().endTime)"
+                  (change)="updateTime('endTime', endInput.value)"
+                />
+              </label>
+            </div>
+
+            <p class="planner-hint mt-4">
+              {{ translation.t('planner.cairoTime') }}
+            </p>
+          </div>
+        }
+
+        <!-- ========================================
+             STEP 2: GROUP & BUDGET
+             ======================================== -->
+
+        @case (2) {
+          <div class="planner-step">
+            <header class="mb-7">
+              <h2
+                class="text-2xl font-extrabold text-[#17233C] sm:text-3xl dark:text-(--theme-text)"
+              >
+                {{ translation.t('planner.groupBudget.title') }}
+              </h2>
+
+              <p class="mt-2 text-sm leading-relaxed text-gray-600 dark:text-gray-300">
+                {{ translation.t('planner.groupBudget.description') }}
+              </p>
+            </header>
+
+            <div class="grid gap-6 sm:grid-cols-2">
+              <!-- Number of People -->
+
+              <label class="space-y-2">
+                <span class="planner-label">
+                  {{ translation.t('planner.people') }}
+                </span>
+
+                <input
+                  #peopleInput
+                  type="number"
+                  inputmode="numeric"
+                  step="1"
+                  [min]="limits.minPeople"
+                  [max]="limits.maxPeople"
+                  [value]="state.settings().people || ''"
+                  [class]="fieldClass"
+                  aria-describedby="planner-people-hint"
+                  (input)="updatePeople(peopleInput)"
+                />
+
+                <span id="planner-people-hint" class="planner-hint">
+                  {{ translation.t('planner.peopleHint') }}
+                </span>
+              </label>
+
+              <!-- Total Budget -->
+
+              <label class="space-y-2">
+                <span class="planner-label">
+                  {{ translation.t('planner.budget') }}
+
+                  <span class="ms-1 text-xs font-normal text-gray-500 dark:text-gray-400">
+                    ({{ translation.t('common.optional') }})
+                  </span>
+                </span>
+
+                <input
+                  #budgetInput
+                  type="number"
+                  inputmode="decimal"
+                  min="0"
+                  step="0.01"
+                  [value]="state.settings().totalBudget ?? ''"
+                  [placeholder]="translation.t('planner.noBudgetLimit')"
+                  [class]="fieldClass"
+                  aria-describedby="planner-budget-hint"
+                  (input)="updateBudget(budgetInput)"
+                />
+
+                <span id="planner-budget-hint" class="planner-hint">
+                  {{ translation.t('planner.budgetHint') }}
+                </span>
+              </label>
+
+              <!-- Break -->
+
+              <label class="space-y-2">
+                <span class="planner-label">
+                  {{ translation.t('planner.break') }}
+                </span>
+
+                <select
+                  #breakInput
+                  [class]="fieldClass"
+                  aria-describedby="planner-break-hint"
+                  (change)="updateBreak(breakInput.value)"
+                >
+                  @for (minutes of breakOptions; track minutes) {
+                    <option
+                      [value]="minutes"
+                      [selected]="state.settings().breakMinutes === minutes"
+                    >
+                      {{
+                        minutes === 0
+                          ? translation.t('planner.noBreak')
+                          : translation.t('planner.minutes', {
+                              value: localeFormat.formatNumber(minutes),
+                            })
+                      }}
+                    </option>
+                  }
+                </select>
+
+                <span id="planner-break-hint" class="planner-hint">
+                  {{ translation.t('planner.breakHint') }}
+                </span>
+              </label>
+
+              <!-- Maximum Activities -->
+
+              <label class="space-y-2">
+                <span class="planner-label">
+                  {{ translation.t('planner.maxActivities') }}
+                </span>
+
+                <select
+                  #activitiesInput
+                  [class]="fieldClass"
+                  (change)="updateMaxActivities(activitiesInput.value)"
+                >
+                  @for (count of activityOptions; track count) {
+                    <option [value]="count" [selected]="state.settings().maxActivities === count">
+                      {{ localeFormat.formatNumber(count) }}
+                    </option>
+                  }
+                </select>
+              </label>
+            </div>
+          </div>
+        }
+
+        <!-- ========================================
+             STEP 3: PREFERENCES
+             ======================================== -->
+
+        @case (3) {
+          <div class="planner-step">
+            <header class="mb-7">
+              <h2
+                class="text-2xl font-extrabold text-[#17233C] sm:text-3xl dark:text-(--theme-text)"
+              >
+                {{ translation.t('planner.preferences.title') }}
+              </h2>
+
+              <p class="mt-2 text-sm leading-relaxed text-gray-600 dark:text-gray-300">
+                {{ translation.t('planner.preferences.description') }}
+              </p>
+            </header>
+
+            <!-- Mood Selection -->
+
+            <div class="mb-8">
+              <h3 class="planner-label mb-3">
+                {{ translation.t('planner.mood') }}
+              </h3>
+
+              <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <button
+                  type="button"
+                  class="planner-choice"
+                  [class]="state.settings().mood === null ? 'planner-choice-selected' : ''"
+                  [attr.aria-pressed]="state.settings().mood === null"
+                  (click)="selectMood(null)"
+                >
+                  {{ translation.t('planner.anyMood') }}
+                </button>
+
+                @for (mood of moods; track mood.value) {
+                  <button
+                    type="button"
+                    class="planner-choice"
+                    [class]="state.settings().mood === mood.value ? 'planner-choice-selected' : ''"
+                    [attr.aria-pressed]="state.settings().mood === mood.value"
+                    (click)="selectMood(mood.value)"
+                  >
+                    {{ moodLabel(mood.code) }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            <!-- Category Selection -->
+
+            <div>
+              <h3 class="planner-label mb-2">
+                {{ translation.t('planner.categories') }}
+              </h3>
+
+              <p class="planner-hint mb-4">
+                {{ translation.t('planner.categoriesHint') }}
+              </p>
+
+              @if (categories().length === 0) {
+                <p class="planner-hint">
+                  {{ translation.t('planner.categoriesEmpty') }}
+                </p>
+              } @else {
+                <div class="flex flex-wrap gap-2">
+                  @for (category of categories(); track category.id) {
+                    <button
+                      type="button"
+                      class="planner-chip"
+                      [class]="isCategorySelected(category.id) ? 'planner-chip-selected' : ''"
+                      [attr.aria-pressed]="isCategorySelected(category.id)"
+                      [disabled]="
+                        !isCategorySelected(category.id) &&
+                        state.settings().preferredCategoryIds.length >=
+                          limits.maxPreferredCategories
+                      "
+                      (click)="toggleCategory(category.id)"
+                    >
+                      {{ display.categoryName(category) }}
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- ========================================
+             STEP 4: PLANNING MODE
+             ======================================== -->
+
+        @case (4) {
+          <div class="planner-step">
+            <header class="mb-7">
+              <h2
+                class="text-2xl font-extrabold text-[#17233C] sm:text-3xl dark:text-(--theme-text)"
+              >
+                {{ translation.t('planner.mode.title') }}
+              </h2>
+
+              <p class="mt-2 text-sm leading-relaxed text-gray-600 dark:text-gray-300">
+                {{ translation.t('planner.mode.description') }}
+              </p>
+            </header>
+
+            <!-- Mode Cards -->
+
+            <div class="grid gap-4 sm:grid-cols-2">
+              <!-- Smart -->
+
+              <button
+                type="button"
+                class="planner-mode-card"
+                [class]="state.mode() === 'smart' ? 'planner-mode-selected' : ''"
+                [attr.aria-pressed]="state.mode() === 'smart'"
+                (click)="selectMode('smart')"
+              >
+                <span class="planner-mode-icon">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="size-7"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 3 14.5 9.5 21 12 14.5 14.5 12 21 9.5 14.5 3 12 9.5 9.5Z" />
+                    <path d="M20 2v4M18 4h4" />
+                  </svg>
+                </span>
+
+                <span class="mt-4 block text-xl font-extrabold">
+                  {{ translation.t('planner.mode.smart') }}
+                </span>
+
+                <span class="planner-hint mt-2">
+                  {{ translation.t('planner.mode.smartDescription') }}
+                </span>
+              </button>
+
+              <!-- Manual -->
+
+              <button
+                type="button"
+                class="planner-mode-card"
+                [class]="state.mode() === 'manual' ? 'planner-mode-selected' : ''"
+                [attr.aria-pressed]="state.mode() === 'manual'"
+                (click)="selectMode('manual')"
+              >
+                <span class="planner-mode-icon">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="size-7"
+                    aria-hidden="true"
+                  >
+                    <rect x="4" y="4" width="16" height="17" rx="3" />
+                    <path d="M8 2v5M16 2v5M4 10h16M8 14h3M8 17h6" />
+                  </svg>
+                </span>
+
+                <span class="mt-4 block text-xl font-extrabold">
+                  {{ translation.t('planner.mode.manual') }}
+                </span>
+
+                <span class="planner-hint mt-2">
+                  {{ translation.t('planner.mode.manualDescription') }}
+                </span>
+              </button>
+            </div>
+
+            <!-- Settings Summary -->
+
+            <section class="mt-7 rounded-3xl bg-[#F7F0E7] p-5 dark:bg-(--theme-surface-muted)">
+              <h3 class="planner-label mb-4">
+                {{ translation.t('planner.summary') }}
+              </h3>
+
+              <dl class="grid grid-cols-2 gap-5 sm:grid-cols-3">
+                <div>
+                  <dt class="planner-hint">
+                    {{ translation.t('planner.date') }}
+                  </dt>
+
+                  <dd class="planner-summary-value">
+                    {{ localeFormat.formatDateKey(state.settings().date) }}
+                  </dd>
+                </div>
+
+                <div>
+                  <dt class="planner-hint">
+                    {{ translation.t('planner.city') }}
+                  </dt>
+
+                  <dd class="planner-summary-value">
+                    {{ display.lookupName(selectedCity()) }}
+                  </dd>
+                </div>
+
+                <div>
+                  <dt class="planner-hint">
+                    {{ translation.t('planner.area') }}
+                  </dt>
+
+                  <dd class="planner-summary-value">
+                    {{
+                      selectedArea()
+                        ? display.lookupName(selectedArea())
+                        : translation.t('planner.allAreas')
+                    }}
+                  </dd>
+                </div>
+
+                <div>
+                  <dt class="planner-hint">
+                    {{ translation.t('planner.people') }}
+                  </dt>
+
+                  <dd class="planner-summary-value">
+                    {{ localeFormat.formatNumber(state.settings().people) }}
+                  </dd>
+                </div>
+
+                <div>
+                  <dt class="planner-hint">
+                    {{ translation.t('planner.budget') }}
+                  </dt>
+
+                  <dd class="planner-summary-value">
+                    {{
+                      state.settings().totalBudget === null
+                        ? translation.t('planner.noBudgetLimit')
+                        : localeFormat.formatCurrency(state.settings().totalBudget ?? 0, 'EGP')
+                    }}
+                  </dd>
+                </div>
+
+                <div>
+                  <dt class="planner-hint">
+                    {{ translation.t('planner.maxActivities') }}
+                  </dt>
+
+                  <dd class="planner-summary-value">
+                    {{ localeFormat.formatNumber(state.settings().maxActivities) }}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+
+            <p class="planner-hint mt-5">
+              {{ translation.t('planner.reservationNotice') }}
+            </p>
+          </div>
+        }
+      }
+
+      <!-- ========================================
+           VALIDATION ERRORS
+           ======================================== -->
+
+      @if (errors().length > 0) {
+        <div
+          role="alert"
+          class="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200"
+        >
+          <ul class="list-disc space-y-1 ps-5">
+            @for (error of errors(); track error) {
+              <li>
+                {{ translation.t(error) }}
+              </li>
+            }
+          </ul>
+        </div>
+      }
+
+      <!-- ========================================
+           WIZARD NAVIGATION
+           ======================================== -->
+
+      <footer
+        class="mt-8 flex items-center justify-between gap-3 border-t border-[#EADFD5] pt-6 dark:border-(--theme-border)"
+      >
+        <button
+          type="button"
+          class="rounded-2xl px-5 py-3 text-sm font-bold text-[#17233C] transition hover:bg-[#F7F0E7] disabled:cursor-not-allowed disabled:opacity-40 dark:text-(--theme-text) dark:hover:bg-(--theme-surface-muted)"
+          [disabled]="state.step() === 1 || state.busy()"
+          (click)="previous()"
+        >
+          {{ translation.t('common.back') }}
+        </button>
+
+        <button
+          type="button"
+          class="rounded-2xl bg-[#F07A24] px-6 py-3 text-sm font-bold text-white shadow-md transition hover:bg-[#D96519] disabled:cursor-not-allowed disabled:opacity-50 sm:px-8"
+          [disabled]="state.busy()"
+          (click)="next()"
+        >
+          @if (state.step() < 4) {
+            {{ translation.t('common.next') }}
+          } @else {
+            {{
+              state.mode() === 'smart'
+                ? translation.t('planner.generate')
+                : translation.t('planner.startManual')
+            }}
+          }
+        </button>
+      </footer>
+    </fieldset>
+  }
+</section>

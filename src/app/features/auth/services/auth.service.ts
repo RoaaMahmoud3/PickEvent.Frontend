@@ -1,6 +1,9 @@
 import { DOCUMENT } from '@angular/common';
+
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+
 import { Router } from '@angular/router';
 
 import {
@@ -10,6 +13,8 @@ import {
   catchError,
   defer,
   finalize,
+  firstValueFrom,
+  from,
   map,
   of,
   shareReplay,
@@ -23,6 +28,7 @@ import { CookieService } from 'ngx-cookie-service';
 import { environment } from '../../../../environments/environment';
 
 import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
+
 import { TranslationService } from '../../../core/services/translation.service';
 
 import type { TranslationKey } from '../../../core/localization/translations';
@@ -82,6 +88,7 @@ interface RefreshRequest {
 export class SessionChangedError extends Error {
   constructor() {
     super('Authentication session has changed.');
+
     this.name = 'SessionChangedError';
   }
 }
@@ -93,6 +100,8 @@ export class SessionChangedError extends Error {
 const SESSION_COOKIE = 'pickevent-auth-session';
 
 const SESSION_CHANGE_KEY = 'pickevent-session-change';
+
+const REFRESH_LOCK_NAME = 'pickevent-auth-refresh';
 
 const REQUEST_TIMEOUT = 20000;
 
@@ -114,11 +123,17 @@ export class AuthService {
   // ========================================
 
   private readonly http = inject(HttpClient);
+
   private readonly cookies = inject(CookieService);
+
   private readonly document = inject(DOCUMENT);
+
   private readonly destroyRef = inject(DestroyRef);
+
   private readonly router = inject(Router);
+
   private readonly feedback = inject(UiFeedbackService);
+
   private readonly translation = inject(TranslationService);
 
   // ========================================
@@ -138,6 +153,10 @@ export class AuthService {
   private loginAttempt = 0;
 
   private isReloading = false;
+
+  // ========================================
+  // INITIALIZATION
+  // ========================================
 
   constructor() {
     this.activeSessionId = this.readStoredSession()?.id ?? null;
@@ -181,6 +200,10 @@ export class AuthService {
     }
   }
 
+  // ========================================
+  // USER ID CLAIM
+  // ========================================
+
   private readUserId(claims: Record<string, unknown> | null): number | null {
     const value = claims?.['sub'];
 
@@ -196,6 +219,10 @@ export class AuthService {
 
     return Number.isSafeInteger(id) && id > 0 ? id : null;
   }
+
+  // ========================================
+  // ROLE CLAIM
+  // ========================================
 
   private readRole(claims: Record<string, unknown> | null): string | null {
     const value =
@@ -251,8 +278,8 @@ export class AuthService {
   private getCurrentSession(): StoredSession | null {
     const session = this.readStoredSession();
 
-    // Never adopt a different account's session
-    // without reloading the current application.
+    // Never adopt another account without
+    // reloading the current application.
 
     return session && session.id === this.activeSessionId && !this.isReloading ? session : null;
   }
@@ -325,7 +352,9 @@ export class AuthService {
   getSessionContext(): AuthSessionContext {
     return {
       version: this.getSessionVersion(),
+
       userId: this.getUserId(),
+
       sessionId: this.activeSessionId,
     };
   }
@@ -371,9 +400,6 @@ export class AuthService {
 
     this.advanceSession();
 
-    // Prevent an old page from operating under
-    // a newly authenticated account.
-
     this.document.defaultView?.location.reload();
 
     return false;
@@ -397,10 +423,12 @@ export class AuthService {
     };
 
     window.addEventListener('storage', onStorage);
+
     window.addEventListener('focus', onFocus);
 
     this.destroyRef.onDestroy(() => {
       window.removeEventListener('storage', onStorage);
+
       window.removeEventListener('focus', onFocus);
 
       this.sessionChanges.complete();
@@ -425,6 +453,7 @@ export class AuthService {
 
   private isUsableToken(token: string | null, skewSeconds = 0): boolean {
     const claims = this.decodeToken(token);
+
     const expiresAt = claims?.['exp'];
 
     return (
@@ -513,9 +542,13 @@ export class AuthService {
 
             const session: StoredSession = {
               id: identifier,
+
               accessToken: response.accessToken,
+
               refreshToken: response.refreshToken,
+
               fullName: response.fullName,
+
               rememberMe,
             };
 
@@ -567,17 +600,58 @@ export class AuthService {
 
     return {
       accessToken: session.accessToken,
+
       refreshToken: session.refreshToken,
+
       accessTokenExpiresAt: date.toISOString(),
     };
   }
 
   // ========================================
-  // REFRESH TOKEN
+  // CROSS-TAB REFRESH LOCK
   // ========================================
 
-  refreshToken(session = this.getSessionContext()): Observable<RefreshTokenResponse> {
+  private executeWithRefreshLock(
+    session: AuthSessionContext,
+    originalRefreshToken: string,
+  ): Observable<RefreshTokenResponse> {
     return defer(() => {
+      if (!this.checkTabSession() || !this.isCurrentSession(session)) {
+        return throwError(() => new SessionChangedError());
+      }
+
+      const locks = this.document.defaultView?.navigator.locks;
+
+      // Preserve compatibility with browsers
+      // that do not support the Web Locks API.
+
+      if (!locks) {
+        return this.executeRefresh(session, originalRefreshToken);
+      }
+
+      // Keep the lock until the refresh response
+      // has been validated and stored.
+
+      return from(
+        locks.request(REFRESH_LOCK_NAME, { mode: 'exclusive' }, () =>
+          firstValueFrom(this.executeRefresh(session, originalRefreshToken)),
+        ),
+      );
+    });
+  }
+
+  // ========================================
+  // EXECUTE TOKEN REFRESH
+  // ========================================
+
+  private executeRefresh(
+    session: AuthSessionContext,
+    originalRefreshToken: string,
+  ): Observable<RefreshTokenResponse> {
+    return defer(() => {
+      // The session may have changed
+      // while waiting for the browser lock.
+
       if (
         !this.checkTabSession() ||
         !this.isCurrentSession(session) ||
@@ -587,11 +661,8 @@ export class AuthService {
         return throwError(() => new SessionChangedError());
       }
 
-      const existing = this.refreshRequest;
-
-      if (existing && this.isCurrentSession(existing.session)) {
-        return existing.request$;
-      }
+      // Read the latest cookie after
+      // acquiring the browser lock.
 
       const stored = this.getCurrentSession();
 
@@ -599,24 +670,38 @@ export class AuthService {
         return throwError(() => new SessionChangedError());
       }
 
+      // Another tab may have refreshed
+      // while this request was waiting.
+
+      if (stored.refreshToken !== originalRefreshToken && this.hasUsableAccessToken()) {
+        const current = this.getCurrentTokenResponse();
+
+        if (current) {
+          return of(current);
+        }
+      }
+
       const refreshToken = stored.refreshToken;
 
       const userId = session.userId;
 
-      const request$: Observable<RefreshTokenResponse> = this.http
+      return this.http
         .post<RefreshTokenResponse>(`${environment.apiBaseUrl}/auth/refresh`, { refreshToken })
         .pipe(
           timeout(REQUEST_TIMEOUT),
 
           map((response) => {
+            // Never write a refresh response
+            // into a different session.
+
             if (!this.isCurrentSession(session)) {
               this.revokeUnusedToken(response?.refreshToken);
 
               throw new SessionChangedError();
             }
 
-            // Another tab may have refreshed
-            // the same session already.
+            // Protect against unexpected external
+            // token rotation or unsupported locks.
 
             if (this.getRefreshToken() !== refreshToken) {
               const current = this.getCurrentTokenResponse();
@@ -635,7 +720,9 @@ export class AuthService {
 
               this.writeSession({
                 ...stored,
+
                 accessToken: response.accessToken,
+
                 refreshToken: response.refreshToken,
               });
 
@@ -646,8 +733,8 @@ export class AuthService {
               throw error;
             }
 
-            // Session ID and version remain
-            // unchanged during token rotation.
+            // Session identity remains unchanged
+            // during normal token rotation.
           }),
 
           catchError((error: unknown) => {
@@ -655,8 +742,8 @@ export class AuthService {
               return throwError(() => new SessionChangedError());
             }
 
-            // Recover an already rotated token
-            // from the same session, if available.
+            // Recover a token that was already
+            // rotated by another compatible client.
 
             if (
               error instanceof HttpErrorResponse &&
@@ -674,21 +761,62 @@ export class AuthService {
 
             return throwError(() => error);
           }),
-
-          finalize(() => {
-            if (this.refreshRequest?.request$ === request$) {
-              this.refreshRequest = null;
-            }
-          }),
-
-          shareReplay({
-            bufferSize: 1,
-            refCount: false,
-          }),
         );
+    });
+  }
+
+  // ========================================
+  // SINGLE-FLIGHT REFRESH
+  // ========================================
+
+  refreshToken(session = this.getSessionContext()): Observable<RefreshTokenResponse> {
+    return defer(() => {
+      if (
+        !this.checkTabSession() ||
+        !this.isCurrentSession(session) ||
+        session.userId === null ||
+        !session.sessionId
+      ) {
+        return throwError(() => new SessionChangedError());
+      }
+
+      // Share refresh requests within
+      // the current application instance.
+
+      const existing = this.refreshRequest;
+
+      if (existing && this.isCurrentSession(existing.session)) {
+        return existing.request$;
+      }
+
+      const stored = this.getCurrentSession();
+
+      if (!stored) {
+        return throwError(() => new SessionChangedError());
+      }
+
+      const originalRefreshToken = stored.refreshToken;
+
+      const request$: Observable<RefreshTokenResponse> = this.executeWithRefreshLock(
+        session,
+        originalRefreshToken,
+      ).pipe(
+        finalize(() => {
+          if (this.refreshRequest?.request$ === request$) {
+            this.refreshRequest = null;
+          }
+        }),
+
+        shareReplay({
+          bufferSize: 1,
+
+          refCount: false,
+        }),
+      );
 
       this.refreshRequest = {
         session,
+
         request$,
       };
 
@@ -756,8 +884,8 @@ export class AuthService {
       message = 'auth.error.server';
     }
 
-    // Do not automatically retry a rotation
-    // whose outcome could not be confirmed.
+    // Do not automatically retry a refresh
+    // with an uncertain server outcome.
 
     this.expireSession(session, message);
   }
@@ -804,10 +932,11 @@ export class AuthService {
 
     this.revokeUnusedToken(refreshToken);
 
-    this.feedback.warning(this.translation.t(message), this.translation.t('auth.login.pageTitle'));
+    this.feedback.warning(
+      this.translation.t(message),
 
-    // Centralize expiration navigation so that
-    // request cancellation cannot prevent it.
+      this.translation.t('auth.login.pageTitle'),
+    );
 
     void this.router
       .navigate(['/login'], {
@@ -853,7 +982,7 @@ export class AuthService {
 
     const refreshToken = this.getRefreshToken();
 
-    // Local logout is immediate.
+    // Local logout remains immediate.
 
     this.clearTokens();
 

@@ -1,0 +1,200 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+/* ========================================
+   HERO SURFACE
+   ======================================== */
+
+.planner-hero {
+  background: linear-gradient(
+    115deg,
+    #c57250 0%,
+    #de5d62 46%,
+    #ac3f57 100%
+  );
+}
+
+.hero-orbit {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 50%;
+}
+
+.hero-orbit-one {
+  inset-block-start: -180px;
+  inset-inline-end: -130px;
+  width: 490px;
+  height: 490px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.hero-orbit-two {
+  inset-block-end: -240px;
+  inset-inline-start: -150px;
+  width: 450px;
+  height: 450px;
+  background: rgba(255, 240, 218, 0.06);
+}
+
+/* ========================================
+   CTA
+   ======================================== */
+
+.hero-cta {
+  transition:
+    transform 180ms ease,
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.hero-cta:hover {
+  transform: translateY(-3px);
+  background: #ffffff;
+  box-shadow: 0 12px 28px rgba(73, 25, 38, 0.2);
+}
+
+.hero-cta:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 5px;
+}
+
+/* ========================================
+   ILLUSTRATIVE TIMELINE
+   ======================================== */
+
+.preview-stage {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  place-items: center;
+  padding: 1.25rem 1rem;
+}
+
+.preview-decoration {
+  position: absolute;
+  width: min(80%, 340px);
+  height: 88%;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 30px;
+  background: rgba(255, 255, 255, 0.08);
+  transform: rotate(-7deg);
+}
+
+.preview-card {
+  position: relative;
+  width: min(100%, 350px);
+  padding: 1.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 28px;
+  background: #fffaf6;
+  box-shadow: 0 22px 50px rgba(81, 33, 42, 0.24);
+  transform: rotate(3deg);
+}
+
+.preview-row {
+  min-height: 58px;
+}
+
+.preview-morning {
+  background: #fce4cd;
+  color: #ab5a30;
+}
+
+.preview-afternoon {
+  background: #f6dcd9;
+  color: #ac3f57;
+}
+
+.preview-evening {
+  background: #e7ebd8;
+  color: #57734b;
+}
+
+.preview-number {
+  display: grid;
+  width: 31px;
+  height: 31px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.65);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+/* ========================================
+   RTL
+   ======================================== */
+
+:host-context([dir='rtl']) .preview-card {
+  transform: rotate(-3deg);
+}
+
+:host-context([dir='rtl']) .preview-decoration {
+  transform: rotate(7deg);
+}
+
+/* ========================================
+   DARK MODE
+   ======================================== */
+
+:host-context(.dark) .planner-hero {
+  background: linear-gradient(
+    120deg,
+    #a94728,
+    #842d44,
+    #4c284d
+  );
+}
+
+:host-context(.dark) .preview-card {
+  background: #f7f0e7;
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.28);
+}
+
+/* ========================================
+   RESPONSIVE
+   ======================================== */
+
+@media (max-width: 1023px) {
+  .preview-stage {
+    padding-block: 0.5rem 1rem;
+  }
+
+  .preview-card {
+    width: min(100%, 400px);
+    transform: none;
+  }
+
+  :host-context([dir='rtl']) .preview-card {
+    transform: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .preview-card {
+    padding: 1rem;
+  }
+
+  .preview-decoration {
+    display: none;
+  }
+}
+
+/* ========================================
+   REDUCED MOTION
+   ======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-cta {
+    transition: none;
+  }
+
+  .hero-cta:hover {
+    transform: none;
+  }
+}

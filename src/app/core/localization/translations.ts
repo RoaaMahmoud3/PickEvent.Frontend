@@ -13,23 +13,21 @@ import { interestsEn, interestsAr } from './interests.translations';
 import { exploreEn, exploreAr } from './explore.translations';
 import { forYouEn, forYouAr } from './for-you.translations';
 import { chatbotEn, chatbotAr } from './chatbot.translations';
+import { dayPlannerEn, dayPlannerAr } from './day-planner.translations';
+import {  dayPlannerResultsEn,  dayPlannerResultsAr} from './day-planner-results.translations';
+import {  dayPlannerManualEn,  dayPlannerManualAr} from './day-planner-manual.translations';
+import {  dayPlannerBasketEn,  dayPlannerBasketAr} from './day-planner-basket.translations';
 
 import { adminOverviewEn, adminOverviewAr } from './admin-overview.translations';
 import { adminCategoriesEn, adminCategoriesAr } from './admin-categories.translations';
 import { adminLocationEn, adminLocationAr } from './admin-location.translations';
 import { adminEventsEn, adminEventsAr } from './admin-events.translations';
 
-import {
-  adminBookingConfigurationEn,
-  adminBookingConfigurationAr,
-} from './admin-booking-configuration.translations';
+import { adminBookingConfigurationEn,  adminBookingConfigurationAr} from './admin-booking-configuration.translations';
 
 import { adminRecurrenceEn, adminRecurrenceAr } from './admin-recurrence.translations';
 
-import {
-  adminSchedulingBookingsEn,
-  adminSchedulingBookingsAr,
-} from './admin-scheduling-bookings.translations';
+import {  adminSchedulingBookingsEn,  adminSchedulingBookingsAr} from './admin-scheduling-bookings.translations';
 
 import { authEn, authAr } from './auth.translations';
 
@@ -193,6 +191,10 @@ const en = {
   ...exploreEn,
   ...forYouEn,
   ...chatbotEn,
+  ...dayPlannerEn,
+  ...dayPlannerResultsEn,
+  ...dayPlannerManualEn,
+  ...dayPlannerBasketEn,
 
   // Admin features
   ...adminOverviewEn,
@@ -364,6 +366,10 @@ const ar: Record<TranslationKey, string> = {
   ...exploreAr,
   ...forYouAr,
   ...chatbotAr,
+  ...dayPlannerAr,
+  ...dayPlannerResultsAr,
+  ...dayPlannerManualAr,
+  ...dayPlannerBasketAr,
 
   // Admin features
   ...adminOverviewAr,
