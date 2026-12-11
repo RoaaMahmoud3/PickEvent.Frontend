@@ -41,14 +41,17 @@ import { DAY_PLANNER_LIMITS } from '../../constants/day-planner.constants';
 
 import { PlannerIssuesComponent } from '../planner-issues/planner-issues.component';
 import { PlannerActivityEditorComponent } from '../planner-activity-editor/planner-activity-editor.component';
+import { PlannerTransitionComponent } from '../planner-transition/planner-transition.component';
 
 import type { PlannerEditTarget } from '../../models/day-planner-manual.model';
 
 import type {
+  DayPlanResponse,
   PlannerIssue,
   PlannerOptionResponse,
   PlannerOptionsResponse,
   PlannerSelection,
+  PlannerTransitionResponse,
 } from '../../models/day-planner.model';
 
 @Component({
@@ -60,6 +63,7 @@ import type {
     ErrorStateComponent,
     PlannerIssuesComponent,
     PlannerActivityEditorComponent,
+    PlannerTransitionComponent,
   ],
   templateUrl: './planner-options.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -109,6 +113,8 @@ export class PlannerOptionsComponent implements OnChanges {
 
   private readonly reloadVersion = signal(0);
 
+  private completedQueryKey: string | null = null;
+
   // ========================================
   // EDITOR STATE
   // ========================================
@@ -120,6 +126,8 @@ export class PlannerOptionsComponent implements OnChanges {
   protected readonly validationErrors = signal<string[] | null>(null);
 
   protected readonly editRejected = signal(false);
+
+  private readonly rejectedPlan = signal<DayPlanResponse | null>(null);
 
   private editorRevision: number | null = null;
 
@@ -148,6 +156,18 @@ export class PlannerOptionsComponent implements OnChanges {
   protected readonly handleImageError = handleImageError;
 
   // ========================================
+  // REJECTED TRAVEL TRANSITIONS
+  // ========================================
+
+  protected readonly rejectedTransitions = computed(() =>
+    (this.rejectedPlan()?.transitions ?? []).filter((transition) => transition.isFeasible !== true),
+  );
+
+  protected readonly usesLiveTraffic = computed(
+    () => this.rejectedPlan()?.usesLiveTraffic ?? false,
+  );
+
+  // ========================================
   // REACTIVE OPTIONS REQUEST
   // ========================================
 
@@ -155,9 +175,9 @@ export class PlannerOptionsComponent implements OnChanges {
     effect((onCleanup) => {
       const revision = this.state.revision();
 
-      this.language.languageVersion();
+      const languageVersion = this.language.languageVersion();
 
-      this.reloadVersion();
+      const reloadVersion = this.reloadVersion();
 
       const busy = this.state.busy();
 
@@ -173,6 +193,16 @@ export class PlannerOptionsComponent implements OnChanges {
         return;
       }
 
+      const queryKey = JSON.stringify([
+        revision,
+        languageVersion,
+        reloadVersion,
+        eventId,
+        pageNumber,
+        target?.eventId ?? null,
+        target?.mode ?? null,
+      ]);
+
       untracked(() => {
         // Never submit an editor based on
         // an outdated draft revision.
@@ -181,13 +211,34 @@ export class PlannerOptionsComponent implements OnChanges {
           this.closeEditor();
         }
 
+        if (blocked) {
+          this.completedQueryKey = null;
+
+          this.response.set(null);
+
+          this.requestErrors.set(null);
+
+          return;
+        }
+
+        // Returning from a failed validation does not
+        // automatically require another options request.
+        //
+        // Reuse only the current component response
+        // for the exact same query and draft revision.
+
+        if (
+          this.completedQueryKey === queryKey &&
+          (this.response() !== null || this.requestErrors() !== null)
+        ) {
+          return;
+        }
+
+        this.completedQueryKey = null;
+
         this.response.set(null);
 
         this.requestErrors.set(null);
-
-        if (blocked) {
-          return;
-        }
 
         const context = this.state.beginOptionsRequest();
 
@@ -215,6 +266,8 @@ export class PlannerOptionsComponent implements OnChanges {
           .subscribe({
             next: (result) => {
               if (this.state.isCurrentOptionsRequest(context)) {
+                this.completedQueryKey = queryKey;
+
                 this.response.set(result);
               }
             },
@@ -224,6 +277,8 @@ export class PlannerOptionsComponent implements OnChanges {
                 this.state.isCurrentOptionsRequest(context) &&
                 !(error instanceof SessionChangedError)
               ) {
+                this.completedQueryKey = queryKey;
+
                 this.requestErrors.set(this.plannerDisplay.errorCodes(error));
               }
             },
@@ -289,7 +344,8 @@ export class PlannerOptionsComponent implements OnChanges {
       this.state.optionsLoading() ||
       !result ||
       page < 1 ||
-      page > result.totalPages
+      page > result.totalPages ||
+      page === this.pageNumber()
     ) {
       return;
     }
@@ -300,7 +356,7 @@ export class PlannerOptionsComponent implements OnChanges {
   }
 
   protected retry(): void {
-    if (!this.state.busy()) {
+    if (!this.state.busy() && !this.state.optionsLoading()) {
       this.reloadVersion.update((value) => value + 1);
     }
   }
@@ -323,11 +379,7 @@ export class PlannerOptionsComponent implements OnChanges {
 
     this.editorRevision = this.state.revision();
 
-    this.validationIssues.set([]);
-
-    this.validationErrors.set(null);
-
-    this.editRejected.set(false);
+    this.clearValidationFeedback();
 
     this.editingOption.set(option);
   }
@@ -337,11 +389,21 @@ export class PlannerOptionsComponent implements OnChanges {
 
     this.editorRevision = null;
 
+    this.clearValidationFeedback();
+  }
+
+  // ========================================
+  // CLEAR OUTDATED EDITOR FEEDBACK
+  // ========================================
+
+  protected clearValidationFeedback(): void {
     this.validationIssues.set([]);
 
     this.validationErrors.set(null);
 
     this.editRejected.set(false);
+
+    this.rejectedPlan.set(null);
   }
 
   // ========================================
@@ -360,6 +422,8 @@ export class PlannerOptionsComponent implements OnChanges {
     ) {
       return;
     }
+
+    this.clearValidationFeedback();
 
     // Ensure the submitted selection
     // matches the chosen server option.
@@ -381,6 +445,8 @@ export class PlannerOptionsComponent implements OnChanges {
     if (proposedDraft.some((activity) => activity.eventId === selection.eventId)) {
       this.editRejected.set(true);
 
+      this.validationErrors.set(['DayPlanner.DuplicateEvent']);
+
       return;
     }
 
@@ -389,14 +455,10 @@ export class PlannerOptionsComponent implements OnChanges {
     if (proposedDraft.length > this.state.settings().maxActivities) {
       this.editRejected.set(true);
 
+      this.validationErrors.set(['DayPlanner.ActivityLimitExceeded']);
+
       return;
     }
-
-    this.validationIssues.set([]);
-
-    this.validationErrors.set(null);
-
-    this.editRejected.set(false);
 
     const context = this.state.beginRequest('validate');
 
@@ -448,12 +510,20 @@ export class PlannerOptionsComponent implements OnChanges {
           }
 
           // Keep the previous plan untouched.
+          // Display the proposed plan's problems
+          // inside the editor only.
 
           this.editRejected.set(true);
 
+          this.rejectedPlan.set(structuredClone(response));
+
           this.validationIssues.set(
             response.issues.filter(
-              (issue) => issue.eventId === null || issue.eventId === selection.eventId,
+              (issue) =>
+                issue.eventId === null ||
+                issue.eventId === selection.eventId ||
+                issue.severity === 'Error' ||
+                issue.severity === 'RequiresInput',
             ),
           );
         },
@@ -469,14 +539,58 @@ export class PlannerOptionsComponent implements OnChanges {
   }
 
   // ========================================
-  // DISPLAY HELPERS
+  // OPTION ELIGIBILITY DISPLAY
   // ========================================
 
+  protected requiresTravelValidation(option: PlannerOptionResponse): boolean {
+    return (
+      option.requiresTravelValidation === true ||
+      option.issues.some((issue) => issue.code === 'DayPlanner.TravelNotChecked')
+    );
+  }
+
   protected eligibility(option: PlannerOptionResponse): string {
+    if (option.eligibility === 'Ready' && this.requiresTravelValidation(option)) {
+      return this.translation.t('planner.travel.pending');
+    }
+
     return this.translation.t(`planner.manual.${option.eligibility}` as TranslationKey);
   }
 
   protected optionKey(option: PlannerOptionResponse): string {
     return [option.event.id, option.session?.id ?? 'none', option.package?.id ?? 'none'].join(':');
+  }
+
+  // ========================================
+  // REJECTED TRANSITION DISPLAY
+  // ========================================
+
+  protected transitionKey(transition: PlannerTransitionResponse): string {
+    return [
+      `${transition.fromEventId}:${transition.fromSessionId ?? 'event'}`,
+      `${transition.toEventId}:${transition.toSessionId ?? 'event'}`,
+    ].join('>');
+  }
+
+  protected routeLabel(transition: PlannerTransitionResponse): string {
+    return this.translation.t('planner.travel.routeLabel', {
+      from: this.activityName(transition.fromEventId),
+
+      to: this.activityName(transition.toEventId),
+    });
+  }
+
+  private activityName(eventId: number): string {
+    const activity = this.rejectedPlan()?.activities.find(
+      (item) => item.selection.eventId === eventId,
+    );
+
+    if (activity) {
+      return this.display.title(activity.event);
+    }
+
+    return this.translation.t('planner.timeline.eventId', {
+      id: this.localeFormat.formatNumber(eventId),
+    });
   }
 }

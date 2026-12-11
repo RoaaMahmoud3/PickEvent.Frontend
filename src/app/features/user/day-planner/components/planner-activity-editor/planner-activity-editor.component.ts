@@ -65,6 +65,8 @@ export class PlannerActivityEditorComponent implements OnChanges {
 
   readonly cancel = output<void>();
 
+  readonly selectionChanged = output<void>();
+
   // ========================================
   // EDITOR STATE
   // ========================================
@@ -183,10 +185,25 @@ export class PlannerActivityEditorComponent implements OnChanges {
       return;
     }
 
-    this.selection.update((current) => ({
+    const current = this.selection();
+
+    const keys = Object.keys(changes) as (keyof PlannerSelection)[];
+
+    const hasChanges = keys.some((key) => current[key] !== changes[key]);
+
+    if (!hasChanges) {
+      return;
+    }
+
+    this.selection.set({
       ...current,
       ...changes,
-    }));
+    });
+
+    // Previous validation feedback belongs to
+    // the previously submitted selection.
+
+    this.selectionChanged.emit();
   }
 
   protected updateQuantity(value: number): void {
@@ -205,6 +222,13 @@ export class PlannerActivityEditorComponent implements OnChanges {
     field: 'plannedStart' | 'plannedEnd' | 'confirmedOpeningStart' | 'confirmedOpeningEnd',
     value: string,
   ): void {
+    // Fixed activity start times cannot
+    // be changed through the manual editor.
+
+    if (field === 'plannedStart' && this.isFixedStart()) {
+      return;
+    }
+
     this.patch({
       [field]: this.normalizeTime(value),
     });
@@ -310,6 +334,9 @@ export class PlannerActivityEditorComponent implements OnChanges {
     if (!this.isInputValid()) {
       return;
     }
+
+    // Travel feasibility must be checked
+    // by the backend, not the editor.
 
     this.save.emit(structuredClone(this.selection()));
   }

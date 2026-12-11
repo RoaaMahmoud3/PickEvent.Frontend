@@ -58,6 +58,23 @@ export const dayPlannerManualEn = {
     'I confirm that everyone in the group meets the applicable restrictions.',
   'planner.editor.confirmationNotice':
     'Your confirmations do not represent independent verification by PickEvent.',
+
+  // Age restrictions
+  'planner.age.title': 'Age restriction',
+  'planner.age.minimum': 'Minimum age: {age} years',
+  'planner.age.badge': '{age}+',
+  'planner.age.requirement':
+    'All participants must be at least {age} years old to attend this activity.',
+  'planner.age.confirmation':
+    'I confirm that all participants are at least {age} years old and that I am responsible for ensuring compliance with this age restriction.',
+  'planner.age.required':
+    'Confirm that all participants meet the minimum age requirement of {age} years.',
+  'planner.age.confirmed': 'Age requirement acknowledged',
+  'planner.age.editHint':
+    'Edit this activity to confirm the age requirement before adding it to your basket.',
+  'planner.age.lockedHint': 'Unlock and edit this activity to confirm the age requirement.',
+  'planner.age.notice':
+    'The activity provider may verify participants’ ages and refuse admission if the requirements are not met.',
 } as const;
 
 export const dayPlannerManualAr: Record<keyof typeof dayPlannerManualEn, string> = {
@@ -115,4 +132,18 @@ export const dayPlannerManualAr: Record<keyof typeof dayPlannerManualEn, string>
   'planner.editor.restrictions': 'بأكد إن كل أفراد المجموعة مستوفين الشروط المطلوبة.',
   'planner.editor.confirmationNotice':
     'التأكيدات اللي بتقدمها مش معناها إن PickEvent تحقق منها بشكل مستقل.',
+
+  // Age restrictions
+  'planner.age.title': 'شروط السن',
+  'planner.age.minimum': 'الحد الأدنى للسن: {age} سنة',
+  'planner.age.badge': '{age}+',
+  'planner.age.requirement': 'يشترط ألا يقل عمر أي من المشاركين في النشاط عن {age} سنة.',
+  'planner.age.confirmation':
+    'أقر بأن عمر جميع المشاركين لا يقل عن {age} سنة، وأتحمل مسؤولية التأكد من الالتزام بشرط السن.',
+  'planner.age.required': 'أكد إن جميع المشاركين مستوفون للحد الأدنى للسن، وهو {age} سنة.',
+  'planner.age.confirmed': 'تم الإقرار بشرط السن',
+  'planner.age.editHint': 'عدّل النشاط لتأكيد شرط السن قبل إضافته للسلة.',
+  'planner.age.lockedHint': 'الغي تثبيت النشاط وعدّله لتأكيد شرط السن.',
+  'planner.age.notice':
+    'يحق لمقدم النشاط التحقق من أعمار المشاركين ورفض الدخول في حالة عدم استيفاء الشروط.',
 };

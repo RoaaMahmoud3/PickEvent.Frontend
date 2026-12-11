@@ -21,10 +21,10 @@ export const dayPlannerResultsEn = {
   'planner.workspace.newPlan': 'Start a new plan',
   'planner.workspace.regenerate': 'Regenerate',
   'planner.workspace.validate': 'Check my plan',
-  'planner.workspace.generating': 'Creating your personalized plan...',
-  'planner.workspace.validating': 'Checking availability and prices...',
+  'planner.workspace.generating': 'Finding activities and planning your travel...',
+  'planner.workspace.validating': 'Checking your schedule, travel, availability and prices...',
   'planner.workspace.stale':
-    'Your plan has changed. Check it again to refresh prices and availability.',
+    'Your plan or selection has changed. Check it again to refresh the relevant validation results.',
   'planner.workspace.lockedError':
     'Some locked activities no longer fit your plan. Your previous draft has been preserved.',
   'planner.workspace.empty': 'Your timeline is empty.',
@@ -32,9 +32,9 @@ export const dayPlannerResultsEn = {
   'planner.workspace.error': 'We could not complete this planning request.',
   'planner.workspace.manualPreview': 'Browse activities',
   'planner.workspace.manualHint':
-    'Available options for your selected day. Activity editing and selection will be enabled in the next implementation stage.',
+    'Available options for your selected day. Choose activities and check their compatibility with your plan.',
   'planner.workspace.basketPending':
-    'Adding activities to the basket will be enabled in the basket integration stage.',
+    'Your selected activities must pass validation before being added to the basket.',
 
   // Timeline
   'planner.timeline.title': 'Your timeline',
@@ -53,6 +53,39 @@ export const dayPlannerResultsEn = {
   'planner.timeline.gap': '{value} min between activities',
   'planner.timeline.added': 'Already added',
   'planner.timeline.uncertain': 'Check basket first',
+
+  // Travel transitions
+  'planner.travel.title': 'Between activities',
+  'planner.travel.driving': 'Estimated drive',
+  'planner.travel.distance': 'Distance',
+  'planner.travel.rest': 'Required rest time',
+  'planner.travel.safety': 'Safety allowance',
+  'planner.travel.extraFree': 'Extra free time',
+  'planner.travel.requiredGap': 'Required gap',
+  'planner.travel.actualGap': 'Scheduled gap',
+  'planner.travel.shortfall': 'Additional time needed',
+  'planner.travel.kilometers': '{value} km',
+  'planner.travel.sameLocation': 'Same verified location',
+  'planner.travel.feasible': 'Fits your schedule',
+  'planner.travel.conflict': 'Schedule conflict',
+  'planner.travel.pending': 'Travel needs verification',
+  'planner.travel.pendingDescription':
+    'Check your plan to calculate the travel time between these activities.',
+  'planner.travel.trafficNotice':
+    'Estimated driving time without live traffic. Actual travel time may vary.',
+  'planner.travel.overlap': 'Activities overlap by {value} min.',
+  'planner.travel.verifiedNotice': 'Travel estimates are available for the current plan.',
+  'planner.travel.unverifiedNotice': 'Some travel transitions still need verification.',
+  'planner.travel.selectedTitle': 'Travel between selected activities',
+  'planner.travel.selectedDescription':
+    'Skipping activities may create different travel requirements for your purchase selection.',
+  'planner.travel.selectedPending':
+    'Check your plan to verify travel between your selected activities.',
+  'planner.travel.selectedValid':
+    'The selected activity timeline fits the estimated travel requirements.',
+  'planner.travel.selectedInvalid':
+    'The selected activity timeline needs attention before purchase.',
+  'planner.travel.routeLabel': '{from} → {to}',
 
   // Schedule types
   'planner.schedule.FixedTime': 'Fixed time',
@@ -156,7 +189,7 @@ export const dayPlannerResultsEn = {
   'DayPlanner.PartialPlan': 'Fewer activities fit than the requested maximum.',
   'DayPlanner.ManualInputAvailable':
     'Some activities may become available through manual planning.',
-  'DayPlanner.SearchLimited': 'The planning search reached its processing limit.',
+  'DayPlanner.SearchLimited': 'The planning search was limited to a smaller set of possibilities.',
   'DayPlanner.NoAlternativePlan': 'No suitable alternative was found.',
   'DayPlanner.BasketQuantityExceeded':
     'The quantity would exceed availability with your existing basket.',
@@ -170,6 +203,23 @@ export const dayPlannerResultsEn = {
   'DayPlanner.DraftNeedsResolution': 'Resolve the current draft issues first.',
   'DayPlanner.Busy': 'Too many planning requests. Please try again later.',
   'DayPlanner.Timeout': 'Planning took too long. Try narrower settings.',
+
+  // Location and travel issues
+  'DayPlanner.UnknownLocation':
+    'An activity location could not be identified. Its travel time cannot be verified.',
+  'DayPlanner.AmbiguousLocation': 'The exact activity location could not be confirmed.',
+  'DayPlanner.NoTravelRoute': 'No suitable driving route was found between these activities.',
+  'DayPlanner.TravelUnavailable':
+    'Travel information is unavailable. Try checking your plan again.',
+  'DayPlanner.TravelTimeout': 'Travel calculation took too long. Please try again.',
+  'DayPlanner.TravelQuotaExceeded':
+    'The travel service has reached its request limit. Please try again later.',
+  'DayPlanner.TravelSearchLimited':
+    'Some travel routes could not be checked within the planning limits.',
+  'DayPlanner.TravelNotChecked':
+    'Travel time has not been fully verified. It must be checked before confirming your plan.',
+  'DayPlanner.InsufficientTravelTime':
+    'There is not enough time for travel, rest and the safety allowance.',
 } as const;
 
 export const dayPlannerResultsAr: Record<keyof typeof dayPlannerResultsEn, string> = {
@@ -194,17 +244,16 @@ export const dayPlannerResultsAr: Record<keyof typeof dayPlannerResultsEn, strin
   'planner.workspace.newPlan': 'ابدأ خطة جديدة',
   'planner.workspace.regenerate': 'جهّز خطة تانية',
   'planner.workspace.validate': 'راجع الخطة',
-  'planner.workspace.generating': 'جاري تجهيز خطتك...',
-  'planner.workspace.validating': 'جاري مراجعة التوافر والأسعار...',
-  'planner.workspace.stale': 'خطتك اتغيرت. راجعها تاني لتحديث الأسعار والتوافر.',
+  'planner.workspace.generating': 'جاري اختيار الأنشطة وحساب أوقات التنقل...',
+  'planner.workspace.validating': 'جاري مراجعة المواعيد والتنقل والتوافر والأسعار...',
+  'planner.workspace.stale': 'خطتك أو اختياراتك اتغيرت. راجعها تاني لتحديث نتائج التحقق.',
   'planner.workspace.lockedError': 'بعض الأنشطة المثبتة مبقتش مناسبة للخطة. احتفظنا بخطتك السابقة.',
   'planner.workspace.empty': 'جدولك لسه فاضي.',
   'planner.workspace.noMatches': 'جرّب فترة أطول أو منطقة مختلفة أو ميزانية تانية.',
   'planner.workspace.error': 'معرفناش نكمل طلب التخطيط.',
   'planner.workspace.manualPreview': 'تصفح الأنشطة',
-  'planner.workspace.manualHint':
-    'دي الاختيارات المتاحة ليومك. تعديل الأنشطة واختيارها هيتفعّل في مرحلة التنفيذ التالية.',
-  'planner.workspace.basketPending': 'إضافة الأنشطة للسلة هتتفعّل في مرحلة ربط السلة.',
+  'planner.workspace.manualHint': 'اختار الأنشطة المناسبة ليومك وتأكد من توافقها مع خطتك.',
+  'planner.workspace.basketPending': 'لازم نراجع الأنشطة المختارة قبل إضافتها للسلة.',
 
   // Timeline
   'planner.timeline.title': 'جدول يومك',
@@ -223,6 +272,35 @@ export const dayPlannerResultsAr: Record<keyof typeof dayPlannerResultsEn, strin
   'planner.timeline.gap': '{value} دقيقة بين الأنشطة',
   'planner.timeline.added': 'تمت الإضافة',
   'planner.timeline.uncertain': 'راجع السلة الأول',
+
+  // Travel transitions
+  'planner.travel.title': 'بين الأنشطة',
+  'planner.travel.driving': 'وقت التنقل التقديري',
+  'planner.travel.distance': 'المسافة',
+  'planner.travel.rest': 'وقت الراحة المطلوب',
+  'planner.travel.safety': 'وقت احتياطي',
+  'planner.travel.extraFree': 'وقت فراغ إضافي',
+  'planner.travel.requiredGap': 'الفاصل الزمني المطلوب',
+  'planner.travel.actualGap': 'الفاصل الزمني في الجدول',
+  'planner.travel.shortfall': 'وقت إضافي مطلوب',
+  'planner.travel.kilometers': '{value} كم',
+  'planner.travel.sameLocation': 'نفس المكان بعد التحقق',
+  'planner.travel.feasible': 'مناسب لجدولك',
+  'planner.travel.conflict': 'تعارض في المواعيد',
+  'planner.travel.pending': 'التنقل محتاج مراجعة',
+  'planner.travel.pendingDescription': 'راجع خطتك لحساب وقت التنقل بين الأنشطة دي.',
+  'planner.travel.trafficNotice':
+    'وقت التنقل بالعربية تقديري ومن غير حساب الزحام الحالي. الوقت الفعلي ممكن يختلف.',
+  'planner.travel.overlap': 'الأنشطة متداخلة لمدة {value} دقيقة.',
+  'planner.travel.verifiedNotice': 'تقديرات التنقل متاحة للخطة الحالية.',
+  'planner.travel.unverifiedNotice': 'بعض الانتقالات بين الأنشطة لسه محتاجة مراجعة.',
+  'planner.travel.selectedTitle': 'التنقل بين الأنشطة المختارة للحجز',
+  'planner.travel.selectedDescription':
+    'تخطي بعض الأنشطة ممكن يغيّر وقت التنقل بين الأنشطة اللي اخترتها للحجز.',
+  'planner.travel.selectedPending': 'راجع الخطة للتأكد من التنقل بين الأنشطة المختارة.',
+  'planner.travel.selectedValid': 'مواعيد الأنشطة المختارة مناسبة لوقت التنقل التقديري.',
+  'planner.travel.selectedInvalid': 'مواعيد الأنشطة المختارة محتاجة مراجعة قبل الحجز.',
+  'planner.travel.routeLabel': 'من {from} إلى {to}',
 
   // Schedule types
   'planner.schedule.FixedTime': 'موعد ثابت',
@@ -325,7 +403,7 @@ export const dayPlannerResultsAr: Record<keyof typeof dayPlannerResultsEn, strin
   'DayPlanner.NoMatches': 'مفيش أنشطة مطابقة لاختياراتك.',
   'DayPlanner.PartialPlan': 'عدد الأنشطة المناسبة أقل من الحد المطلوب.',
   'DayPlanner.ManualInputAvailable': 'بعض الأنشطة ممكن تكون متاحة بالتخطيط اليدوي.',
-  'DayPlanner.SearchLimited': 'عملية البحث وصلت للحد الأقصى للمعالجة.',
+  'DayPlanner.SearchLimited': 'تم البحث في مجموعة محدودة من الاختيارات الممكنة.',
   'DayPlanner.NoAlternativePlan': 'مفيش خطة بديلة مناسبة.',
   'DayPlanner.BasketQuantityExceeded': 'الكمية مع التذاكر الموجودة في السلة هتتجاوز التوافر.',
   'DayPlanner.BasketSessionDemandExceeded': 'إجمالي طلبات الموعد يتجاوز التوافر.',
@@ -338,4 +416,16 @@ export const dayPlannerResultsAr: Record<keyof typeof dayPlannerResultsEn, strin
   'DayPlanner.DraftNeedsResolution': 'حل مشاكل الخطة الحالية الأول.',
   'DayPlanner.Busy': 'فيه طلبات تخطيط كتير. حاول تاني بعد شوية.',
   'DayPlanner.Timeout': 'التخطيط استغرق وقت طويل. جرّب اختيارات أضيق.',
+
+  // Location and travel issues
+  'DayPlanner.UnknownLocation': 'معرفناش نحدد مكان أحد الأنشطة لحساب وقت التنقل.',
+  'DayPlanner.AmbiguousLocation': 'معرفناش نتأكد من الموقع الدقيق للنشاط.',
+  'DayPlanner.NoTravelRoute': 'مفيش طريق مناسب بالعربية بين الأنشطة دي.',
+  'DayPlanner.TravelUnavailable': 'معلومات التنقل غير متاحة حاليًا. جرّب تراجع خطتك تاني.',
+  'DayPlanner.TravelTimeout': 'حساب وقت التنقل استغرق وقت طويل. حاول تاني.',
+  'DayPlanner.TravelQuotaExceeded': 'خدمة التنقل وصلت للحد الأقصى للطلبات. حاول في وقت لاحق.',
+  'DayPlanner.TravelSearchLimited': 'معرفناش نراجع كل طرق التنقل ضمن حدود التخطيط.',
+  'DayPlanner.TravelNotChecked': 'وقت التنقل لسه محتاج مراجعة قبل اعتماد خطتك.',
+  'DayPlanner.InsufficientTravelTime':
+    'الوقت بين الأنشطة مش كفاية للتنقل والراحة والوقت الاحتياطي.',
 };

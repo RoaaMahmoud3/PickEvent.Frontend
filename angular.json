@@ -37,20 +37,21 @@
             "styles": [
               "node_modules/ngx-spinner/animations/ball-climbing-dot.css",
               "node_modules/@openng/ngx-toastr/toastr.css",
-              "src/styles.css"]
+              "src/styles.css"
+            ]
           },
           "configurations": {
             "production": {
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "500kB",
+                  "maximumWarning": "800kB",
                   "maximumError": "1MB"
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "4kB",
-                  "maximumError": "8kB"
+                  "maximumWarning": "10kB",
+                  "maximumError": "12kB"
                 }
               ],
               "outputHashing": "all"

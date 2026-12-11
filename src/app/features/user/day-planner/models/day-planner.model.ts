@@ -34,6 +34,23 @@ export type PlannerAlternativeType =
 export type PlannerPageUnit = 'Events' | 'Selections';
 
 // ========================================
+// TRAVEL TYPES
+// ========================================
+
+export type PlannerTravelStatus =
+  | 'NotChecked'
+  | 'Success'
+  | 'LocationNotFound'
+  | 'AmbiguousLocation'
+  | 'NoRoute'
+  | 'Timeout'
+  | 'QuotaExceeded'
+  | 'ProviderUnavailable'
+  | 'SearchLimited';
+
+export type PlannerTransportMode = 'Drive';
+
+// ========================================
 // PLANNER SETTINGS
 // ========================================
 
@@ -219,6 +236,38 @@ export interface PlannerActivityResponse {
 }
 
 // ========================================
+// TRAVEL TRANSITION RESPONSE
+// ========================================
+
+export interface PlannerTransitionResponse {
+  fromEventId: number;
+
+  fromSessionId: number | null;
+
+  toEventId: number;
+
+  toSessionId: number | null;
+
+  travelStatus: PlannerTravelStatus;
+
+  travelMinutes: number | null;
+
+  distanceMeters: number | null;
+
+  safetyMinutes: number | null;
+
+  breakMinutes: number;
+
+  actualGapMinutes: number;
+
+  requiredGapMinutes: number | null;
+
+  extraFreeMinutes: number | null;
+
+  isFeasible: boolean | null;
+}
+
+// ========================================
 // DAY PLAN RESPONSE
 // ========================================
 
@@ -258,6 +307,22 @@ export interface DayPlanResponse {
   selectedEventIds: number[];
 
   selectedTotalPrice: number;
+
+  // ========================================
+  // TRAVEL INFORMATION
+  // ========================================
+
+  transitions: PlannerTransitionResponse[];
+
+  selectedTransitions: PlannerTransitionResponse[];
+
+  isTravelVerified: boolean;
+
+  isSelectedTimelineValid: boolean | null;
+
+  travelMode: PlannerTransportMode;
+
+  usesLiveTraffic: boolean;
 
   currency: string;
 
@@ -306,6 +371,8 @@ export interface PlannerOptionResponse {
   issues: PlannerIssue[];
 
   requiredInputs: string[];
+
+  requiresTravelValidation: boolean;
 }
 
 // ========================================

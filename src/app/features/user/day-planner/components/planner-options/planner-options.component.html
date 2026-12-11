@@ -55,13 +55,36 @@
         [previousSelection]="previousSelection()"
         [disabled]="state.busy()"
         (save)="apply($event)"
+        (selectionChanged)="clearValidationFeedback()"
         (cancel)="closeEditor()"
       />
+
+      <!-- Validation progress -->
+
+      @if (state.isValidating()) {
+        <div
+          role="status"
+          class="mt-4 flex items-center gap-3 rounded-xl bg-[#FBF4ED] p-4 dark:bg-(--theme-surface-muted)"
+        >
+          <span
+            class="size-4 shrink-0 animate-spin rounded-full border-2 border-orange-200 border-t-[#F07A24] motion-reduce:animate-none dark:border-orange-500/20 dark:border-t-orange-300"
+            aria-hidden="true"
+          ></span>
+
+          <p class="text-sm font-semibold text-[#98603B] dark:text-orange-200">
+            {{ translation.t('planner.workspace.validating') }}
+          </p>
+        </div>
+      }
+
+      <!-- ========================================
+           REJECTED MANUAL EDIT
+           ======================================== -->
 
       @if (editRejected()) {
         <div
           role="alert"
-          class="mt-4 space-y-3 rounded-xl border border-red-200 p-4 dark:border-red-500/30"
+          class="mt-4 space-y-4 rounded-xl border border-red-200 p-4 dark:border-red-500/30"
         >
           <p class="text-sm font-bold text-red-700 dark:text-red-300">
             {{ translation.t('planner.manual.rejected') }}
@@ -73,6 +96,20 @@
             <p class="text-sm text-red-700 dark:text-red-300">
               {{ plannerDisplay.issue(code) }}
             </p>
+          }
+
+          <!-- Travel problems in the proposed draft -->
+
+          @if (rejectedTransitions().length > 0) {
+            <div class="space-y-3">
+              @for (transition of rejectedTransitions(); track transitionKey(transition)) {
+                <app-planner-transition
+                  [transition]="transition"
+                  [routeLabel]="routeLabel(transition)"
+                  [usesLiveTraffic]="usesLiveTraffic()"
+                />
+              }
+            </div>
           }
         </div>
       }
@@ -140,15 +177,18 @@
                 />
 
                 <div class="flex flex-1 flex-col p-4">
+                  <!-- Eligibility -->
+
                   <div class="mb-3 flex flex-wrap items-center gap-2">
                     <span
                       class="rounded-full px-2.5 py-1 text-xs font-bold"
                       [class]="
-                        option.eligibility === 'Ready'
-                          ? 'bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300'
-                          : option.eligibility === 'RequiresInput'
+                        option.eligibility === 'Unavailable'
+                          ? 'bg-gray-100 text-gray-600 dark:bg-(--theme-surface-muted) dark:text-gray-300'
+                          : option.eligibility === 'RequiresInput' ||
+                              requiresTravelValidation(option)
                             ? 'bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-200'
-                            : 'bg-gray-100 text-gray-600 dark:bg-(--theme-surface-muted) dark:text-gray-300'
+                            : 'bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300'
                       "
                     >
                       {{ eligibility(option) }}
@@ -225,7 +265,7 @@
                     @if (result.pageUnit === 'Events') {
                       <button
                         type="button"
-                        [disabled]="state.busy()"
+                        [disabled]="state.busy() || state.optionsLoading()"
                         (click)="openEvent(option.event.id)"
                         class="w-full rounded-xl bg-[#F7F0E7] px-4 py-3 text-sm font-bold text-[#17233C] disabled:opacity-50 dark:bg-(--theme-surface-muted) dark:text-(--theme-text)"
                       >
@@ -234,7 +274,11 @@
                     } @else {
                       <button
                         type="button"
-                        [disabled]="state.busy() || option.eligibility === 'Unavailable'"
+                        [disabled]="
+                          state.busy() ||
+                          state.optionsLoading() ||
+                          option.eligibility === 'Unavailable'
+                        "
                         (click)="chooseOption(option)"
                         class="w-full rounded-xl bg-[#F07A24] px-4 py-3 text-sm font-bold text-white hover:bg-[#D96519] disabled:cursor-not-allowed disabled:opacity-40"
                       >
@@ -253,11 +297,11 @@
         @if (result.totalPages > 1) {
           <nav
             [attr.aria-label]="translation.t('pagination.label')"
-            class="mt-6 flex flex-wrap items-center justify-center gap-4"
+            class="mt-6 flex flex-wrap items-center justify-between gap-4 sm:justify-center"
           >
             <button
               type="button"
-              [disabled]="result.pageNumber <= 1 || state.busy()"
+              [disabled]="result.pageNumber <= 1 || state.busy() || state.optionsLoading()"
               (click)="changePage(result.pageNumber - 1)"
               class="rounded-xl bg-[#F7F0E7] px-4 py-2.5 text-sm font-bold disabled:opacity-40 dark:bg-(--theme-surface-muted)"
             >
@@ -272,7 +316,9 @@
 
             <button
               type="button"
-              [disabled]="result.pageNumber >= result.totalPages || state.busy()"
+              [disabled]="
+                result.pageNumber >= result.totalPages || state.busy() || state.optionsLoading()
+              "
               (click)="changePage(result.pageNumber + 1)"
               class="rounded-xl bg-[#F7F0E7] px-4 py-2.5 text-sm font-bold disabled:opacity-40 dark:bg-(--theme-surface-muted)"
             >

@@ -31,10 +31,11 @@ export const dayPlannerEn = {
   'planner.budget': 'Total budget',
   'planner.budgetHint': 'Leave empty for no budget limit. Enter zero for free activities only.',
   'planner.noBudgetLimit': 'No budget limit',
-  'planner.break': 'Break between activities',
-  'planner.breakHint': 'Allow time to rest or travel between activities.',
+  'planner.break': 'Rest time between activities',
+  'planner.breakHint':
+    'Choose how long you want to rest. Driving time and a 5-minute allowance for travel between different locations are calculated separately.',
   'planner.minutes': '{value} min',
-  'planner.noBreak': 'No break',
+  'planner.noBreak': 'No additional rest',
   'planner.maxActivities': 'Maximum activities',
   'planner.activitiesCount': '{value} activities',
 
@@ -61,15 +62,15 @@ export const dayPlannerEn = {
   'planner.mode.description': 'Choose a personalized plan or build your own day.',
   'planner.mode.smart': 'Plan it for me',
   'planner.mode.smartDescription':
-    'Get a personalized schedule based on your preferences, availability and budget.',
+    'Get a personalized schedule based on your preferences, availability, travel time and budget.',
   'planner.mode.manual': "I'll plan it myself",
   'planner.mode.manualDescription':
-    'Choose activities and build your own schedule with availability and timeline checks.',
+    'Choose activities and build your own schedule with availability, travel and timeline checks.',
   'planner.summary': 'Your day at a glance',
   'planner.generate': 'Generate my plan',
   'planner.startManual': 'Start planning',
   'planner.reservationNotice':
-    'Planning does not reserve tickets. Availability will be checked again before adding activities to your basket.',
+    'Planning does not reserve tickets. Availability and travel compatibility will be checked again before adding activities to your basket.',
 
   // Loading and errors
   'planner.lookups.loading': 'Loading planning options...',
@@ -119,16 +120,17 @@ export const dayPlannerAr: Record<keyof typeof dayPlannerEn, string> = {
 
   // Step 2
   'planner.groupBudget.title': 'هتخرج مع كام شخص؟',
-  'planner.groupBudget.description': 'حدد عدد الأشخاص والميزانية والوقت المناسب بين الأنشطة.',
+  'planner.groupBudget.description': 'حدد عدد الأشخاص والميزانية ووقت الراحة المناسب ليك.',
   'planner.people': 'عدد الأشخاص',
   'planner.peopleHint': 'من شخص واحد إلى ٢٠ شخص.',
   'planner.budget': 'الميزانية الإجمالية',
   'planner.budgetHint': 'سيبها فاضية لو مفيش حد للميزانية، أو اكتب صفر للأنشطة المجانية فقط.',
   'planner.noBudgetLimit': 'بدون حد للميزانية',
   'planner.break': 'وقت الراحة بين الأنشطة',
-  'planner.breakHint': 'سيب وقت للراحة أو التنقل بين الأنشطة.',
+  'planner.breakHint':
+    'اختار الوقت اللي تحب ترتاح فيه. وقت التنقل بالعربية وخمس دقايق احتياطية بين الأماكن المختلفة بيتحسبوا بشكل منفصل.',
   'planner.minutes': '{value} دقيقة',
-  'planner.noBreak': 'بدون وقت راحة',
+  'planner.noBreak': 'بدون راحة إضافية',
   'planner.maxActivities': 'الحد الأقصى للأنشطة',
   'planner.activitiesCount': 'عدد الأنشطة: {value}',
 
@@ -153,14 +155,16 @@ export const dayPlannerAr: Record<keyof typeof dayPlannerEn, string> = {
   'planner.mode.title': 'تحب تخطط ليومك إزاي؟',
   'planner.mode.description': 'اختار خطة مخصصة ليك أو رتّب يومك بنفسك.',
   'planner.mode.smart': 'خطط لي يومي',
-  'planner.mode.smartDescription': 'هنرتّب لك جدول يناسب اهتماماتك والوقت المتاح وميزانيتك.',
+  'planner.mode.smartDescription':
+    'هنرتّب لك جدول يناسب اهتماماتك والوقت المتاح ووقت التنقل وميزانيتك.',
   'planner.mode.manual': 'هخطط بنفسي',
-  'planner.mode.manualDescription': 'اختار الأنشطة بنفسك مع التحقق من التوافر والمواعيد.',
+  'planner.mode.manualDescription':
+    'اختار الأنشطة بنفسك مع التحقق من التوافر والمواعيد ووقت التنقل.',
   'planner.summary': 'ملخص يومك',
   'planner.generate': 'جهّز لي خطتي',
   'planner.startManual': 'ابدأ التخطيط',
   'planner.reservationNotice':
-    'التخطيط مش حجز للتذاكر. هنراجع التوافر مرة تانية قبل إضافة الأنشطة للسلة.',
+    'التخطيط مش حجز للتذاكر. هنراجع التوافر وتوافق أوقات التنقل مرة تانية قبل إضافة الأنشطة للسلة.',
 
   // Loading and errors
   'planner.lookups.loading': 'جاري تحميل اختيارات التخطيط...',
