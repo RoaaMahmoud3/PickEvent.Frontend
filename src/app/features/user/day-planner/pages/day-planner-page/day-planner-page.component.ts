@@ -7,18 +7,17 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
-
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-
 import { RouterLink } from '@angular/router';
-
 import { finalize } from 'rxjs';
 
-import { SessionChangedError } from '../../../../auth/services/auth.service';
+import { AuthService, SessionChangedError } from '../../../../auth/services/auth.service';
 
 import { TranslationService } from '../../../../../core/services/translation.service';
 import { LocaleFormatService } from '../../../../../core/services/locale-format.service';
 import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
+
+import type { TranslationKey } from '../../../../../core/localization/translations';
 
 import { SkeletonComponent } from '../../../../../shared/components/skeleton/skeleton.component';
 import { ErrorStateComponent } from '../../../../../shared/components/error-state/error-state.component';
@@ -31,9 +30,10 @@ import { DayPlannerBasketService } from '../../services/day-planner-basket.servi
 import { PlannerBasketSummaryComponent } from '../../components/planner-basket-summary/planner-basket-summary.component';
 import { PlannerWizardComponent } from '../../components/planner-wizard/planner-wizard.component';
 import { PlannerTimelineComponent } from '../../components/planner-timeline/planner-timeline.component';
-import { PlannerBudgetSummaryComponent } from '../../components/planner-budget-summary/planner-budget-summary.component';
 import { PlannerIssuesComponent } from '../../components/planner-issues/planner-issues.component';
 import { PlannerOptionsComponent } from '../../components/planner-options/planner-options.component';
+
+import { PLANNER_CITIES } from '../../constants/day-planner.constants';
 
 import type { PlannerIssue, PlannerMode } from '../../models/day-planner.model';
 
@@ -48,7 +48,6 @@ type RetryOperation = 'generate' | 'validate';
     RouterLink,
     PlannerWizardComponent,
     PlannerTimelineComponent,
-    PlannerBudgetSummaryComponent,
     PlannerIssuesComponent,
     PlannerOptionsComponent,
     PlannerBasketSummaryComponent,
@@ -59,107 +58,217 @@ type RetryOperation = 'generate' | 'validate';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DayPlannerPageComponent implements OnInit {
-  // ========================================
-  // DEPENDENCIES
-  // ========================================
-
   protected readonly state = inject(DayPlannerStateService);
-
   protected readonly translation = inject(TranslationService);
-
   protected readonly localeFormat = inject(LocaleFormatService);
-
   protected readonly plannerDisplay = inject(DayPlannerDisplayService);
-
-  private readonly api = inject(DayPlannerService);
-
   protected readonly purchase = inject(DayPlannerBasketService);
 
+  private readonly api = inject(DayPlannerService);
+  private readonly auth = inject(AuthService);
   private readonly feedback = inject(UiFeedbackService);
-
   private readonly destroyRef = inject(DestroyRef);
 
-  // ========================================
-  // REQUEST STATE
-  // ========================================
-
   protected readonly requestErrors = signal<string[] | null>(null);
+  protected readonly reviewRequired = signal(false);
 
   private readonly retryOperation = signal<RetryOperation>('generate');
 
-  // ========================================
-  // MANUAL PLANNING
-  // ========================================
-
   protected readonly manualPanelOpen = signal(false);
-
   protected readonly manualTarget = signal<PlannerEditTarget | null>(null);
 
-  // ========================================
-  // PLAN STATUS
-  // ========================================
+  protected readonly cityName = computed(() => {
+    const city = PLANNER_CITIES.find((item) => item.id === this.state.settings().cityId);
 
-  protected readonly isSelectionChanged = computed(() => {
+    return city ? this.translation.t(city.nameKey) : '';
+  });
+
+  protected readonly activityLimitReached = computed(
+    () => this.state.draft().length >= this.state.settings().maxActivities,
+  );
+
+  // Generation outcomes
+
+  protected readonly generationOutcome = computed<TranslationKey | null>(() => {
     const plan = this.state.plan();
 
-    if (!plan?.validatedAtUtc) {
-      return false;
+    if (
+      !plan ||
+      this.reviewRequired() ||
+      this.state.rejectedGeneration() !== null ||
+      plan.validatedAtUtc !== null
+    ) {
+      return null;
     }
 
-    const current = new Set(this.state.selectedEventIds());
+    switch (plan.status) {
+      case 'PartialPlan':
+        return 'planner.workspace.partialOutcome';
 
-    return (
-      current.size !== plan.selectedEventIds.length ||
-      plan.selectedEventIds.some((id) => !current.has(id))
-    );
+      case 'NoMatches':
+        return 'planner.status.NoMatches';
+
+      default:
+        return null;
+    }
   });
+
+  protected readonly searchNotice = computed<TranslationKey | null>(() => {
+    const plan = this.state.plan();
+
+    if (
+      !plan ||
+      plan.validatedAtUtc !== null ||
+      this.reviewRequired() ||
+      this.state.rejectedGeneration() !== null
+    ) {
+      return null;
+    }
+
+    if (
+      plan.status !== 'Generated' &&
+      plan.status !== 'PartialPlan' &&
+      plan.status !== 'NoMatches'
+    ) {
+      return null;
+    }
+
+    const searchCodes = new Set(
+      plan.issues.filter((issue) => issue.scope === 'Search').map((issue) => issue.code),
+    );
+
+    // Present at most one useful search notice.
+    // Individual excluded candidates are diagnostics, not plan failures.
+
+    if (plan.alternativeType === 'Repeated' || searchCodes.has('DayPlanner.NoAlternativePlan')) {
+      return 'DayPlanner.NoAlternativePlan';
+    }
+
+    if (plan.searchLimited || searchCodes.has('DayPlanner.SearchLimited')) {
+      return 'DayPlanner.SearchLimited';
+    }
+
+    if (searchCodes.has('DayPlanner.ManualInputAvailable') && !this.activityLimitReached()) {
+      return 'DayPlanner.ManualInputAvailable';
+    }
+
+    return null;
+  });
+
+  // Page-level issues only
 
   protected readonly planIssues = computed<PlannerIssue[]>(() => {
     const plan = this.state.plan();
 
-    if (!plan) {
+    if (!plan || this.state.rejectedGeneration() !== null) {
       return [];
     }
 
+    const draftIds = new Set(this.state.draft().map((selection) => selection.eventId));
+
     return plan.issues.filter((issue) => {
-      // Do not present old basket validation
-      // results as current after selection changes.
+      if (issue.scope !== 'Plan') {
+        return false;
+      }
+
+      // Timeline rows own activity-scoped issues.
+      // Their transitions own matching travel problems.
+
+      if (issue.eventId !== null && draftIds.has(issue.eventId)) {
+        return false;
+      }
+
+      // The unified summary owns price-completeness and expense notices.
 
       if (
-        this.isSelectionChanged() &&
-        (issue.code.startsWith('DayPlanner.Basket') ||
-          issue.code === 'DayPlanner.AlreadyInBasket' ||
-          issue.code === 'DayPlanner.OtherBasketItems')
+        issue.code === 'DayPlanner.EstimatedTotalExcludesExtras' ||
+        issue.code === 'DayPlanner.TotalExcludesUnresolved'
       ) {
         return false;
       }
 
-      // Activity-specific issues are
-      // displayed on their own cards.
+      if (
+        issue.code === 'DayPlanner.BudgetExceeded' &&
+        !plan.isWithinBudget &&
+        plan.remainingBudget !== null
+      ) {
+        return false;
+      }
 
-      const activity = plan.activities.find((item) => item.selection.eventId === issue.eventId);
+      if (issue.code === 'DayPlanner.NoActivities' && !this.state.hasDraft()) {
+        return false;
+      }
 
-      return !activity?.issues.some(
-        (existing) => existing.code === issue.code && existing.severity === issue.severity,
-      );
+      return true;
     });
   });
 
-  // ========================================
-  // INITIALIZATION
-  // ========================================
+  protected readonly rejectedIssues = computed<PlannerIssue[]>(() => {
+    const rejected = this.state.rejectedGeneration();
+
+    if (!rejected) {
+      return [];
+    }
+
+    const seen = new Set<string>();
+
+    return rejected.issues.filter((issue) => {
+      if (issue.scope !== 'Plan') {
+        return false;
+      }
+
+      // Failed generation feedback must describe planning problems,
+      // not optional purchase-related age confirmation.
+
+      if (
+        issue.code === 'DayPlanner.AgeConfirmationRequired' &&
+        issue.severity === 'RequiresInput'
+      ) {
+        return false;
+      }
+
+      if (
+        issue.code === 'DayPlanner.EstimatedTotalExcludesExtras' ||
+        issue.code === 'DayPlanner.TotalExcludesUnresolved'
+      ) {
+        return false;
+      }
+
+      const key = JSON.stringify([issue.code, issue.severity, issue.limit, issue.actual]);
+
+      if (seen.has(key)) {
+        return false;
+      }
+
+      seen.add(key);
+
+      return true;
+    });
+  });
+
+  protected readonly stickySummary = computed(
+    () =>
+      !this.purchase.hasMutationOutcomes() &&
+      this.state.uncertainKeys().length === 0 &&
+      this.purchase.currentPurchaseIssues().length === 0,
+  );
 
   ngOnInit(): void {
     this.state.synchronizeSession();
 
-    if (this.state.workspaceOpen() && this.state.mode() === 'manual') {
+    this.auth.sessionChanges$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.requestErrors.set(null);
+      this.reviewRequired.set(false);
+      this.manualPanelOpen.set(false);
+      this.manualTarget.set(null);
+    });
+
+    if (this.state.workspaceOpen() && this.state.mode() === 'manual' && !this.state.hasDraft()) {
       this.manualPanelOpen.set(true);
     }
   }
 
-  // ========================================
-  // START PLANNING
-  // ========================================
+  // Planning operations
 
   protected startPlanning(mode: PlannerMode): void {
     if (this.state.busy()) {
@@ -167,7 +276,6 @@ export class DayPlannerPageComponent implements OnInit {
     }
 
     this.state.setMode(mode);
-
     this.state.setWorkspaceOpen(true);
 
     if (mode === 'smart') {
@@ -177,56 +285,47 @@ export class DayPlannerPageComponent implements OnInit {
     }
   }
 
-  // ========================================
-  // SMART GENERATION
-  // ========================================
-
   protected generate(): void {
     if (this.state.busy()) {
       return;
     }
 
     this.closeManual();
-
     this.state.setMode('smart');
-
     this.requestErrors.set(null);
-
     this.retryOperation.set('generate');
 
     const context = this.state.beginRequest('generate');
 
     this.api
       .generate({
-        settings: this.state.settings(),
-
-        lockedActivities: this.state.lockedActivities(),
-
-        previousActivities: this.state.draft(),
+        settings: structuredClone(this.state.settings()),
+        lockedActivities: structuredClone(this.state.lockedActivities()),
+        previousActivities: structuredClone(this.state.draft()),
       })
       .pipe(
         takeUntilDestroyed(this.destroyRef),
-
-        finalize(() => {
-          this.state.finishRequest(context);
-        }),
+        finalize(() => this.state.finishRequest(context)),
       )
       .subscribe({
         next: (response) => {
-          this.state.acceptPlan(response, context);
+          if (!this.state.isCurrentRequest(context)) {
+            return;
+          }
+
+          const accepted = this.state.acceptPlan(response, context);
+
+          this.reviewRequired.set(!accepted);
         },
 
         error: (error: unknown) => {
           if (this.state.isActiveRequest(context) && !(error instanceof SessionChangedError)) {
+            this.reviewRequired.set(true);
             this.requestErrors.set(this.plannerDisplay.errorCodes(error));
           }
         },
       });
   }
-
-  // ========================================
-  // VALIDATE CURRENT PLAN
-  // ========================================
 
   protected validate(): void {
     if (this.state.busy() || !this.state.hasDraft()) {
@@ -234,42 +333,43 @@ export class DayPlannerPageComponent implements OnInit {
     }
 
     this.requestErrors.set(null);
-
     this.retryOperation.set('validate');
 
     const context = this.state.beginRequest('validate');
 
     this.api
       .validate({
-        settings: this.state.settings(),
+        settings: structuredClone(this.state.settings()),
+        activities: structuredClone(this.state.draft()),
 
-        activities: this.state.draft(),
-
-        selectedEventIds: this.state.selectedEventIds(),
+        // Check the itinerary without authorizing a purchase.
+        selectedEventIds: [],
       })
       .pipe(
         takeUntilDestroyed(this.destroyRef),
-
-        finalize(() => {
-          this.state.finishRequest(context);
-        }),
+        finalize(() => this.state.finishRequest(context)),
       )
       .subscribe({
         next: (response) => {
-          this.state.acceptPlan(response, context);
+          if (!this.state.isCurrentRequest(context)) {
+            return;
+          }
+
+          const accepted = this.state.acceptPlan(response, context);
+
+          this.reviewRequired.set(!accepted);
         },
 
         error: (error: unknown) => {
           if (this.state.isActiveRequest(context) && !(error instanceof SessionChangedError)) {
+            this.reviewRequired.set(true);
             this.requestErrors.set(this.plannerDisplay.errorCodes(error));
           }
         },
       });
   }
 
-  // ========================================
-  // ADD MANUAL ACTIVITY
-  // ========================================
+  // Manual planning
 
   protected openManual(): void {
     if (this.state.busy()) {
@@ -277,23 +377,13 @@ export class DayPlannerPageComponent implements OnInit {
     }
 
     this.state.setMode('manual');
-
     this.manualTarget.set(null);
-
     this.manualPanelOpen.set(true);
   }
-
-  // ========================================
-  // EDIT EXISTING ACTIVITY
-  // ========================================
 
   protected editActivity(eventId: number): void {
     this.openActivityEditor(eventId, 'edit');
   }
-
-  // ========================================
-  // REPLACE EXISTING ACTIVITY
-  // ========================================
 
   protected replaceActivity(eventId: number): void {
     this.openActivityEditor(eventId, 'replace');
@@ -311,34 +401,20 @@ export class DayPlannerPageComponent implements OnInit {
     }
 
     this.state.setMode('manual');
-
-    this.manualTarget.set({
-      eventId,
-      mode,
-    });
-
+    this.manualTarget.set({ eventId, mode });
     this.manualPanelOpen.set(true);
   }
 
-  // ========================================
-  // MANUAL EDIT SUCCESS
-  // ========================================
-
   protected onManualApplied(): void {
-    this.manualTarget.set(null);
-
+    this.closeManual();
     this.requestErrors.set(null);
+    this.reviewRequired.set(false);
 
     this.feedback.success(
       this.translation.t('planner.manual.saved'),
-
       this.translation.t('planner.title'),
     );
   }
-
-  // ========================================
-  // CLOSE MANUAL PANEL
-  // ========================================
 
   protected closeManual(): void {
     if (this.state.busy()) {
@@ -346,15 +422,9 @@ export class DayPlannerPageComponent implements OnInit {
     }
 
     this.state.cancelOptionsRequest();
-
     this.manualPanelOpen.set(false);
-
     this.manualTarget.set(null);
   }
-
-  // ========================================
-  // REMOVE ACTIVITY
-  // ========================================
 
   protected remove(eventId: number): void {
     if (this.state.busy()) {
@@ -379,12 +449,12 @@ export class DayPlannerPageComponent implements OnInit {
 
     if (this.state.hasDraft()) {
       this.validate();
+    } else {
+      this.reviewRequired.set(false);
     }
   }
 
-  // ========================================
-  // EDIT SETTINGS
-  // ========================================
+  // Workspace actions
 
   protected editSettings(): void {
     if (this.state.busy()) {
@@ -392,17 +462,10 @@ export class DayPlannerPageComponent implements OnInit {
     }
 
     this.closeManual();
-
     this.requestErrors.set(null);
-
     this.state.setStep(1);
-
     this.state.setWorkspaceOpen(false);
   }
-
-  // ========================================
-  // START NEW PLAN
-  // ========================================
 
   protected reset(): void {
     if (this.state.busy()) {
@@ -410,27 +473,21 @@ export class DayPlannerPageComponent implements OnInit {
     }
 
     this.closeManual();
-
     this.requestErrors.set(null);
-
+    this.reviewRequired.set(false);
     this.purchase.clearReport();
-
     this.state.reset();
   }
 
-  // ========================================
-  // RETRY FAILED REQUEST
-  // ========================================
-
   protected retry(): void {
-    switch (this.retryOperation()) {
-      case 'generate':
-        this.generate();
-        break;
+    if (this.state.busy() || this.manualPanelOpen()) {
+      return;
+    }
 
-      case 'validate':
-        this.validate();
-        break;
+    if (this.retryOperation() === 'generate') {
+      this.generate();
+    } else {
+      this.validate();
     }
   }
 }

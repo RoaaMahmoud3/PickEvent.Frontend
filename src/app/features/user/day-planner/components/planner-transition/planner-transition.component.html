@@ -1,14 +1,19 @@
 <article
-  class="overflow-hidden rounded-2xl border border-[#E8DED5] bg-[#FBF4ED] dark:border-(--theme-border) dark:bg-(--theme-surface-muted)"
+  class="min-w-0 overflow-hidden rounded-xl border dark:bg-(--theme-surface-muted)"
+  [class]="
+    isConflict()
+      ? 'border-red-200 bg-red-50/60 dark:border-red-500/30'
+      : !isVerified()
+        ? 'border-amber-200 bg-amber-50/60 dark:border-amber-500/30'
+        : 'border-[#E8DED5] bg-[#FBF4ED] dark:border-(--theme-border)'
+  "
 >
-  <!-- ========================================
-       TRANSITION HEADER
-       ======================================== -->
-
-  <header class="flex flex-wrap items-center justify-between gap-3 px-4 pt-4">
-    <div class="flex min-w-0 items-center gap-3">
+  <details class="group">
+    <summary
+      class="flex min-h-16 cursor-pointer list-none items-center gap-3 px-3 py-3 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#F07A24] sm:px-4 [&::-webkit-details-marker]:hidden"
+    >
       <span
-        class="grid size-10 shrink-0 place-items-center rounded-xl bg-[#FCE3CF] text-[#B45217] dark:bg-orange-500/15 dark:text-orange-200"
+        class="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-[#B45217] dark:bg-(--theme-surface) dark:text-orange-200"
       >
         <svg
           viewBox="0 0 24 24"
@@ -26,222 +31,189 @@
         </svg>
       </span>
 
-      <div class="min-w-0">
-        <h3 class="text-sm font-extrabold text-[#17233C] dark:text-(--theme-text)">
-          {{ translation.t('planner.travel.title') }}
-        </h3>
+      <div class="min-w-0 flex-1">
+        @if (isVerified()) {
+          @if (isSameLocation()) {
+            <p class="text-xs font-bold text-[#17233C] sm:text-sm dark:text-(--theme-text)">
+              {{ translation.t('planner.travel.sameLocation') }}
+            </p>
+          } @else {
+            <p class="text-xs font-bold text-[#17233C] sm:text-sm dark:text-(--theme-text)">
+              {{ translation.t('planner.travel.driving') }}
+              ·
+              {{ minutes(transition().travelMinutes) }}
+            </p>
+          }
+
+          <p class="mt-1 text-xs text-gray-600 dark:text-gray-300">
+            {{ translation.t('planner.travel.rest') }}
+            ·
+            {{ minutes(transition().breakMinutes) }}
+          </p>
+        } @else {
+          <p class="text-xs font-bold text-[#17233C] sm:text-sm dark:text-(--theme-text)">
+            {{ translation.t('planner.travel.title') }}
+          </p>
+        }
 
         @if (routeLabel(); as label) {
-          <p class="mt-1 wrap-break-word text-xs text-gray-600 dark:text-gray-300">
+          <p class="mt-1 wrap-break-word text-xs text-gray-500 dark:text-gray-400">
             {{ label }}
           </p>
         }
-      </div>
-    </div>
 
-    <span
-      class="rounded-full px-2.5 py-1 text-xs font-bold"
+        <p
+          class="mt-1 text-xs font-semibold"
+          [class]="
+            isConflict()
+              ? 'text-red-700 dark:text-red-300'
+              : isFeasible()
+                ? 'text-green-700 dark:text-green-300'
+                : 'text-amber-800 dark:text-amber-200'
+          "
+        >
+          {{ translation.t(statusKey()) }}
+        </p>
+
+        @if (isVerified() && !isSameLocation()) {
+          <p
+            translate="no"
+            dir="ltr"
+            class="mt-1 text-start font-sans text-[10px] font-normal text-[#5E5E5E] dark:text-white"
+          >
+            Google Maps
+          </p>
+        }
+      </div>
+
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        class="size-5 shrink-0 text-[#98603B] transition-transform group-open:rotate-180 motion-reduce:transition-none dark:text-orange-200"
+        aria-hidden="true"
+      >
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+    </summary>
+
+    <!-- Expanded travel information -->
+
+    <div class="border-t border-[#E8DED5] px-4 py-4 dark:border-(--theme-border)">
+      <dl class="space-y-3 text-xs sm:text-sm">
+        @if (!isSameLocation()) {
+          <div class="flex items-center justify-between gap-3">
+            <dt class="text-gray-600 dark:text-gray-300">
+              {{ translation.t('planner.travel.distance') }}
+            </dt>
+
+            <dd class="text-end font-bold text-[#17233C] dark:text-(--theme-text)">
+              {{ distance(isVerified() ? transition().distanceMeters : null) }}
+            </dd>
+          </div>
+        }
+
+        @if (!isVerified()) {
+          <div class="flex items-center justify-between gap-3">
+            <dt class="text-gray-600 dark:text-gray-300">
+              {{ translation.t('planner.travel.rest') }}
+            </dt>
+
+            <dd class="text-end font-bold text-[#17233C] dark:text-(--theme-text)">
+              {{ minutes(transition().breakMinutes) }}
+            </dd>
+          </div>
+        }
+
+        <div class="flex items-center justify-between gap-3">
+          <dt class="text-gray-600 dark:text-gray-300">
+            {{ translation.t('planner.travel.safety') }}
+          </dt>
+
+          <dd class="text-end font-bold text-[#17233C] dark:text-(--theme-text)">
+            {{ minutes(isVerified() ? transition().safetyMinutes : null) }}
+          </dd>
+        </div>
+
+        <div class="flex items-center justify-between gap-3">
+          <dt class="text-gray-600 dark:text-gray-300">
+            {{ translation.t('planner.travel.requiredGap') }}
+          </dt>
+
+          <dd class="text-end font-bold text-[#17233C] dark:text-(--theme-text)">
+            {{ minutes(isVerified() ? transition().requiredGapMinutes : null) }}
+          </dd>
+        </div>
+
+        @if (overlapMinutes() === null) {
+          <div class="flex items-center justify-between gap-3">
+            <dt class="text-gray-600 dark:text-gray-300">
+              {{ translation.t('planner.travel.actualGap') }}
+            </dt>
+
+            <dd class="text-end font-bold text-[#17233C] dark:text-(--theme-text)">
+              {{ minutes(transition().actualGapMinutes) }}
+            </dd>
+          </div>
+        }
+
+        @if (isFeasible()) {
+          <div class="flex items-center justify-between gap-3">
+            <dt class="text-gray-600 dark:text-gray-300">
+              {{ translation.t('planner.travel.extraFree') }}
+            </dt>
+
+            <dd class="text-end font-bold text-green-700 dark:text-green-300">
+              {{ minutes(transition().extraFreeMinutes) }}
+            </dd>
+          </div>
+        }
+      </dl>
+
+      @if (isVerified() && !isSameLocation() && !usesLiveTraffic()) {
+        <p
+          class="mt-4 border-t border-[#E8DED5] pt-3 text-xs leading-relaxed text-gray-500 dark:border-(--theme-border) dark:text-gray-400"
+        >
+          {{ translation.t('planner.travel.trafficNotice') }}
+        </p>
+      }
+    </div>
+  </details>
+
+  <!-- Problems remain visible when details are collapsed. -->
+
+  @if (overlapMinutes(); as overlap) {
+    <p
+      class="border-t border-red-200 px-4 py-3 text-xs font-semibold leading-relaxed text-red-700 dark:border-red-500/30 dark:text-red-300"
+    >
+      {{
+        translation.t('planner.travel.overlap', {
+          value: localeFormat.formatNumber(overlap, {
+            maximumFractionDigits: 2,
+          }),
+        })
+      }}
+    </p>
+  } @else if (issueKey(); as key) {
+    <div
+      class="space-y-2 border-t px-4 py-3 text-xs leading-relaxed"
       [class]="
         isConflict()
-          ? 'bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-200'
-          : isFeasible()
-            ? 'bg-green-100 text-green-800 dark:bg-green-500/15 dark:text-green-200'
-            : 'bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-200'
+          ? 'border-red-200 text-red-700 dark:border-red-500/30 dark:text-red-300'
+          : 'border-amber-200 text-amber-800 dark:border-amber-500/30 dark:text-amber-200'
       "
     >
-      {{ translation.t(statusKey()) }}
-    </span>
-  </header>
+      <p>{{ translation.t(key) }}</p>
 
-  <div class="space-y-4 p-4">
-    <!-- ========================================
-         VERIFIED TRAVEL INFORMATION
-         ======================================== -->
-
-    @if (isVerified()) {
-      @if (isSameLocation()) {
-        <!-- Same verified location -->
-
-        <div
-          class="rounded-xl border border-[#E8DED5] bg-white/80 p-3 dark:border-(--theme-border) dark:bg-(--theme-surface)"
-        >
-          <div class="flex items-center gap-2">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              class="size-4 shrink-0 text-[#B45217] dark:text-orange-200"
-              aria-hidden="true"
-            >
-              <path d="M20 10c0 5-8 10-8 10S4 15 4 10a8 8 0 1 1 16 0Z" />
-              <circle cx="12" cy="10" r="2.5" />
-            </svg>
-
-            <p class="text-sm font-bold text-[#17233C] dark:text-(--theme-text)">
-              {{ translation.t('planner.travel.sameLocation') }}
-            </p>
-          </div>
-        </div>
-      } @else {
-        <!-- Google travel estimate -->
-
-        <div
-          class="space-y-3 rounded-xl border border-[#E8DED5] bg-white/80 p-3 dark:border-(--theme-border) dark:bg-(--theme-surface)"
-        >
-          <dl class="grid grid-cols-2 gap-4">
-            <div>
-              <dt class="text-xs text-gray-600 dark:text-gray-300">
-                {{ translation.t('planner.travel.driving') }}
-              </dt>
-
-              <dd class="mt-1 text-lg font-extrabold text-[#B45217] dark:text-orange-200">
-                {{ minutes(transition().travelMinutes) }}
-              </dd>
-            </div>
-
-            <div>
-              <dt class="text-xs text-gray-600 dark:text-gray-300">
-                {{ translation.t('planner.travel.distance') }}
-              </dt>
-
-              <dd class="mt-1 text-lg font-extrabold text-[#17233C] dark:text-(--theme-text)">
-                {{ distance(transition().distanceMeters) }}
-              </dd>
-            </div>
-          </dl>
-
-          <div
-            class="flex flex-wrap items-end justify-between gap-2 border-t border-[#E8DED5] pt-2 dark:border-(--theme-border)"
-          >
-            @if (!usesLiveTraffic()) {
-              <p class="max-w-sm text-xs leading-relaxed text-gray-600 dark:text-gray-300">
-                {{ translation.t('planner.travel.trafficNotice') }}
-              </p>
-            }
-
-            <!-- Google Maps attribution -->
-
-            <span
-              translate="no"
-              dir="ltr"
-              class="shrink-0 font-sans text-xs font-normal tracking-normal whitespace-nowrap text-[#5E5E5E] dark:text-white"
-            >
-              Google Maps
-            </span>
-          </div>
-        </div>
-      }
-    } @else {
-      <!-- ========================================
-           UNVERIFIED TRAVEL
-           ======================================== -->
-
-      @if (issueKey(); as key) {
-        <div
-          role="status"
-          class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
-        >
-          {{ translation.t(key) }}
-        </div>
-      }
-    }
-
-    <!-- ========================================
-         REST AND SAFETY ALLOWANCE
-         ======================================== -->
-
-    <dl class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-      <div class="min-w-0">
-        <dt class="text-xs text-gray-600 dark:text-gray-300">
-          {{ translation.t('planner.travel.rest') }}
-        </dt>
-
-        <dd class="mt-1 text-sm font-extrabold text-[#17233C] dark:text-(--theme-text)">
-          {{ minutes(transition().breakMinutes) }}
-        </dd>
-      </div>
-
-      <div class="min-w-0">
-        <dt class="text-xs text-gray-600 dark:text-gray-300">
-          {{ translation.t('planner.travel.safety') }}
-        </dt>
-
-        <dd class="mt-1 text-sm font-extrabold text-[#17233C] dark:text-(--theme-text)">
-          {{ minutes(isVerified() ? transition().safetyMinutes : null) }}
-        </dd>
-      </div>
-
-      @if (isFeasible()) {
-        <div class="min-w-0">
-          <dt class="text-xs text-gray-600 dark:text-gray-300">
-            {{ translation.t('planner.travel.extraFree') }}
-          </dt>
-
-          <dd class="mt-1 text-sm font-extrabold text-green-700 dark:text-green-300">
-            {{ minutes(transition().extraFreeMinutes) }}
-          </dd>
-        </div>
-      }
-    </dl>
-
-    <!-- ========================================
-         SCHEDULED AND REQUIRED GAP
-         ======================================== -->
-
-    <dl class="space-y-2 border-t border-[#E8DED5] pt-3 dark:border-(--theme-border)">
-      <div class="flex items-center justify-between gap-3">
-        <dt class="text-xs text-gray-600 dark:text-gray-300">
-          {{ translation.t('planner.travel.requiredGap') }}
-        </dt>
-
-        <dd class="text-sm font-extrabold text-[#17233C] dark:text-(--theme-text)">
-          {{ minutes(isVerified() ? transition().requiredGapMinutes : null) }}
-        </dd>
-      </div>
-
-      @if (overlapMinutes(); as overlap) {
-        <p class="text-xs font-semibold text-red-700 dark:text-red-300">
-          {{
-            translation.t('planner.travel.overlap', {
-              value: localeFormat.formatNumber(overlap, {
-                maximumFractionDigits: 2,
-              }),
-            })
-          }}
-        </p>
-      } @else {
-        <div class="flex items-center justify-between gap-3">
-          <dt class="text-xs text-gray-600 dark:text-gray-300">
-            {{ translation.t('planner.travel.actualGap') }}
-          </dt>
-
-          <dd class="text-sm font-extrabold text-[#17233C] dark:text-(--theme-text)">
-            {{ minutes(transition().actualGapMinutes) }}
-          </dd>
-        </div>
-      }
-    </dl>
-
-    <!-- ========================================
-         INSUFFICIENT TRAVEL TIME
-         ======================================== -->
-
-    @if (shortfallMinutes(); as shortfall) {
-      <div
-        role="alert"
-        class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-red-50 p-3 text-xs text-red-800 dark:bg-red-500/10 dark:text-red-200"
-      >
-        <span class="font-semibold">
-          {{ translation.t('planner.travel.shortfall') }}
-        </span>
-
-        <span class="font-extrabold">
+      @if (shortfallMinutes(); as shortfall) {
+        <p class="font-extrabold">
+          {{ translation.t('planner.travel.shortfall') }}:
           {{ minutes(shortfall) }}
-        </span>
-      </div>
-    }
-  </div>
+        </p>
+      }
+    </div>
+  }
 </article>

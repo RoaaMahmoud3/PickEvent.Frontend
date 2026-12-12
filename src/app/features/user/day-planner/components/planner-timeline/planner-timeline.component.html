@@ -1,60 +1,82 @@
 <section class="min-w-0">
-  <!-- ========================================
-       TIMELINE HEADER
-       ======================================== -->
+  <!-- Timeline header -->
 
-  <header class="mb-5">
-    <h2 class="text-2xl font-extrabold text-[#17233C] dark:text-(--theme-text)">
+  <header class="mb-5 flex flex-wrap items-center justify-between gap-3">
+    <h2 class="text-xl font-extrabold text-[#17233C] sm:text-2xl dark:text-(--theme-text)">
       {{ translation.t('planner.timeline.title') }}
     </h2>
 
-    @if (rows().length > 1) {
-      <p
-        class="mt-2 text-xs leading-relaxed"
-        [class]="
-          currentPlan()?.isTravelVerified === true
-            ? 'text-gray-600 dark:text-gray-300'
-            : 'text-amber-800 dark:text-amber-200'
-        "
+    @if (rows().length > 0) {
+      <span
+        class="rounded-lg bg-[#F7F0E7] px-3 py-1.5 text-xs font-semibold text-[#715545] dark:bg-(--theme-surface-muted) dark:text-gray-300"
       >
         {{
-          currentPlan()?.isTravelVerified === true
-            ? translation.t('planner.travel.verifiedNotice')
-            : translation.t('planner.travel.unverifiedNotice')
+          translation.t('planner.activitiesCount', {
+            value: localeFormat.formatNumber(rows().length),
+          })
         }}
-      </p>
+      </span>
     }
   </header>
 
-  <!-- ========================================
-       EMPTY TIMELINE
-       ======================================== -->
+  @if (rows().length > 1) {
+    <p
+      class="mb-5 text-xs leading-relaxed"
+      [class]="
+        currentPlan()?.isTravelVerified === true
+          ? 'text-gray-500 dark:text-gray-400'
+          : 'text-amber-800 dark:text-amber-200'
+      "
+    >
+      {{
+        currentPlan()?.isTravelVerified === true
+          ? translation.t('planner.travel.verifiedNotice')
+          : translation.t('planner.travel.unverifiedNotice')
+      }}
+    </p>
+  }
+
+  <!-- Empty timeline -->
 
   @if (rows().length === 0) {
     <div
-      class="rounded-3xl border border-dashed border-[#D7C6B7] bg-white/60 p-10 text-center dark:border-(--theme-border) dark:bg-(--theme-surface)"
+      class="rounded-2xl border border-dashed border-[#D7C6B7] bg-white/60 px-5 py-12 text-center dark:border-(--theme-border) dark:bg-(--theme-surface)"
     >
-      <p class="text-sm text-gray-600 dark:text-gray-300">
+      <span
+        class="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-[#F7F0E7] text-[#98603B] dark:bg-(--theme-surface-muted) dark:text-orange-200"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="size-7"
+          aria-hidden="true"
+        >
+          <rect x="3" y="5" width="18" height="16" rx="2" />
+          <path d="M16 3v4M8 3v4M3 10h18M9 15h6" />
+        </svg>
+      </span>
+
+      <p class="text-sm font-semibold text-[#715545] dark:text-gray-300">
         {{ translation.t('planner.workspace.empty') }}
       </p>
 
-      @if (state.plan()?.status === 'NoMatches') {
-        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+      @if (currentPlan()?.status === 'NoMatches') {
+        <p class="mx-auto mt-2 max-w-sm text-xs leading-relaxed text-gray-500 dark:text-gray-400">
           {{ translation.t('planner.workspace.noMatches') }}
         </p>
       }
     </div>
   } @else {
-    <!-- ========================================
-         ACTIVITY TIMELINE
-         ======================================== -->
-
-    <ol class="relative ms-3 space-y-5 border-s-2 border-[#EABFA0] ps-6 dark:border-orange-500/30">
-      @for (row of rows(); track row.key) {
-        <li class="space-y-4">
-          <!-- ========================================
-               TRAVEL TRANSITION
-               ======================================== -->
+    <ol
+      class="relative ms-3 space-y-5 border-s border-[#DCC4B1] ps-4 sm:ms-4 sm:ps-6 dark:border-orange-500/25"
+    >
+      @for (row of rows(); track row.key; let index = $index) {
+        <li class="min-w-0 space-y-4">
+          <!-- Travel from the previous activity -->
 
           @if (row.hasPrevious) {
             @if (row.transition; as transition) {
@@ -63,14 +85,12 @@
                 [usesLiveTraffic]="currentPlan()?.usesLiveTraffic ?? false"
               />
             } @else {
-              <!-- Pending or stale travel information -->
-
               <div
-                class="flex items-start gap-3 rounded-2xl border border-dashed border-[#D7C6B7] bg-[#FBF4ED] p-4 dark:border-(--theme-border) dark:bg-(--theme-surface-muted)"
+                class="flex items-start gap-3 rounded-xl border border-dashed border-[#D7C6B7] bg-[#FBF4ED] px-3 py-3 dark:border-(--theme-border) dark:bg-(--theme-surface-muted)"
               >
-                @if (state.isValidating() || state.isGenerating() || state.isPurchasing()) {
+                @if (state.busy()) {
                   <span
-                    class="mt-0.5 size-4 shrink-0 animate-spin rounded-full border-2 border-orange-200 border-t-[#F07A24] motion-reduce:animate-none dark:border-orange-500/20 dark:border-t-orange-300"
+                    class="mt-0.5 size-4 shrink-0 animate-spin rounded-full border-2 border-orange-200 border-t-[#F07A24] motion-reduce:animate-none"
                     aria-hidden="true"
                   ></span>
                 } @else {
@@ -102,63 +122,137 @@
             }
           }
 
-          <!-- ========================================
-               ACTIVITY ROW
-               ======================================== -->
+          <!-- Activity time and timeline marker -->
 
-          <div class="relative">
-            <!-- Timeline marker -->
-
+          <div class="relative min-w-0">
             <span
-              class="absolute -inset-s-8 top-5 size-3.5 rounded-full border-2 border-[#F7F0E7] bg-[#F07A24] ring-2 ring-orange-200 dark:border-(--theme-surface) dark:ring-orange-500/30"
+              class="absolute -inset-s-7 top-0.5 grid size-5 place-items-center rounded-full border-2 border-[#F7F0E7] bg-[#F07A24] text-[10px] font-bold text-white sm:-inset-s-9 sm:size-6 dark:border-(--theme-surface)"
               aria-hidden="true"
-            ></span>
+            >
+              {{ localeFormat.formatNumber(index + 1) }}
+            </span>
+
+            <div class="mb-3 flex min-h-6 flex-wrap items-center gap-2">
+              @if (row.selection.plannedStart && row.selection.plannedEnd) {
+                <p
+                  class="text-sm font-extrabold tabular-nums text-[#98603B] dark:text-orange-200"
+                  dir="ltr"
+                >
+                  {{ plannedTime(row.selection.plannedStart) }}
+                  –
+                  {{ plannedTime(row.selection.plannedEnd) }}
+                </p>
+              } @else {
+                <p class="text-xs font-semibold text-amber-700 dark:text-amber-300">
+                  {{ translation.t('planner.timeline.pending') }}
+                </p>
+              }
+            </div>
+
+            <!-- Resolved activity -->
 
             @if (row.activity; as activity) {
               <app-planner-activity-card
                 [activity]="activity"
                 [selection]="row.selection"
+                [issues]="row.issues"
                 [selected]="row.selected"
                 [disabled]="state.busy()"
                 [stale]="isDisplayStale()"
                 [basketStatus]="row.basketStatus"
+                [ageRequirementChanged]="row.ageRequirementChanged"
                 (lockToggle)="state.toggleLock($event)"
                 (purchaseToggle)="state.togglePurchaseSelection($event)"
+                (ageConfirmationChange)="state.setAgeConfirmation(row.selection.eventId, $event)"
                 (removeActivity)="removeActivity.emit($event)"
                 (editActivity)="editActivity.emit($event)"
                 (replaceActivity)="replaceActivity.emit($event)"
               />
             } @else {
-              <!-- ========================================
-                   UNRESOLVED SELECTION
-                   ======================================== -->
+              <!-- Unresolved activity -->
 
               <article
-                class="rounded-3xl border border-amber-200 bg-amber-50 p-5 dark:border-amber-500/30 dark:bg-amber-500/10"
+                class="space-y-4 rounded-2xl border border-amber-200 bg-white p-4 sm:p-5 dark:border-amber-500/30 dark:bg-(--theme-surface)"
               >
-                <h3 class="font-bold text-amber-900 dark:text-amber-200">
-                  {{ translation.t('planner.timeline.unresolved') }}
-                </h3>
+                <div class="flex items-start gap-3">
+                  <span
+                    class="grid size-10 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-200"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      class="size-5"
+                      aria-hidden="true"
+                    >
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M12 7v5M12 16h.01" />
+                    </svg>
+                  </span>
 
-                <p class="mt-2 text-sm text-amber-900 dark:text-amber-200">
-                  {{
-                    translation.t('planner.timeline.eventId', {
-                      id: localeFormat.formatNumber(row.selection.eventId),
-                    })
-                  }}
-                </p>
+                  <div class="min-w-0 flex-1">
+                    <h3 class="text-sm font-extrabold text-amber-900 dark:text-amber-200">
+                      {{ translation.t('planner.timeline.unresolved') }}
+                    </h3>
 
-                <div class="mt-4">
-                  <app-planner-issues [issues]="row.issues" />
+                    <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">
+                      {{
+                        translation.t('planner.timeline.eventId', {
+                          id: localeFormat.formatNumber(row.selection.eventId),
+                        })
+                      }}
+                    </p>
+
+                    @if (row.selection.isLocked) {
+                      <p class="mt-1 text-xs font-semibold text-[#98603B] dark:text-orange-200">
+                        {{ translation.t('planner.timeline.locked') }}
+                      </p>
+                    }
+                  </div>
                 </div>
 
-                <div class="mt-4 flex flex-wrap gap-2">
+                @if (row.issues.length > 0) {
+                  <app-planner-issues [issues]="row.issues" />
+                }
+
+                @if (row.selected && !row.basketStatus) {
+                  <label
+                    class="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-xl bg-[#FFFAF6] p-3 text-xs font-bold text-[#715545] dark:bg-(--theme-surface-muted) dark:text-gray-300"
+                  >
+                    <input
+                      type="checkbox"
+                      [checked]="row.selected"
+                      [disabled]="state.busy()"
+                      (change)="state.togglePurchaseSelection(row.selection.eventId)"
+                      class="size-4 shrink-0 accent-[#F07A24]"
+                    />
+
+                    {{ translation.t('planner.timeline.selected') }}
+                  </label>
+                }
+
+                @if (row.basketStatus === 'added') {
+                  <p class="text-xs font-semibold text-green-700 dark:text-green-300">
+                    {{ translation.t('planner.timeline.added') }}
+                  </p>
+                } @else if (row.basketStatus === 'uncertain') {
+                  <p class="text-xs font-semibold text-amber-700 dark:text-amber-300">
+                    {{ translation.t('planner.timeline.uncertain') }}
+                  </p>
+                }
+
+                <div
+                  class="flex flex-wrap gap-2 border-t border-[#E8DED5] pt-3 dark:border-(--theme-border)"
+                >
                   @if (row.selection.isLocked) {
                     <button
                       type="button"
                       [disabled]="state.busy()"
                       (click)="state.toggleLock(row.selection.eventId)"
-                      class="rounded-xl bg-white px-3 py-2 text-xs font-bold text-amber-900 disabled:opacity-50 dark:bg-(--theme-surface) dark:text-amber-200"
+                      class="min-h-10 rounded-xl bg-[#FCE4CD] px-3 py-2 text-xs font-bold text-[#B45217] disabled:opacity-50 dark:bg-orange-500/15 dark:text-orange-200"
                     >
                       {{ translation.t('planner.timeline.unlock') }}
                     </button>
@@ -168,7 +262,7 @@
                     type="button"
                     [disabled]="state.busy() || row.selection.isLocked"
                     (click)="editActivity.emit(row.selection.eventId)"
-                    class="rounded-xl bg-white px-3 py-2 text-xs font-bold text-amber-900 disabled:opacity-40 dark:bg-(--theme-surface) dark:text-amber-200"
+                    class="min-h-10 rounded-xl bg-[#F7F0E7] px-3 py-2 text-xs font-bold text-[#715545] disabled:opacity-40 dark:bg-(--theme-surface-muted) dark:text-gray-300"
                   >
                     {{ translation.t('planner.manual.edit') }}
                   </button>
@@ -177,7 +271,7 @@
                     type="button"
                     [disabled]="state.busy() || row.selection.isLocked"
                     (click)="replaceActivity.emit(row.selection.eventId)"
-                    class="rounded-xl bg-white px-3 py-2 text-xs font-bold text-amber-900 disabled:opacity-40 dark:bg-(--theme-surface) dark:text-amber-200"
+                    class="min-h-10 rounded-xl bg-[#F7F0E7] px-3 py-2 text-xs font-bold text-[#715545] disabled:opacity-40 dark:bg-(--theme-surface-muted) dark:text-gray-300"
                   >
                     {{ translation.t('planner.manual.replace') }}
                   </button>
@@ -186,7 +280,7 @@
                     type="button"
                     [disabled]="state.busy() || row.selection.isLocked"
                     (click)="removeActivity.emit(row.selection.eventId)"
-                    class="rounded-xl px-3 py-2 text-xs font-bold text-red-700 disabled:opacity-40 dark:text-red-300"
+                    class="min-h-10 rounded-xl px-3 py-2 text-xs font-bold text-[#B93445] hover:bg-red-50 disabled:opacity-40 dark:text-rose-300 dark:hover:bg-red-500/10"
                   >
                     {{ translation.t('planner.timeline.remove') }}
                   </button>
@@ -197,80 +291,5 @@
         </li>
       }
     </ol>
-
-    <!-- ========================================
-         SELECTED PURCHASE TRANSITIONS
-         ======================================== -->
-
-    @if (hasSelectedSubset()) {
-      <section
-        class="mt-6 space-y-4 rounded-3xl border border-[#E8DED5] bg-white p-4 sm:p-5 dark:border-(--theme-border) dark:bg-(--theme-surface)"
-      >
-        <header class="space-y-2">
-          <div class="flex items-center gap-2">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              class="size-5 shrink-0 text-[#B45217] dark:text-orange-200"
-              aria-hidden="true"
-            >
-              <circle cx="6" cy="6" r="2" />
-              <circle cx="18" cy="18" r="2" />
-              <path d="M8 6h5a4 4 0 0 1 0 8h-2a2 2 0 0 0 0 4h5" />
-            </svg>
-
-            <h3 class="text-base font-extrabold text-[#17233C] dark:text-(--theme-text)">
-              {{ translation.t('planner.travel.selectedTitle') }}
-            </h3>
-          </div>
-
-          <p class="text-xs leading-relaxed text-gray-600 dark:text-gray-300">
-            {{ translation.t('planner.travel.selectedDescription') }}
-          </p>
-        </header>
-
-        @if (selectedPlan(); as plan) {
-          @if (plan.isSelectedTimelineValid === true) {
-            <p
-              class="rounded-xl bg-green-50 p-3 text-xs font-semibold text-green-800 dark:bg-green-500/10 dark:text-green-200"
-            >
-              {{ translation.t('planner.travel.selectedValid') }}
-            </p>
-          } @else if (plan.isSelectedTimelineValid === false) {
-            <p
-              role="alert"
-              class="rounded-xl bg-amber-50 p-3 text-xs font-semibold text-amber-900 dark:bg-amber-500/10 dark:text-amber-200"
-            >
-              {{ translation.t('planner.travel.selectedInvalid') }}
-            </p>
-          } @else {
-            <p class="text-xs font-semibold text-amber-800 dark:text-amber-200">
-              {{ translation.t('planner.travel.selectedPending') }}
-            </p>
-          }
-
-          @for (transition of plan.selectedTransitions ?? []; track transitionKey(transition)) {
-            <app-planner-transition
-              [transition]="transition"
-              [routeLabel]="selectedRouteLabel(transition)"
-              [usesLiveTraffic]="plan.usesLiveTraffic"
-            />
-          }
-        } @else {
-          <div
-            role="status"
-            class="rounded-xl border border-dashed border-[#D7C6B7] bg-[#FBF4ED] p-3 dark:border-(--theme-border) dark:bg-(--theme-surface-muted)"
-          >
-            <p class="text-xs font-semibold text-[#98603B] dark:text-orange-200">
-              {{ translation.t('planner.travel.selectedPending') }}
-            </p>
-          </div>
-        }
-      </section>
-    }
   }
 </section>

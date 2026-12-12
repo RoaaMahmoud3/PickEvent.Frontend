@@ -82,8 +82,6 @@ export class DayPlannerBasketService {
 
   private readonly _report = signal<PlannerPurchaseReport | null>(null);
 
-  readonly report = this._report.asReadonly();
-
   // ========================================
   // BASKET REVIEW STATE
   // ========================================
@@ -116,6 +114,90 @@ export class DayPlannerBasketService {
       this.state.canStartPurchase(),
   );
 
+  // ========================================
+  // CURRENT SERVER PURCHASE ISSUES
+  // ========================================
+
+  // Purchase issues belong to the exact
+  // reviewed purchase selection.
+  //
+  // Do not display old basket compatibility
+  // feedback after the selection changes.
+
+  readonly currentPurchaseIssues = computed(() => {
+    if (!this.state.hasCurrentPurchaseFeedback()) {
+      return [];
+    }
+
+    return this.state.plan()?.issues.filter((issue) => issue.scope === 'Purchase') ?? [];
+  });
+
+  // ========================================
+  // REPORT FRESHNESS
+  // ========================================
+
+  readonly hasCurrentReview = computed(() => {
+    const report = this._report();
+
+    return report !== null && report.reviewRevision === this.state.revision();
+  });
+
+  // A dispatched mutation is an actual
+  // operation outcome, not temporary
+  // validation feedback.
+  //
+  // An uncertain item is recorded before
+  // the HTTP mutation is dispatched.
+
+  readonly hasMutationOutcomes = computed(
+    () => this._report()?.items.some((item) => item.status !== 'notAttempted') ?? false,
+  );
+
+  // ========================================
+  // PRESENTATION REPORT
+  // ========================================
+
+  readonly report = computed<PlannerPurchaseReport | null>(() => {
+    const report = this._report();
+
+    if (!report) {
+      return null;
+    }
+
+    const running = this.isRunning();
+
+    const currentReview = this.hasCurrentReview();
+
+    const hasMutationOutcomes = this.hasMutationOutcomes();
+
+    // A stale review must disappear.
+    //
+    // Actual mutation outcomes remain
+    // available for the current session.
+
+    if (!running && !hasMutationOutcomes && (!currentReview || this.state.busy())) {
+      return null;
+    }
+
+    const showPurchaseIssues =
+      currentReview && this.state.hasCurrentPurchaseFeedback() && !hasMutationOutcomes;
+
+    return {
+      ...report,
+
+      issues: showPurchaseIssues ? report.issues : [],
+
+      ageRequirementChangedEventIds:
+        currentReview && !hasMutationOutcomes ? report.ageRequirementChangedEventIds : [],
+
+      errorCodes: running || currentReview || hasMutationOutcomes ? report.errorCodes : [],
+    };
+  });
+
+  // ========================================
+  // PURCHASE PROGRESS
+  // ========================================
+
   readonly addedCount = computed(() => this.count('added'));
 
   readonly failedCount = computed(() => this.count('failed'));
@@ -128,7 +210,7 @@ export class DayPlannerBasketService {
     () => this.addedCount() + this.failedCount() + this.uncertainCount(),
   );
 
-  readonly totalCount = computed(() => this._report()?.items.length ?? 0);
+  readonly totalCount = computed(() => this.report()?.items.length ?? 0);
 
   // ========================================
   // INITIALIZATION
@@ -174,13 +256,20 @@ export class DayPlannerBasketService {
 
     const selectedIds = selected.map((selection) => selection.eventId);
 
-    // Capture the prices the user reviewed
-    // before initiating the purchase.
+    const selectedSet = new Set(selectedIds);
+
+    // ========================================
+    // CAPTURE REVIEWED PRICES
+    // ========================================
+
+    // Preserve the exact prices displayed
+    // before the user initiated the operation.
 
     const reviewedPrices = new Map<
       string,
       {
         unitPrice: number;
+
         totalPrice: number;
       }
     >();
@@ -194,13 +283,22 @@ export class DayPlannerBasketService {
           item.selection.quantity === selection.quantity,
       );
 
-      if (activity) {
-        reviewedPrices.set(key, {
-          unitPrice: activity.unitPrice,
-
-          totalPrice: activity.totalPrice,
-        });
+      if (!activity) {
+        return;
       }
+
+      reviewedPrices.set(key, {
+        unitPrice: activity.unitPrice,
+
+        totalPrice: activity.totalPrice,
+      });
+    }
+
+    // Every selected item must have a
+    // corresponding reviewed price.
+
+    if (reviewedPrices.size !== selected.length) {
+      return;
     }
 
     this.resetReview();
@@ -209,6 +307,8 @@ export class DayPlannerBasketService {
 
     this._report.set({
       status: 'validating',
+
+      reviewRevision: this.state.revision(),
 
       items: selected.map((selection) => ({
         selection,
@@ -219,6 +319,8 @@ export class DayPlannerBasketService {
       issues: [],
 
       errorCodes: [],
+
+      ageRequirementChangedEventIds: [],
     });
 
     // ========================================
@@ -239,13 +341,75 @@ export class DayPlannerBasketService {
             return EMPTY;
           }
 
+          // Adopt current server data before
+          // deciding whether purchasing may proceed.
+          //
+          // The state service independently
+          // verifies exact selection identity,
+          // age confirmation and authorization.
+
           const accepted = this.state.acceptPlan(response, context);
 
-          if (!accepted || !response.canAddToBasket || !this.state.hasCurrentValidation()) {
+          if (!accepted) {
             this.updateReport(context, {
               status: 'validationRejected',
 
-              issues: response.issues,
+              issues: [],
+            });
+
+            return EMPTY;
+          }
+
+          // ========================================
+          // AGE REQUIREMENT CHANGE PROTECTION
+          // ========================================
+
+          // The state service has already compared
+          // the old and new age requirements.
+          //
+          // A changed requirement invalidates
+          // the previous confirmation, even if
+          // the API returned canAddToBasket = true
+          // using the submitted Boolean value.
+
+          const changedAgeIds = this.state
+            .ageRequirementChangedEventIds()
+            .filter((eventId) => selectedSet.has(eventId));
+
+          if (changedAgeIds.length > 0) {
+            this.updateReport(context, {
+              status: 'validationRejected',
+
+              issues: [],
+
+              ageRequirementChangedEventIds: changedAgeIds,
+            });
+
+            // Never dispatch a basket mutation
+            // for an outdated age confirmation.
+
+            return EMPTY;
+          }
+
+          // ========================================
+          // CURRENT PURCHASE FEEDBACK
+          // ========================================
+
+          const purchaseIssues = this.currentPurchaseIssues();
+
+          // ========================================
+          // FINAL AUTHORIZATION CHECK
+          // ========================================
+
+          if (
+            !response.canAddToBasket ||
+            !this.state.hasCurrentValidation() ||
+            this.state.hasPendingPurchaseAgeConfirmation()
+          ) {
+            this.updateReport(context, {
+              status: 'validationRejected',
+
+              issues: purchaseIssues,
             });
 
             return EMPTY;
@@ -254,8 +418,6 @@ export class DayPlannerBasketService {
           // ========================================
           // PREVENT UNINTENDED DUPLICATES
           // ========================================
-
-          const selectedSet = new Set(selectedIds);
 
           const alreadyInBasket = response.issues.some(
             (issue) =>
@@ -267,7 +429,7 @@ export class DayPlannerBasketService {
             this.updateReport(context, {
               status: 'existingItems',
 
-              issues: response.issues,
+              issues: purchaseIssues,
             });
 
             return EMPTY;
@@ -296,16 +458,16 @@ export class DayPlannerBasketService {
             });
 
           if (pricesChanged) {
-            // The new plan has already been
-            // accepted into the shared state.
+            // The updated prices already exist
+            // in the accepted server snapshot.
             //
-            // Stop so the user can review
-            // the updated prices.
+            // Stop before any basket mutation.
+            // The user must review the new prices.
 
             this.updateReport(context, {
               status: 'priceChanged',
 
-              issues: response.issues,
+              issues: [],
             });
 
             return EMPTY;
@@ -318,14 +480,19 @@ export class DayPlannerBasketService {
           this.updateReport(context, {
             status: 'adding',
 
-            issues: response.issues,
+            issues: [],
           });
 
           return this.addSequentially(
             validatedActivities.map((activity) => activity.selection),
+
             context,
           );
         }),
+
+        // ========================================
+        // REQUEST ERROR HANDLING
+        // ========================================
 
         catchError((error: unknown) => {
           if (this.state.isActiveRequest(context) && !(error instanceof SessionChangedError)) {
@@ -339,7 +506,7 @@ export class DayPlannerBasketService {
           return EMPTY;
         }),
 
-        // Stop the purchase sequence when
+        // Stop the purchase operation when
         // the authentication session changes.
 
         takeUntil(this.authService.sessionChanges$),
@@ -361,6 +528,10 @@ export class DayPlannerBasketService {
             }
           }
 
+          // Clear all remaining single-use
+          // authorizations, including operations
+          // rejected due to price or age changes.
+
           this.state.finishRequest(context);
         }),
       )
@@ -371,7 +542,11 @@ export class DayPlannerBasketService {
   // SEQUENTIAL ADDITIONS
   // ========================================
 
-  private addSequentially(selections: PlannerSelection[], context: PlannerRequestContext) {
+  private addSequentially(
+    selections: PlannerSelection[],
+
+    context: PlannerRequestContext,
+  ) {
     let stopped = false;
 
     return from(selections).pipe(
@@ -380,6 +555,9 @@ export class DayPlannerBasketService {
           if (stopped || !this.state.isActiveRequest(context)) {
             return EMPTY;
           }
+
+          // Every mutation requires an unused
+          // authorization for the exact selection.
 
           if (!this.state.beginBasketItem(selection, context)) {
             stopped = true;
@@ -439,10 +617,27 @@ export class DayPlannerBasketService {
 
                 this.updateItem(context, selection, outcome, rejectionCode ?? undefined);
 
-                // Never retry a failed or
-                // uncertain business mutation.
+                // Never automatically retry
+                // a failed or uncertain mutation.
 
                 return EMPTY;
+              }),
+
+              // An unexpected empty completion
+              // does not prove that the mutation
+              // succeeded or failed.
+
+              finalize(() => {
+                const item = this._report()?.items.find(
+                  (entry) =>
+                    getPlannerSelectionKey(entry.selection) === getPlannerSelectionKey(selection),
+                );
+
+                if (item?.status === 'uncertain' && this.state.isActiveRequest(context)) {
+                  stopped = true;
+
+                  this.state.completeBasketItem(selection, 'uncertain', context);
+                }
               }),
             );
         }),
@@ -474,8 +669,11 @@ export class DayPlannerBasketService {
 
   private updateItem(
     context: PlannerRequestContext,
+
     selection: PlannerSelection,
+
     status: PlannerBasketItemResult['status'],
+
     errorCode?: string,
   ): void {
     if (!this.state.isActiveRequest(context)) {
@@ -489,11 +687,15 @@ export class DayPlannerBasketService {
         ? {
             ...report,
 
+            reviewRevision: this.state.revision(),
+
             items: report.items.map((item) =>
               getPlannerSelectionKey(item.selection) === key
                 ? {
                     ...item,
+
                     status,
+
                     errorCode,
                   }
                 : item,
@@ -509,6 +711,7 @@ export class DayPlannerBasketService {
 
   private updateReport(
     context: PlannerRequestContext,
+
     changes: Partial<PlannerPurchaseReport>,
   ): void {
     if (!this.state.isActiveRequest(context)) {
@@ -519,7 +722,10 @@ export class DayPlannerBasketService {
       report
         ? {
             ...report,
+
             ...changes,
+
+            reviewRevision: this.state.revision(),
           }
         : null,
     );
@@ -530,6 +736,8 @@ export class DayPlannerBasketService {
   // ========================================
 
   reviewBasket(): void {
+    this.state.synchronizeSession();
+
     if (this.state.busy() || this._reviewLoading()) {
       return;
     }
@@ -590,7 +798,11 @@ export class DayPlannerBasketService {
                   (item.session?.id ?? null) === selection.sessionId &&
                   (item.ticketPackage?.id ?? null) === selection.ticketPackageId,
               )
-              .reduce((sum, item) => sum + item.quantity, 0);
+              .reduce(
+                (sum, item) => sum + item.quantity,
+
+                0,
+              );
 
             return {
               key: record.key,
@@ -604,8 +816,8 @@ export class DayPlannerBasketService {
           // The current basket quantity
           // does not prove which request succeeded.
           //
-          // Do not automatically unblock or
-          // retry an uncertain selection.
+          // Do not automatically unblock
+          // or retry an uncertain selection.
         },
 
         error: (error: unknown) => {
@@ -625,8 +837,16 @@ export class DayPlannerBasketService {
       this._report.set(null);
 
       this.resetReview();
+
+      // Shared basket records remain intact.
+      // Clearing a presentation report must
+      // not unblock an uncertain mutation.
     }
   }
+
+  // ========================================
+  // RESET BASKET REVIEW
+  // ========================================
 
   private resetReview(): void {
     ++this.reviewSequence;
@@ -643,7 +863,7 @@ export class DayPlannerBasketService {
   // ========================================
 
   private count(status: PlannerBasketItemResult['status']): number {
-    return this._report()?.items.filter((item) => item.status === status).length ?? 0;
+    return this.report()?.items.filter((item) => item.status === status).length ?? 0;
   }
 
   private toCents(value: number): number {

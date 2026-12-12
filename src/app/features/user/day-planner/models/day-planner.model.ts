@@ -16,6 +16,19 @@ export type PlannerEligibility = 'Ready' | 'RequiresInput' | 'Unavailable';
 
 export type PlannerIssueSeverity = 'Error' | 'Warning' | 'RequiresInput';
 
+// ========================================
+// ISSUE SCOPES
+// ========================================
+
+// Scope identifies the origin of an issue.
+// Severity remains independent of its scope.
+
+export type PlannerIssueScope = 'Plan' | 'Search' | 'Purchase';
+
+// ========================================
+// PLAN STATUS
+// ========================================
+
 export type DayPlanStatus =
   | 'Generated'
   | 'PartialPlan'
@@ -111,6 +124,11 @@ export interface PlannerSelection {
 
   confirmEstimatedDuration: boolean;
 
+  // Explicit user confirmation of the currently
+  // displayed minimum-age requirement.
+  //
+  // This does not represent verified participant ages.
+
   confirmRestrictions: boolean;
 }
 
@@ -122,6 +140,8 @@ export interface PlannerIssue {
   code: string;
 
   severity: PlannerIssueSeverity;
+
+  scope: PlannerIssueScope;
 
   eventId: number | null;
 
@@ -304,6 +324,11 @@ export interface DayPlanResponse {
 
   validatedAtUtc: string | null;
 
+  // These properties describe the selection
+  // submitted in the server request.
+  //
+  // The current local selection may differ.
+
   selectedEventIds: number[];
 
   selectedTotalPrice: number;
@@ -312,11 +337,20 @@ export interface DayPlanResponse {
   // TRAVEL INFORMATION
   // ========================================
 
+  // The complete itinerary is the authoritative
+  // chronological travel sequence.
+
   transitions: PlannerTransitionResponse[];
+
+  // Retained for API compatibility.
+  // Purchase selection has no independent route.
 
   selectedTransitions: PlannerTransitionResponse[];
 
   isTravelVerified: boolean;
+
+  // Compatibility of the submitted purchase
+  // selection with the validated full itinerary.
 
   isSelectedTimelineValid: boolean | null;
 
@@ -437,7 +471,10 @@ export interface ValidateDayPlanRequest {
   activities: PlannerSelection[];
 
   // Null or omitted: all activities.
-  // Empty array: no activities selected.
+  //
+  // Empty array: itinerary-only validation.
+  //
+  // Explicit IDs: activities requested for purchase.
 
   selectedEventIds?: number[] | null;
 }

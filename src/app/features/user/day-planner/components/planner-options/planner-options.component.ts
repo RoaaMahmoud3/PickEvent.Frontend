@@ -13,9 +13,7 @@ import {
 } from '@angular/core';
 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-
 import { RouterLink } from '@angular/router';
-
 import { finalize } from 'rxjs';
 
 import { SessionChangedError } from '../../../../auth/services/auth.service';
@@ -27,7 +25,6 @@ import { LocaleFormatService } from '../../../../../core/services/locale-format.
 import type { TranslationKey } from '../../../../../core/localization/translations';
 
 import { EventDisplayService } from '../../../events/services/event-display.service';
-
 import { getImageUrl, handleImageError } from '../../../../../shared/helpers/image-url.helper';
 
 import { SkeletonComponent } from '../../../../../shared/components/skeleton/skeleton.component';
@@ -41,12 +38,17 @@ import { DAY_PLANNER_LIMITS } from '../../constants/day-planner.constants';
 
 import { PlannerIssuesComponent } from '../planner-issues/planner-issues.component';
 import { PlannerActivityEditorComponent } from '../planner-activity-editor/planner-activity-editor.component';
-import { PlannerTransitionComponent } from '../planner-transition/planner-transition.component';
+
+import {
+  PlannerTransitionComponent,
+  transitionOwnsIssue,
+} from '../planner-transition/planner-transition.component';
 
 import type { PlannerEditTarget } from '../../models/day-planner-manual.model';
 
 import type {
   DayPlanResponse,
+  PlannerEligibility,
   PlannerIssue,
   PlannerOptionResponse,
   PlannerOptionsResponse,
@@ -69,71 +71,44 @@ import type {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlannerOptionsComponent implements OnChanges {
-  // ========================================
-  // DEPENDENCIES
-  // ========================================
-
   protected readonly state = inject(DayPlannerStateService);
-
   protected readonly translation = inject(TranslationService);
-
   protected readonly localeFormat = inject(LocaleFormatService);
-
   protected readonly display = inject(EventDisplayService);
-
   protected readonly plannerDisplay = inject(DayPlannerDisplayService);
 
   private readonly language = inject(LanguageService);
-
   private readonly api = inject(DayPlannerService);
-
   private readonly destroyRef = inject(DestroyRef);
 
-  // ========================================
-  // INPUTS / OUTPUTS
-  // ========================================
-
   readonly target = input<PlannerEditTarget | null>(null);
-
   readonly applied = output<void>();
-
   readonly closed = output<void>();
 
-  // ========================================
-  // BROWSING STATE
-  // ========================================
+  // Browsing state
 
   protected readonly eventId = signal<number | null>(null);
-
   protected readonly pageNumber = signal(1);
-
   protected readonly response = signal<PlannerOptionsResponse | null>(null);
-
   protected readonly requestErrors = signal<string[] | null>(null);
 
   private readonly reloadVersion = signal(0);
-
   private completedQueryKey: string | null = null;
 
-  // ========================================
-  // EDITOR STATE
-  // ========================================
+  // Editor state
 
   protected readonly editingOption = signal<PlannerOptionResponse | null>(null);
+  protected readonly editorPreviousSelection = signal<PlannerSelection | null>(null);
 
   protected readonly validationIssues = signal<PlannerIssue[]>([]);
-
   protected readonly validationErrors = signal<string[] | null>(null);
-
   protected readonly editRejected = signal(false);
 
   private readonly rejectedPlan = signal<DayPlanResponse | null>(null);
 
   private editorRevision: number | null = null;
-
-  // ========================================
-  // DERIVED STATE
-  // ========================================
+  private editorOptionsRevision: number | null = null;
+  private editorLanguageVersion: number | null = null;
 
   protected readonly previousSelection = computed(
     () =>
@@ -152,80 +127,64 @@ export class PlannerOptionsComponent implements OnChanges {
   );
 
   protected readonly getImageUrl = getImageUrl;
-
   protected readonly handleImageError = handleImageError;
 
-  // ========================================
-  // REJECTED TRAVEL TRANSITIONS
-  // ========================================
+  private readonly queryKey = computed(() => {
+    const target = this.target();
+
+    return JSON.stringify([
+      this.state.optionsRevision(),
+      this.language.languageVersion(),
+      this.reloadVersion(),
+      this.eventId(),
+      this.pageNumber(),
+      target?.eventId ?? null,
+      target?.mode ?? null,
+    ]);
+  });
 
   protected readonly rejectedTransitions = computed(() =>
-    (this.rejectedPlan()?.transitions ?? []).filter((transition) => transition.isFeasible !== true),
+    (this.rejectedPlan()?.transitions ?? []).filter(
+      (transition) =>
+        transition.isFeasible !== true &&
+        (transition.travelStatus !== 'NotChecked' || transition.isFeasible === false),
+    ),
   );
 
   protected readonly usesLiveTraffic = computed(
     () => this.rejectedPlan()?.usesLiveTraffic ?? false,
   );
 
-  // ========================================
-  // REACTIVE OPTIONS REQUEST
-  // ========================================
-
   constructor() {
-    effect((onCleanup) => {
+    // Local purchase interactions do not discard unsaved editor inputs.
+    effect(() => {
       const revision = this.state.revision();
-
+      const optionsRevision = this.state.optionsRevision();
       const languageVersion = this.language.languageVersion();
 
-      const reloadVersion = this.reloadVersion();
+      untracked(() => {
+        this.refreshEditorRevision(revision, optionsRevision, languageVersion);
+      });
+    });
 
+    // Options requests depend on planning inputs, not purchase interactions.
+    effect((onCleanup) => {
+      const queryKey = this.queryKey();
       const busy = this.state.busy();
-
-      const eventId = this.eventId();
-
-      const pageNumber = this.pageNumber();
-
-      const target = this.target();
-
       const blocked = this.limitReached() || this.targetLocked();
 
       if (busy) {
         return;
       }
 
-      const queryKey = JSON.stringify([
-        revision,
-        languageVersion,
-        reloadVersion,
-        eventId,
-        pageNumber,
-        target?.eventId ?? null,
-        target?.mode ?? null,
-      ]);
-
       untracked(() => {
-        // Never submit an editor based on
-        // an outdated draft revision.
-
-        if (this.editorRevision !== null && this.editorRevision !== revision) {
-          this.closeEditor();
-        }
-
         if (blocked) {
           this.completedQueryKey = null;
-
           this.response.set(null);
-
           this.requestErrors.set(null);
 
           return;
         }
-
-        // Returning from a failed validation does not
-        // automatically require another options request.
-        //
-        // Reuse only the current component response
-        // for the exact same query and draft revision.
 
         if (
           this.completedQueryKey === queryKey &&
@@ -235,39 +194,31 @@ export class PlannerOptionsComponent implements OnChanges {
         }
 
         this.completedQueryKey = null;
-
         this.response.set(null);
-
         this.requestErrors.set(null);
 
         const context = this.state.beginOptionsRequest();
+        const target = this.target();
 
         const subscription = this.api
           .getOptions({
-            settings: this.state.settings(),
-
-            draftActivities: this.state.draft(),
-
+            settings: structuredClone(this.state.settings()),
+            draftActivities: structuredClone(this.state.draft()),
             replaceEventId: target?.eventId ?? null,
-
-            eventId,
-
-            pageNumber,
-
+            eventId: this.eventId(),
+            pageNumber: this.pageNumber(),
             pageSize: DAY_PLANNER_LIMITS.defaultPageSize,
           })
           .pipe(
             takeUntilDestroyed(this.destroyRef),
-
             finalize(() => {
               this.state.finishOptionsRequest(context);
             }),
           )
           .subscribe({
             next: (result) => {
-              if (this.state.isCurrentOptionsRequest(context)) {
+              if (this.state.isCurrentOptionsRequest(context) && this.queryKey() === queryKey) {
                 this.completedQueryKey = queryKey;
-
                 this.response.set(result);
               }
             },
@@ -275,6 +226,7 @@ export class PlannerOptionsComponent implements OnChanges {
             error: (error: unknown) => {
               if (
                 this.state.isCurrentOptionsRequest(context) &&
+                this.queryKey() === queryKey &&
                 !(error instanceof SessionChangedError)
               ) {
                 this.completedQueryKey = queryKey;
@@ -284,43 +236,31 @@ export class PlannerOptionsComponent implements OnChanges {
             },
           });
 
-        // Cancel previous read requests
-        // when the query or language changes.
-
-        onCleanup(() => {
-          subscription.unsubscribe();
-        });
+        onCleanup(() => subscription.unsubscribe());
       });
     });
   }
 
-  // ========================================
-  // TARGET CHANGES
-  // ========================================
-
   ngOnChanges(): void {
     const target = this.target();
 
-    this.eventId.set(target?.mode === 'edit' ? target.eventId : null);
-
-    this.pageNumber.set(1);
-
     this.closeEditor();
+    this.eventId.set(target?.mode === 'edit' ? target.eventId : null);
+    this.pageNumber.set(1);
   }
 
-  // ========================================
-  // BROWSE EVENT SELECTIONS
-  // ========================================
-
   protected openEvent(eventId: number): void {
-    if (this.state.busy()) {
+    if (
+      this.state.busy() ||
+      this.state.optionsLoading() ||
+      !this.isCurrentCatalog() ||
+      !this.response()?.items.some((item) => item.event.id === eventId)
+    ) {
       return;
     }
 
     this.closeEditor();
-
     this.eventId.set(eventId);
-
     this.pageNumber.set(1);
   }
 
@@ -330,9 +270,7 @@ export class PlannerOptionsComponent implements OnChanges {
     }
 
     this.closeEditor();
-
     this.eventId.set(null);
-
     this.pageNumber.set(1);
   }
 
@@ -342,6 +280,7 @@ export class PlannerOptionsComponent implements OnChanges {
     if (
       this.state.busy() ||
       this.state.optionsLoading() ||
+      !this.isCurrentCatalog() ||
       !result ||
       page < 1 ||
       page > result.totalPages ||
@@ -351,24 +290,31 @@ export class PlannerOptionsComponent implements OnChanges {
     }
 
     this.closeEditor();
-
     this.pageNumber.set(page);
   }
 
   protected retry(): void {
     if (!this.state.busy() && !this.state.optionsLoading()) {
+      this.closeEditor();
       this.reloadVersion.update((value) => value + 1);
     }
   }
 
-  // ========================================
-  // OPEN ACTIVITY EDITOR
-  // ========================================
+  private isCurrentCatalog(): boolean {
+    return (
+      this.completedQueryKey !== null &&
+      this.completedQueryKey === this.queryKey() &&
+      this.response() !== null
+    );
+  }
 
   protected chooseOption(option: PlannerOptionResponse): void {
+    this.state.synchronizeSession();
+
     if (
       this.state.busy() ||
       this.state.optionsLoading() ||
+      !this.isCurrentCatalog() ||
       option.eligibility === 'Unavailable' ||
       this.targetLocked() ||
       this.limitReached() ||
@@ -378,45 +324,98 @@ export class PlannerOptionsComponent implements OnChanges {
     }
 
     this.editorRevision = this.state.revision();
+    this.editorOptionsRevision = this.state.optionsRevision();
+    this.editorLanguageVersion = this.language.languageVersion();
+
+    const previous = this.previousSelection();
+
+    this.editorPreviousSelection.set(previous ? structuredClone(previous) : null);
 
     this.clearValidationFeedback();
-
     this.editingOption.set(option);
   }
 
   protected closeEditor(): void {
     this.editingOption.set(null);
+    this.editorPreviousSelection.set(null);
 
     this.editorRevision = null;
+    this.editorOptionsRevision = null;
+    this.editorLanguageVersion = null;
 
     this.clearValidationFeedback();
   }
 
-  // ========================================
-  // CLEAR OUTDATED EDITOR FEEDBACK
-  // ========================================
-
   protected clearValidationFeedback(): void {
     this.validationIssues.set([]);
-
     this.validationErrors.set(null);
-
     this.editRejected.set(false);
-
     this.rejectedPlan.set(null);
   }
 
-  // ========================================
-  // VALIDATE PROPOSED DRAFT
-  // ========================================
+  // Refresh only the interaction revision when planning data is unchanged.
+  private refreshEditorRevision(
+    revision: number,
+    optionsRevision: number,
+    languageVersion: number,
+  ): boolean {
+    if (this.editorRevision === null) {
+      return false;
+    }
+
+    if (
+      this.editorOptionsRevision !== optionsRevision ||
+      this.editorLanguageVersion !== languageVersion
+    ) {
+      this.closeEditor();
+
+      return false;
+    }
+
+    if (this.editorRevision !== revision) {
+      this.editorRevision = revision;
+
+      // Keep the editor snapshot and unsaved inputs intact.
+      // Only previous validation feedback becomes outdated.
+      this.clearValidationFeedback();
+    }
+
+    return true;
+  }
+
+  // The editor never owns the current age confirmation.
+  private samePlanningInputs(current: PlannerSelection, proposed: PlannerSelection): boolean {
+    const keys = Object.keys(current) as (keyof PlannerSelection)[];
+
+    return keys.every((key) => key === 'confirmRestrictions' || current[key] === proposed[key]);
+  }
 
   protected apply(selection: PlannerSelection): void {
+    this.state.synchronizeSession();
+
+    if (this.state.busy() || this.state.optionsLoading()) {
+      return;
+    }
+
+    if (
+      !this.refreshEditorRevision(
+        this.state.revision(),
+        this.state.optionsRevision(),
+        this.language.languageVersion(),
+      )
+    ) {
+      return;
+    }
+
     const option = this.editingOption();
 
     if (
-      this.state.busy() ||
       !option ||
+      !this.isCurrentCatalog() ||
       this.editorRevision !== this.state.revision() ||
+      this.editorOptionsRevision !== this.state.optionsRevision() ||
+      this.editorLanguageVersion !== this.language.languageVersion() ||
+      !this.response()?.items.includes(option) ||
       this.targetLocked() ||
       this.limitReached()
     ) {
@@ -424,9 +423,6 @@ export class PlannerOptionsComponent implements OnChanges {
     }
 
     this.clearValidationFeedback();
-
-    // Ensure the submitted selection
-    // matches the chosen server option.
 
     if (
       selection.eventId !== option.event.id ||
@@ -437,47 +433,62 @@ export class PlannerOptionsComponent implements OnChanges {
     }
 
     const target = this.target();
+    const currentDraft = this.state.draft();
 
-    const proposedDraft = this.state
-      .draft()
-      .filter((activity) => activity.eventId !== target?.eventId);
+    const proposedDraft = currentDraft
+      .filter((activity) => activity.eventId !== target?.eventId)
+      .map((activity) => structuredClone(activity));
 
     if (proposedDraft.some((activity) => activity.eventId === selection.eventId)) {
       this.editRejected.set(true);
-
       this.validationErrors.set(['DayPlanner.DuplicateEvent']);
 
       return;
     }
 
-    proposedDraft.push(structuredClone(selection));
+    const proposedSelection: PlannerSelection = {
+      ...structuredClone(selection),
+      isLocked: false,
+      confirmRestrictions: false,
+    };
+
+    const currentSelection = currentDraft.find(
+      (activity) =>
+        activity.eventId === target?.eventId && activity.eventId === proposedSelection.eventId,
+    );
+
+    // Preserve the latest consent only for an unchanged planning choice.
+    if (
+      currentSelection?.confirmRestrictions === true &&
+      this.samePlanningInputs(currentSelection, proposedSelection)
+    ) {
+      proposedSelection.confirmRestrictions = true;
+    }
+
+    proposedDraft.push(proposedSelection);
 
     if (proposedDraft.length > this.state.settings().maxActivities) {
       this.editRejected.set(true);
-
       this.validationErrors.set(['DayPlanner.ActivityLimitExceeded']);
 
       return;
     }
 
+    const settings = structuredClone(this.state.settings());
     const context = this.state.beginRequest('validate');
 
     let accepted = false;
 
     this.api
       .validate({
-        settings: this.state.settings(),
-
+        settings,
         activities: proposedDraft,
 
-        // Validate the draft without checking
-        // a purchase selection yet.
-
+        // This operation validates planning, not purchase eligibility.
         selectedEventIds: [],
       })
       .pipe(
         takeUntilDestroyed(this.destroyRef),
-
         finalize(() => {
           this.state.finishRequest(context);
 
@@ -488,7 +499,10 @@ export class PlannerOptionsComponent implements OnChanges {
       )
       .subscribe({
         next: (response) => {
-          if (!this.state.isCurrentRequest(context)) {
+          if (
+            !this.state.isCurrentRequest(context) ||
+            this.language.languageVersion() !== context.languageVersion
+          ) {
             return;
           }
 
@@ -496,40 +510,43 @@ export class PlannerOptionsComponent implements OnChanges {
             response,
             context,
             proposedDraft,
-            selection.eventId,
+            proposedSelection.eventId,
           );
 
           if (accepted) {
             this.closeEditor();
-
             this.eventId.set(null);
-
             this.pageNumber.set(1);
 
             return;
           }
 
-          // Keep the previous plan untouched.
-          // Display the proposed plan's problems
-          // inside the editor only.
-
           this.editRejected.set(true);
-
           this.rejectedPlan.set(structuredClone(response));
 
+          const displayedTransitions = this.rejectedTransitions();
+
+          // A displayed transition owns its matching travel issue.
           this.validationIssues.set(
             response.issues.filter(
               (issue) =>
-                issue.eventId === null ||
-                issue.eventId === selection.eventId ||
-                issue.severity === 'Error' ||
-                issue.severity === 'RequiresInput',
+                issue.scope === 'Plan' &&
+                issue.code !== 'DayPlanner.AgeConfirmationRequired' &&
+                (issue.eventId === null ||
+                  issue.eventId === proposedSelection.eventId ||
+                  issue.severity === 'Error' ||
+                  issue.severity === 'RequiresInput') &&
+                !displayedTransitions.some((transition) => transitionOwnsIssue(issue, transition)),
             ),
           );
         },
 
         error: (error: unknown) => {
-          if (this.state.isActiveRequest(context) && !(error instanceof SessionChangedError)) {
+          if (
+            this.state.isCurrentRequest(context) &&
+            this.language.languageVersion() === context.languageVersion &&
+            !(error instanceof SessionChangedError)
+          ) {
             this.editRejected.set(true);
 
             this.validationErrors.set(this.plannerDisplay.errorCodes(error));
@@ -538,9 +555,19 @@ export class PlannerOptionsComponent implements OnChanges {
       });
   }
 
-  // ========================================
-  // OPTION ELIGIBILITY DISPLAY
-  // ========================================
+  protected planningEligibility(option: PlannerOptionResponse): PlannerEligibility {
+    if (option.eligibility !== 'RequiresInput') {
+      return option.eligibility;
+    }
+
+    const requiresPlanningInput = option.requiredInputs.some(
+      (code) => code !== 'DayPlanner.AgeConfirmationRequired',
+    );
+
+    return !requiresPlanningInput && option.suggestedSelection !== null
+      ? 'Ready'
+      : option.eligibility;
+  }
 
   protected requiresTravelValidation(option: PlannerOptionResponse): boolean {
     return (
@@ -550,20 +577,33 @@ export class PlannerOptionsComponent implements OnChanges {
   }
 
   protected eligibility(option: PlannerOptionResponse): string {
-    if (option.eligibility === 'Ready' && this.requiresTravelValidation(option)) {
+    const eligibility = this.planningEligibility(option);
+
+    if (eligibility === 'Ready' && this.requiresTravelValidation(option)) {
       return this.translation.t('planner.travel.pending');
     }
 
-    return this.translation.t(`planner.manual.${option.eligibility}` as TranslationKey);
+    return this.translation.t(`planner.manual.${eligibility}` as TranslationKey);
+  }
+
+  protected optionIssues(option: PlannerOptionResponse): PlannerIssue[] {
+    return option.issues.filter(
+      (issue) =>
+        issue.scope === 'Plan' &&
+        issue.code !== 'DayPlanner.AgeConfirmationRequired' &&
+        issue.code !== 'DayPlanner.TravelNotChecked',
+    );
+  }
+
+  protected minimumAge(option: PlannerOptionResponse): number | null {
+    const age = option.event.minimumAge;
+
+    return typeof age === 'number' && Number.isFinite(age) && age > 0 ? age : null;
   }
 
   protected optionKey(option: PlannerOptionResponse): string {
     return [option.event.id, option.session?.id ?? 'none', option.package?.id ?? 'none'].join(':');
   }
-
-  // ========================================
-  // REJECTED TRANSITION DISPLAY
-  // ========================================
 
   protected transitionKey(transition: PlannerTransitionResponse): string {
     return [
@@ -575,7 +615,6 @@ export class PlannerOptionsComponent implements OnChanges {
   protected routeLabel(transition: PlannerTransitionResponse): string {
     return this.translation.t('planner.travel.routeLabel', {
       from: this.activityName(transition.fromEventId),
-
       to: this.activityName(transition.toEventId),
     });
   }
@@ -585,12 +624,10 @@ export class PlannerOptionsComponent implements OnChanges {
       (item) => item.selection.eventId === eventId,
     );
 
-    if (activity) {
-      return this.display.title(activity.event);
-    }
-
-    return this.translation.t('planner.timeline.eventId', {
-      id: this.localeFormat.formatNumber(eventId),
-    });
+    return activity
+      ? this.display.title(activity.event)
+      : this.translation.t('planner.timeline.eventId', {
+          id: this.localeFormat.formatNumber(eventId),
+        });
   }
 }

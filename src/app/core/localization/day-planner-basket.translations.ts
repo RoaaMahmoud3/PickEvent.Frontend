@@ -1,19 +1,29 @@
 export const dayPlannerBasketEn = {
-  // Basket actions
-  'planner.basket.title': 'Ready for your day?',
-  'planner.basket.description':
-    'Choose the activities you want to book and add them to your basket.',
-  'planner.basket.add': 'Add selected activities to basket',
+  // Unified summary
+  'planner.basket.title': 'Your summary',
+  'planner.basket.description': 'Review your day and choose the activities you want to book.',
+  'planner.basket.selectionTitle': 'Booking selection',
+  'planner.basket.add': 'Add selected to basket',
   'planner.basket.view': 'View basket',
   'planner.basket.selectedCount': '{value} selected activities',
-  'planner.basket.noSelection': 'Select at least one activity.',
-  'planner.basket.refreshPlan': 'Check your current plan before adding activities.',
-  'planner.basket.validating': 'Checking current availability, prices and your basket...',
-  'planner.basket.adding': 'Adding your selected activities...',
+
+  // Primary action guidance
+  'planner.basket.noSelection': 'Choose the activities you want to book from your timeline.',
+  'planner.basket.refreshPlan': 'Check your current itinerary before adding activities.',
+  'planner.basket.finishEditing': 'Apply or close the current activity editor before continuing.',
+  'planner.basket.timelineAttention':
+    'Resolve the itinerary issues shown in your timeline, or check the plan again.',
+  'planner.basket.budgetAttention': 'Adjust your activities or budget before continuing.',
+  'planner.basket.agePending': 'Confirm the age requirement on the selected activity cards.',
+  'planner.basket.selectionAttention': 'Review the selected activities before continuing.',
+
+  // Purchase progress
+  'planner.basket.validating': 'Checking your selection...',
+  'planner.basket.adding': 'Adding activities...',
   'planner.basket.progress': '{current} of {total} activities processed',
 
   // Purchase outcomes
-  'planner.basket.result': 'Basket update',
+  'planner.basket.result': 'Purchase details',
   'planner.basket.added': 'Added successfully',
   'planner.basket.failed': 'Not added — rejected',
   'planner.basket.uncertain': 'Addition could not be confirmed',
@@ -21,14 +31,17 @@ export const dayPlannerBasketEn = {
   'planner.basket.completed': 'All selected activities were added.',
   'planner.basket.partial': 'Some activities were added. Review the remaining selections.',
   'planner.basket.noneAdded': 'No activity additions were confirmed.',
-  'planner.basket.validationRejected': 'Your selection did not pass the final checks.',
+  'planner.basket.validationRejected':
+    'Your selection did not pass the final checks. Review it before trying again.',
   'planner.basket.priceChanged':
     'One or more prices changed. Review the updated total before continuing.',
+  'planner.basket.ageChanged':
+    'An age requirement changed. Review the updated activity conditions before continuing.',
   'planner.basket.existingItems':
     'An identical selection is already in your basket. Review it there or deselect it before continuing.',
   'planner.basket.requestError': 'We could not complete the basket operation.',
   'planner.basket.uncertainNotice':
-    'A request may have succeeded even though its response was lost. Review your basket before making another purchase.',
+    'An addition could not be confirmed. The request may have succeeded, so check your basket before retrying it.',
   'planner.basket.existingPreserved': 'Your previous basket items have not been removed.',
 
   // Reconciliation
@@ -41,26 +54,37 @@ export const dayPlannerBasketEn = {
 
   // Booking notice
   'planner.basket.bookingNotice':
-    'Adding activities to your basket does not complete a booking or guarantee ticket availability.',
+    'Adding tickets to your basket does not reserve them or complete a booking.',
   'planner.basket.flexibleTimeNotice':
-    'Planned flexible visit times are suggestions, not confirmed booking times.',
+    'Flexible visit times are itinerary suggestions, not confirmed booking times.',
 } as const;
 
 export const dayPlannerBasketAr: Record<keyof typeof dayPlannerBasketEn, string> = {
-  // Basket actions
-  'planner.basket.title': 'جاهز ليومك؟',
-  'planner.basket.description': 'اختار الأنشطة اللي عايز تحجزها وضيفها لسلتك.',
-  'planner.basket.add': 'إضافة الأنشطة المختارة للسلة',
+  // Unified summary
+  'planner.basket.title': 'ملخص يومك',
+  'planner.basket.description': 'راجع تكلفة يومك واختار الأنشطة اللي عايز تحجزها.',
+  'planner.basket.selectionTitle': 'الأنشطة المختارة للحجز',
+  'planner.basket.add': 'إضافة المختار للسلة',
   'planner.basket.view': 'عرض السلة',
   'planner.basket.selectedCount': 'عدد الأنشطة المختارة: {value}',
-  'planner.basket.noSelection': 'اختار نشاط واحد على الأقل.',
-  'planner.basket.refreshPlan': 'راجع خطتك الحالية قبل إضافة الأنشطة.',
-  'planner.basket.validating': 'جاري مراجعة التوافر والأسعار والسلة الحالية...',
-  'planner.basket.adding': 'جاري إضافة الأنشطة المختارة...',
+
+  // Primary action guidance
+  'planner.basket.noSelection': 'اختار من جدول يومك الأنشطة اللي عايز تحجزها.',
+  'planner.basket.refreshPlan': 'راجع جدول يومك الحالي قبل إضافة الأنشطة للسلة.',
+  'planner.basket.finishEditing': 'اعتمد تعديل النشاط الحالي أو اقفل نافذة التعديل قبل ما تكمل.',
+  'planner.basket.timelineAttention':
+    'حل مشاكل المواعيد والتنقل الموضحة في جدولك، أو راجع الخطة تاني.',
+  'planner.basket.budgetAttention': 'عدّل الأنشطة أو الميزانية قبل ما تكمل.',
+  'planner.basket.agePending': 'أكد شرط السن من بطاقات الأنشطة المختارة للحجز.',
+  'planner.basket.selectionAttention': 'راجع الأنشطة المختارة قبل ما تكمل.',
+
+  // Purchase progress
+  'planner.basket.validating': 'جاري مراجعة اختياراتك...',
+  'planner.basket.adding': 'جاري إضافة الأنشطة...',
   'planner.basket.progress': 'تمت معالجة {current} من {total} نشاط',
 
   // Purchase outcomes
-  'planner.basket.result': 'نتيجة تحديث السلة',
+  'planner.basket.result': 'تفاصيل عملية الإضافة',
   'planner.basket.added': 'تمت الإضافة بنجاح',
   'planner.basket.failed': 'لم تتم الإضافة — الطلب مرفوض',
   'planner.basket.uncertain': 'لم يتم التأكد من الإضافة',
@@ -68,13 +92,15 @@ export const dayPlannerBasketAr: Record<keyof typeof dayPlannerBasketEn, string>
   'planner.basket.completed': 'تمت إضافة كل الأنشطة المختارة.',
   'planner.basket.partial': 'تمت إضافة بعض الأنشطة. راجع باقي اختياراتك.',
   'planner.basket.noneAdded': 'لم يتم تأكيد إضافة أي نشاط.',
-  'planner.basket.validationRejected': 'الاختيارات لم تجتز المراجعة النهائية.',
+  'planner.basket.validationRejected':
+    'الاختيارات لم تجتز المراجعة النهائية. راجعها قبل المحاولة تاني.',
   'planner.basket.priceChanged': 'سعر نشاط أو أكتر اتغير. راجع الإجمالي الجديد قبل ما تكمل.',
+  'planner.basket.ageChanged': 'شرط السن لأحد الأنشطة اتغير. راجع الشروط الجديدة قبل ما تكمل.',
   'planner.basket.existingItems':
     'فيه اختيار مطابق موجود في سلتك. راجعه هناك أو الغي اختياره قبل ما تكمل.',
   'planner.basket.requestError': 'معرفناش نكمل عملية تحديث السلة.',
   'planner.basket.uncertainNotice':
-    'ممكن يكون الطلب نجح رغم عدم وصول الرد. راجع سلتك قبل ما تضيف تذاكر تانية.',
+    'معرفناش نتأكد من الإضافة. ممكن يكون الطلب نجح، فراجع سلتك قبل تكراره.',
   'planner.basket.existingPreserved': 'الأنشطة الموجودة في سلتك من قبل لم يتم حذفها.',
 
   // Reconciliation
@@ -86,8 +112,7 @@ export const dayPlannerBasketAr: Record<keyof typeof dayPlannerBasketEn, string>
     'الكمية الحالية مش دليل على نجاح طلب بعينه. راجع الاختيارات غير المؤكدة وعدّلها مباشرة من السلة.',
 
   // Booking notice
-  'planner.basket.bookingNotice':
-    'إضافة الأنشطة للسلة مش معناها إتمام الحجز أو ضمان توافر التذاكر.',
+  'planner.basket.bookingNotice': 'إضافة التذاكر للسلة مش معناها حجزها أو إتمام عملية الشراء.',
   'planner.basket.flexibleTimeNotice':
-    'مواعيد الزيارات المرنة مقترحة ضمن الخطة، وليست مواعيد حجز مؤكدة.',
+    'مواعيد الزيارات المرنة مقترحة ضمن جدول اليوم، وليست مواعيد حجز مؤكدة.',
 };

@@ -1,29 +1,26 @@
 <section
-  class="overflow-hidden rounded-3xl border border-[#E8DED5] bg-white shadow-sm dark:border-(--theme-border) dark:bg-(--theme-surface)"
+  class="min-w-0 overflow-hidden rounded-2xl border border-[#E8DED5] bg-white shadow-sm dark:border-(--theme-border) dark:bg-(--theme-surface)"
   [attr.aria-busy]="purchase.isRunning()"
 >
-  <!-- ========================================
-       PURCHASE HEADER
-       ======================================== -->
-
   <header
-    class="bg-linear-to-br from-[#FFF1E3] to-[#FCE4CD] p-5 dark:from-orange-500/15 dark:to-rose-500/10"
+    class="border-b border-[#E8DED5] bg-linear-to-br from-[#FFF1E3] to-[#FCE4CD] px-5 py-4 dark:border-(--theme-border) dark:from-orange-500/15 dark:to-rose-500/10"
   >
     <div class="flex items-center gap-3">
       <span
-        class="grid size-11 shrink-0 place-items-center rounded-2xl bg-white/80 text-[#B45217] dark:bg-orange-500/15 dark:text-orange-200"
+        class="grid size-10 shrink-0 place-items-center rounded-xl bg-white/80 text-[#B45217] dark:bg-orange-500/15 dark:text-orange-200"
       >
         <svg
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          stroke-width="1.8"
+          stroke-width="1.7"
           stroke-linecap="round"
           stroke-linejoin="round"
-          class="size-6"
+          class="size-5"
           aria-hidden="true"
         >
-          <path d="M3 8h18l-2 13H5L3 8Zm4 0 5-6 5 6M9 12v5m6-5v5" />
+          <rect x="4" y="3" width="16" height="18" rx="2" />
+          <path d="M8 7h8M8 11h8M8 15h3M8 18h6" />
         </svg>
       </span>
 
@@ -31,39 +28,183 @@
         {{ translation.t('planner.basket.title') }}
       </h2>
     </div>
-
-    <p class="mt-3 text-sm leading-relaxed text-[#715545] dark:text-gray-300">
-      {{ translation.t('planner.basket.description') }}
-    </p>
   </header>
 
-  <div class="space-y-4 p-5">
-    <!-- ========================================
-         PURCHASE ACTIONS
-         ======================================== -->
+  <div class="space-y-5 p-4 sm:p-5">
+    <!-- Full itinerary budget -->
 
-    <p class="text-sm font-bold text-[#17233C] dark:text-(--theme-text)">
-      {{
-        translation.t('planner.basket.selectedCount', {
-          value: localeFormat.formatNumber(selectedCount()),
-        })
-      }}
-    </p>
+    <section class="space-y-3">
+      <div>
+        <p class="text-xs font-semibold text-gray-500 dark:text-gray-400">
+          {{
+            isIncomplete() && total() !== null
+              ? translation.t('planner.budget.knownTotal')
+              : translation.t('planner.budget.total')
+          }}
+        </p>
 
-    <button
-      type="button"
-      [disabled]="!purchase.canStart()"
-      (click)="addSelected()"
-      class="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#F07A24] px-4 py-3 text-sm font-extrabold text-white shadow-md transition hover:bg-[#D96519] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
-    >
-      @if (purchase.isRunning()) {
+        <p
+          class="mt-1 wrap-break-word text-2xl font-extrabold tabular-nums text-[#17233C] dark:text-(--theme-text)"
+        >
+          {{ currency(total()) }}
+        </p>
+      </div>
+
+      <dl class="space-y-2.5 text-sm">
+        <div class="flex items-start justify-between gap-3">
+          <dt class="text-gray-600 dark:text-gray-300">
+            {{ translation.t('planner.budget') }}
+          </dt>
+
+          <dd class="text-end font-bold text-[#17233C] dark:text-(--theme-text)">
+            {{ budget() === null ? translation.t('planner.noBudgetLimit') : currency(budget()) }}
+          </dd>
+        </div>
+
+        @if (budgetProgress() !== null) {
+          <div
+            role="progressbar"
+            [attr.aria-label]="translation.t('planner.budget')"
+            [attr.aria-valuenow]="budgetProgress()"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            class="h-1.5 overflow-hidden rounded-full bg-[#F0E5DA] dark:bg-(--theme-surface-muted)"
+          >
+            <div
+              class="h-full rounded-full transition-all motion-reduce:transition-none"
+              [class]="isOverBudget() ? 'bg-red-500' : 'bg-[#F07A24]'"
+              [style.width.%]="budgetProgress()"
+            ></div>
+          </div>
+        }
+
+        @if (remaining() !== null) {
+          <div class="flex items-start justify-between gap-3">
+            <dt class="text-gray-600 dark:text-gray-300">
+              {{
+                (remaining() ?? 0) < 0
+                  ? translation.t('planner.budget.over')
+                  : translation.t('planner.budget.remaining')
+              }}
+            </dt>
+
+            <dd
+              class="text-end font-extrabold tabular-nums"
+              [class]="
+                (remaining() ?? 0) < 0
+                  ? 'text-red-700 dark:text-red-300'
+                  : 'text-green-700 dark:text-green-300'
+              "
+            >
+              {{ currency((remaining() ?? 0) < 0 ? -(remaining() ?? 0) : remaining()) }}
+            </dd>
+          </div>
+        }
+      </dl>
+
+      @if (isIncomplete()) {
+        <p class="text-xs leading-relaxed text-amber-800 dark:text-amber-200">
+          {{ translation.t('planner.budget.incomplete') }}
+        </p>
+      }
+
+      <p class="text-[11px] leading-relaxed text-gray-500 dark:text-gray-400">
+        {{ translation.t('planner.budget.extras') }}
+      </p>
+    </section>
+
+    <!-- Selected purchase total -->
+
+    <section class="space-y-3 border-t border-[#E8DED5] pt-5 dark:border-(--theme-border)">
+      <div class="flex items-center justify-between gap-3">
+        <h3 class="text-sm font-extrabold text-[#17233C] dark:text-(--theme-text)">
+          {{ translation.t('planner.basket.selectionTitle') }}
+        </h3>
+
         <span
-          class="size-4 shrink-0 animate-spin rounded-full border-2 border-white/40 border-t-white motion-reduce:animate-none"
-          aria-hidden="true"
-        ></span>
+          class="rounded-lg bg-[#F7F0E7] px-2.5 py-1 text-xs font-bold text-[#98603B] dark:bg-(--theme-surface-muted) dark:text-orange-200"
+        >
+          {{ localeFormat.formatNumber(selectedCount()) }}
+        </span>
+      </div>
 
-        {{ translation.t('common.processing') }}
-      } @else {
+      <div class="rounded-xl bg-[#FFFAF6] p-4 dark:bg-(--theme-surface-muted)">
+        <p class="text-xs font-medium text-gray-500 dark:text-gray-400">
+          {{ translation.t('planner.budget.selected') }}
+        </p>
+
+        <p
+          class="mt-1 wrap-break-word text-3xl font-extrabold tabular-nums text-[#B93445] dark:text-orange-300"
+        >
+          {{ currency(selectedTotal()) }}
+        </p>
+      </div>
+
+      @if (actionHint(); as hint) {
+        <p
+          role="status"
+          class="text-xs leading-relaxed"
+          [class]="
+            needsPlanReview() || isOverBudget() || state.hasPendingPurchaseAgeConfirmation()
+              ? 'text-amber-800 dark:text-amber-200'
+              : 'text-gray-500 dark:text-gray-400'
+          "
+        >
+          {{ translation.t(hint) }}
+        </p>
+      }
+
+      <!-- Primary action -->
+
+      <button
+        type="button"
+        [disabled]="!primaryEnabled()"
+        (click)="performPrimaryAction()"
+        class="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#F07A24] px-4 py-3 text-center text-sm font-extrabold leading-snug text-white transition hover:bg-[#D96519] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F07A24] disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none"
+      >
+        @if (purchase.isRunning()) {
+          <span
+            class="size-4 shrink-0 animate-spin rounded-full border-2 border-white/40 border-t-white motion-reduce:animate-none"
+            aria-hidden="true"
+          ></span>
+        } @else if (needsPlanReview()) {
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="size-5 shrink-0"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <path d="m8 12 3 3 5-6" />
+          </svg>
+        } @else {
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="size-5 shrink-0"
+            aria-hidden="true"
+          >
+            <path d="M3 8h18l-2 13H5L3 8Zm4 0 5-6 5 6M12 11v6m-3-3h6" />
+          </svg>
+        }
+
+        {{ translation.t(primaryLabel()) }}
+      </button>
+
+      <a
+        routerLink="/basket"
+        class="flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[#E8DED5] px-3 py-2 text-sm font-bold text-[#B45217] transition hover:bg-[#FFF1E3] dark:border-(--theme-border) dark:text-orange-200 dark:hover:bg-orange-500/10"
+      >
+        {{ translation.t('planner.basket.view') }}
+
         <svg
           viewBox="0 0 24 24"
           fill="none"
@@ -71,47 +212,25 @@
           stroke-width="1.8"
           stroke-linecap="round"
           stroke-linejoin="round"
-          class="size-5 shrink-0"
+          class="size-4 rtl:rotate-180"
           aria-hidden="true"
         >
-          <path d="M3 8h18l-2 13H5L3 8Zm4 0 5-6 5 6M12 11v6m-3-3h6" />
+          <path d="M5 12h14m-6-6 6 6-6 6" />
         </svg>
+      </a>
+    </section>
 
-        {{ translation.t('planner.basket.add') }}
-      }
-    </button>
+    <!-- Purchase progress -->
 
-    @if (!purchase.isRunning()) {
-      @if (selectedCount() === 0) {
-        <p class="text-xs text-gray-500 dark:text-gray-400">
-          {{ translation.t('planner.basket.noSelection') }}
-        </p>
-      } @else if (!state.hasCurrentPlan()) {
-        <p class="text-xs text-amber-700 dark:text-amber-300">
-          {{ translation.t('planner.basket.refreshPlan') }}
-        </p>
-      }
-    }
-
-    <!-- ========================================
-         PURCHASE PROGRESS
-         ======================================== -->
-
-    @if (purchase.isRunning()) {
-      <div role="status" class="space-y-2 rounded-xl bg-orange-50 p-3 dark:bg-orange-500/10">
-        @if (reportStatus(); as status) {
-          <p class="text-xs font-bold text-orange-800 dark:text-orange-200">
-            {{ translation.t(status) }}
-          </p>
-        }
-
+    @if (purchase.isRunning() && purchase.report()?.status === 'adding') {
+      <div role="status" class="space-y-2 rounded-xl bg-[#FFF1E3] p-3 dark:bg-orange-500/10">
         <div
           role="progressbar"
           [attr.aria-label]="translation.t('planner.basket.adding')"
           [attr.aria-valuenow]="progress()"
           aria-valuemin="0"
           aria-valuemax="100"
-          class="h-2 overflow-hidden rounded-full bg-orange-200 dark:bg-orange-500/20"
+          class="h-1.5 overflow-hidden rounded-full bg-orange-200 dark:bg-orange-500/20"
         >
           <div
             class="h-full rounded-full bg-[#F07A24] transition-all motion-reduce:transition-none"
@@ -119,7 +238,7 @@
           ></div>
         </div>
 
-        <p class="text-xs text-orange-800 dark:text-orange-200">
+        <p class="text-xs font-semibold text-[#98603B] dark:text-orange-200">
           {{
             translation.t('planner.basket.progress', {
               current: localeFormat.formatNumber(processedCount()),
@@ -130,25 +249,25 @@
       </div>
     }
 
-    <!-- ========================================
-         PURCHASE RESULT
-         ======================================== -->
+    <!-- Current purchase issues: one presentation owner -->
 
-    @if (purchase.report(); as report) {
-      @if (!purchase.isRunning()) {
+    @if (purchaseIssues().length > 0) {
+      <app-planner-issues [issues]="purchaseIssues()" />
+    }
+
+    <!-- Current review result or actual mutation outcomes -->
+
+    @if (showReport()) {
+      @if (report(); as result) {
         <section
           aria-live="polite"
-          class="space-y-3 rounded-2xl border border-[#E8DED5] p-3 dark:border-(--theme-border)"
+          class="space-y-3 rounded-xl border border-[#E8DED5] p-3 dark:border-(--theme-border)"
         >
-          <h3 class="text-sm font-extrabold text-[#17233C] dark:text-(--theme-text)">
-            {{ translation.t('planner.basket.result') }}
-          </h3>
-
           @if (reportStatus(); as status) {
             <p
-              class="text-sm font-semibold leading-relaxed"
+              class="text-xs font-semibold leading-relaxed"
               [class]="
-                report.status === 'completed' && purchase.addedCount() === purchase.totalCount()
+                result.status === 'completed' && purchase.addedCount() === purchase.totalCount()
                   ? 'text-green-700 dark:text-green-300'
                   : 'text-amber-800 dark:text-amber-200'
               "
@@ -157,59 +276,79 @@
             </p>
           }
 
-          <!-- Item outcomes -->
-
-          <div class="space-y-2">
-            @for (item of report.items; track selectionKey(item.selection)) {
-              <article class="rounded-xl bg-[#F7F0E7] p-3 dark:bg-(--theme-surface-muted)">
-                <p class="wrap-break-word text-sm font-bold text-[#17233C] dark:text-(--theme-text)">
-                  {{ activityName(item.selection) }}
-                </p>
-
-                <p
-                  class="mt-1 text-xs font-semibold"
-                  [class]="
-                    item.status === 'added'
-                      ? 'text-green-700 dark:text-green-300'
-                      : item.status === 'failed'
-                        ? 'text-red-700 dark:text-red-300'
-                        : item.status === 'uncertain'
-                          ? 'text-amber-800 dark:text-amber-200'
-                          : 'text-gray-500 dark:text-gray-400'
-                  "
-                >
-                  {{ itemStatus(item) }}
-                </p>
-
-                @if (item.errorCode; as code) {
-                  <p class="mt-2 text-xs text-red-700 dark:text-red-300">
-                    {{ plannerDisplay.issue(code) }}
-                  </p>
-                }
-              </article>
-            }
-          </div>
-
-          @if (report.status === 'validationRejected' || report.status === 'existingItems') {
-            <app-planner-issues [issues]="report.issues" />
-          }
-
-          @for (code of report.errorCodes; track code) {
-            <p class="text-xs text-red-700 dark:text-red-300">
+          @for (code of result.errorCodes; track code) {
+            <p class="text-xs leading-relaxed text-red-700 dark:text-red-300">
               {{ plannerDisplay.issue(code) }}
             </p>
+          }
+
+          @if (purchase.hasMutationOutcomes()) {
+            <details
+              class="group"
+              [open]="purchase.failedCount() > 0 || purchase.uncertainCount() > 0"
+            >
+              <summary
+                class="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-bold text-[#715545] outline-none focus-visible:ring-2 focus-visible:ring-[#F07A24] dark:text-gray-300 [&::-webkit-details-marker]:hidden"
+              >
+                {{ translation.t('planner.basket.result') }}
+
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="size-4 shrink-0 transition-transform group-open:rotate-180"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </summary>
+
+              <ul class="mt-3 divide-y divide-[#E8DED5] dark:divide-(--theme-border)">
+                @for (item of result.items; track selectionKey(item.selection)) {
+                  <li class="space-y-1 py-2.5">
+                    <p
+                      class="wrap-break-word text-xs font-bold text-[#17233C] dark:text-(--theme-text)"
+                    >
+                      {{ activityName(item.selection) }}
+                    </p>
+
+                    <p
+                      class="text-xs font-medium"
+                      [class]="
+                        item.status === 'added'
+                          ? 'text-green-700 dark:text-green-300'
+                          : item.status === 'failed'
+                            ? 'text-red-700 dark:text-red-300'
+                            : item.status === 'uncertain'
+                              ? 'text-amber-800 dark:text-amber-200'
+                              : 'text-gray-500 dark:text-gray-400'
+                      "
+                    >
+                      {{ itemStatus(item) }}
+                    </p>
+
+                    @if (item.errorCode; as code) {
+                      <p class="text-xs leading-relaxed text-red-700 dark:text-red-300">
+                        {{ plannerDisplay.issue(code) }}
+                      </p>
+                    }
+                  </li>
+                }
+              </ul>
+            </details>
           }
         </section>
       }
     }
 
-    <!-- ========================================
-         UNCERTAIN MUTATIONS
-         ======================================== -->
+    <!-- Uncertain mutations remain protected independently of the report -->
 
-    @if (state.uncertainKeys().length > 0 && !purchase.isRunning()) {
+    @if (uncertainRecords().length > 0 && !purchase.isRunning()) {
       <section
-        class="space-y-3 rounded-2xl border border-amber-200 bg-amber-50 p-3 dark:border-amber-500/30 dark:bg-amber-500/10"
+        class="space-y-3 rounded-xl border border-amber-200 bg-amber-50/70 p-3 dark:border-amber-500/30 dark:bg-amber-500/10"
       >
         <p class="text-xs font-semibold leading-relaxed text-amber-900 dark:text-amber-200">
           {{ translation.t('planner.basket.uncertainNotice') }}
@@ -219,7 +358,7 @@
           type="button"
           [disabled]="state.busy() || purchase.reviewLoading()"
           (click)="purchase.reviewBasket()"
-          class="w-full rounded-xl border border-amber-300 bg-white px-3 py-2.5 text-xs font-bold text-amber-900 disabled:opacity-50 dark:border-amber-500/40 dark:bg-(--theme-surface) dark:text-amber-200"
+          class="min-h-10 w-full rounded-lg border border-amber-200 bg-white px-3 py-2 text-xs font-bold text-amber-900 disabled:opacity-50 dark:border-amber-500/30 dark:bg-(--theme-surface) dark:text-amber-200"
         >
           {{
             purchase.reviewLoading()
@@ -235,9 +374,9 @@
         }
 
         @if (purchase.reviewItems().length > 0) {
-          @for (record of state.basketRecords(); track record.key) {
-            @if (record.status === 'uncertain') {
-              <div class="rounded-xl bg-white p-3 dark:bg-(--theme-surface)">
+          <div class="space-y-2">
+            @for (record of uncertainRecords(); track record.key) {
+              <div class="rounded-lg bg-white p-3 dark:bg-(--theme-surface)">
                 <p class="text-xs font-bold text-[#17233C] dark:text-(--theme-text)">
                   {{ activityName(record.selection) }}
                 </p>
@@ -253,7 +392,7 @@
                 }
               </div>
             }
-          }
+          </div>
 
           <p class="text-xs leading-relaxed text-amber-800 dark:text-amber-200">
             {{ translation.t('planner.basket.reviewNotice') }}
@@ -262,43 +401,15 @@
       </section>
     }
 
-    <!-- ========================================
-         VIEW EXISTING BASKET
-         ======================================== -->
+    <!-- Booking information -->
 
-    <a
-      routerLink="/basket"
-      class="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-[#F07A24] px-4 py-3 text-sm font-bold text-[#B45217] transition hover:bg-orange-50 dark:text-orange-200 dark:hover:bg-orange-500/10"
+    <div
+      class="space-y-2 border-t border-[#E8DED5] pt-4 text-[11px] leading-relaxed text-gray-500 dark:border-(--theme-border) dark:text-gray-400"
     >
-      {{ translation.t('planner.basket.view') }}
-
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.8"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        class="size-4 rtl:-scale-x-100"
-        aria-hidden="true"
-      >
-        <path d="M5 12h14m-6-6 6 6-6 6" />
-      </svg>
-    </a>
-
-    <div class="space-y-2 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
-      <p>
-        {{ translation.t('planner.basket.bookingNotice') }}
-      </p>
-
-      <p>
-        {{ translation.t('planner.basket.existingPreserved') }}
-      </p>
+      <p>{{ translation.t('planner.basket.bookingNotice') }}</p>
 
       @if (hasFlexibleActivity()) {
-        <p>
-          {{ translation.t('planner.basket.flexibleTimeNotice') }}
-        </p>
+        <p>{{ translation.t('planner.basket.flexibleTimeNotice') }}</p>
       }
     </div>
   </div>

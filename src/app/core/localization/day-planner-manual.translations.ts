@@ -1,30 +1,30 @@
 export const dayPlannerManualEn = {
   // Manual planning
   'planner.manual.title': 'Make it your own',
-  'planner.manual.description': 'Discover activities and customize your schedule.',
+  'planner.manual.description': 'Explore activities and build a schedule that suits your day.',
   'planner.manual.add': 'Add activity',
-  'planner.manual.replace': 'Replace activity',
-  'planner.manual.edit': 'Edit activity',
+  'planner.manual.replace': 'Replace',
+  'planner.manual.edit': 'Edit',
   'planner.manual.browse': 'Browse activities',
   'planner.manual.choose': 'Choose activity',
   'planner.manual.chooseSelection': 'Choose a session or package',
   'planner.manual.backToEvents': 'Back to activities',
   'planner.manual.replacing': 'Choose a replacement activity',
-  'planner.manual.editing': 'Choose a new session or package, or edit the current selection.',
+  'planner.manual.editing': 'Update the session, ticket package or activity timing.',
   'planner.manual.empty': 'No activities are available with these settings.',
   'planner.manual.loading': 'Loading available activities...',
-  'planner.manual.save': 'Apply activity',
-  'planner.manual.saved': 'Your activity has been updated.',
+  'planner.manual.save': 'Apply to plan',
+  'planner.manual.saved': 'Your itinerary has been updated.',
   'planner.manual.rejected':
-    'This selection could not be applied. Your previous plan has been preserved.',
-  'planner.manual.invalidInput': 'Complete the required activity information before continuing.',
+    'This activity could not be applied. Your previous itinerary has been preserved.',
+  'planner.manual.invalidInput': 'Complete the required planning information before continuing.',
   'planner.manual.limitReached':
     'You have reached your activity limit. Remove or replace an activity first.',
   'planner.manual.locked': 'Unlock this activity before making changes.',
 
   // Eligibility
   'planner.manual.Ready': 'Available',
-  'planner.manual.RequiresInput': 'Needs confirmation',
+  'planner.manual.RequiresInput': 'Needs details',
   'planner.manual.Unavailable': 'Unavailable',
 
   // Activity editor
@@ -42,11 +42,11 @@ export const dayPlannerManualEn = {
   'planner.editor.knownDuration': 'Known duration: {value} min',
   'planner.editor.allowedWindows': 'Available visit windows',
   'planner.editor.fixedStart': 'This activity has a fixed start time.',
-  'planner.editor.confirmations': 'Required confirmations',
+  'planner.editor.confirmations': 'Required planning details',
   'planner.editor.groupCoverage': 'I confirm that the selected booking units cover my group.',
   'planner.editor.peoplePerUnit': 'People covered by one booking unit',
   'planner.editor.groupCoverageHint':
-    'Enter the actual coverage of the booking unit according to the provider information.',
+    'Enter the coverage per booking unit according to the activity provider.',
   'planner.editor.visitorCategory':
     'I confirm that the selected visitor category applies to the whole group.',
   'planner.editor.openingHours':
@@ -59,49 +59,48 @@ export const dayPlannerManualEn = {
   'planner.editor.confirmationNotice':
     'Your confirmations do not represent independent verification by PickEvent.',
 
-  // Age restrictions
-  'planner.age.title': 'Age restriction',
+  // Age requirements
+  'planner.age.title': 'Age requirement',
   'planner.age.minimum': 'Minimum age: {age} years',
   'planner.age.badge': '{age}+',
-  'planner.age.requirement':
-    'All participants must be at least {age} years old to attend this activity.',
+  'planner.age.requirement': 'All participants must be at least {age} years old.',
   'planner.age.confirmation':
-    'I confirm that all participants are at least {age} years old and that I am responsible for ensuring compliance with this age restriction.',
+    'I confirm that all participants are at least {age} years old and accept responsibility for meeting this requirement.',
   'planner.age.required':
-    'Confirm that all participants meet the minimum age requirement of {age} years.',
+    'Review and confirm the minimum age requirement of {age} years before booking.',
   'planner.age.confirmed': 'Age requirement acknowledged',
   'planner.age.editHint':
-    'Edit this activity to confirm the age requirement before adding it to your basket.',
-  'planner.age.lockedHint': 'Unlock and edit this activity to confirm the age requirement.',
+    'Confirm the age requirement directly on this activity card before booking.',
+  'planner.age.lockedHint': 'You can confirm the age requirement without unlocking this activity.',
   'planner.age.notice':
-    'The activity provider may verify participants’ ages and refuse admission if the requirements are not met.',
+    'The activity provider may check participants’ ages and refuse admission if the requirement is not met.',
 } as const;
 
 export const dayPlannerManualAr: Record<keyof typeof dayPlannerManualEn, string> = {
   // Manual planning
   'planner.manual.title': 'رتّب يومك على مزاجك',
-  'planner.manual.description': 'اكتشف الأنشطة وعدّل جدولك بالطريقة اللي تناسبك.',
+  'planner.manual.description': 'اكتشف الأنشطة ورتّب جدول يناسب يومك.',
   'planner.manual.add': 'إضافة نشاط',
-  'planner.manual.replace': 'استبدال النشاط',
-  'planner.manual.edit': 'تعديل النشاط',
+  'planner.manual.replace': 'استبدال',
+  'planner.manual.edit': 'تعديل',
   'planner.manual.browse': 'تصفح الأنشطة',
   'planner.manual.choose': 'اختيار النشاط',
   'planner.manual.chooseSelection': 'اختار الموعد أو باقة التذاكر',
   'planner.manual.backToEvents': 'الرجوع للأنشطة',
   'planner.manual.replacing': 'اختار نشاط بديل',
-  'planner.manual.editing': 'اختار موعد أو باقة جديدة، أو عدّل اختيارك الحالي.',
+  'planner.manual.editing': 'عدّل الموعد أو باقة التذاكر أو توقيت النشاط.',
   'planner.manual.empty': 'مفيش أنشطة متاحة بالإعدادات دي.',
   'planner.manual.loading': 'جاري تحميل الأنشطة المتاحة...',
-  'planner.manual.save': 'اعتماد النشاط',
-  'planner.manual.saved': 'تم تحديث النشاط في خطتك.',
-  'planner.manual.rejected': 'معرفناش نعتمد الاختيار ده. احتفظنا بخطتك السابقة.',
-  'planner.manual.invalidInput': 'كمّل بيانات النشاط المطلوبة الأول.',
+  'planner.manual.save': 'اعتماد النشاط في الخطة',
+  'planner.manual.saved': 'تم تحديث جدول يومك.',
+  'planner.manual.rejected': 'معرفناش نعتمد النشاط ده. احتفظنا بجدولك السابق.',
+  'planner.manual.invalidInput': 'كمّل بيانات التخطيط المطلوبة الأول.',
   'planner.manual.limitReached': 'وصلت للحد الأقصى للأنشطة. احذف نشاط أو استبدله الأول.',
   'planner.manual.locked': 'الغي تثبيت النشاط قبل تعديله.',
 
   // Eligibility
   'planner.manual.Ready': 'متاح',
-  'planner.manual.RequiresInput': 'محتاج تأكيد',
+  'planner.manual.RequiresInput': 'محتاج تفاصيل',
   'planner.manual.Unavailable': 'غير متاح',
 
   // Activity editor
@@ -119,11 +118,11 @@ export const dayPlannerManualAr: Record<keyof typeof dayPlannerManualEn, string>
   'planner.editor.knownDuration': 'المدة المعروفة: {value} دقيقة',
   'planner.editor.allowedWindows': 'فترات الزيارة المتاحة',
   'planner.editor.fixedStart': 'النشاط ده له وقت بداية ثابت.',
-  'planner.editor.confirmations': 'التأكيدات المطلوبة',
+  'planner.editor.confirmations': 'بيانات التخطيط المطلوبة',
   'planner.editor.groupCoverage': 'بأكد إن وحدات الحجز المختارة بتغطي كل أفراد المجموعة.',
   'planner.editor.peoplePerUnit': 'عدد الأشخاص لكل وحدة حجز',
   'planner.editor.groupCoverageHint':
-    'ادخل عدد الأشخاص اللي بتغطيهم وحدة الحجز حسب معلومات مقدم الخدمة.',
+    'ادخل عدد الأشخاص اللي بتغطيهم وحدة الحجز حسب معلومات مقدم النشاط.',
   'planner.editor.visitorCategory': 'بأكد إن فئة الزوار المختارة مناسبة لكل أفراد المجموعة.',
   'planner.editor.openingHours': 'راجعت مواعيد العمل وأي شروط خاصة بالزيارة.',
   'planner.editor.openingStart': 'وقت الفتح بعد التأكد',
@@ -133,17 +132,17 @@ export const dayPlannerManualAr: Record<keyof typeof dayPlannerManualEn, string>
   'planner.editor.confirmationNotice':
     'التأكيدات اللي بتقدمها مش معناها إن PickEvent تحقق منها بشكل مستقل.',
 
-  // Age restrictions
-  'planner.age.title': 'شروط السن',
+  // Age requirements
+  'planner.age.title': 'شرط السن',
   'planner.age.minimum': 'الحد الأدنى للسن: {age} سنة',
   'planner.age.badge': '{age}+',
-  'planner.age.requirement': 'يشترط ألا يقل عمر أي من المشاركين في النشاط عن {age} سنة.',
+  'planner.age.requirement': 'يشترط ألا يقل عمر أي من المشاركين عن {age} سنة.',
   'planner.age.confirmation':
-    'أقر بأن عمر جميع المشاركين لا يقل عن {age} سنة، وأتحمل مسؤولية التأكد من الالتزام بشرط السن.',
-  'planner.age.required': 'أكد إن جميع المشاركين مستوفون للحد الأدنى للسن، وهو {age} سنة.',
+    'أقر بأن عمر جميع المشاركين لا يقل عن {age} سنة، وأتحمل مسؤولية الالتزام بالشرط.',
+  'planner.age.required': 'راجع وأكد الحد الأدنى للسن، وهو {age} سنة، قبل الحجز.',
   'planner.age.confirmed': 'تم الإقرار بشرط السن',
-  'planner.age.editHint': 'عدّل النشاط لتأكيد شرط السن قبل إضافته للسلة.',
-  'planner.age.lockedHint': 'الغي تثبيت النشاط وعدّله لتأكيد شرط السن.',
+  'planner.age.editHint': 'أكد شرط السن مباشرة من بطاقة النشاط قبل الحجز.',
+  'planner.age.lockedHint': 'تقدر تأكد شرط السن بدون إلغاء تثبيت النشاط.',
   'planner.age.notice':
-    'يحق لمقدم النشاط التحقق من أعمار المشاركين ورفض الدخول في حالة عدم استيفاء الشروط.',
+    'يحق لمقدم النشاط التحقق من أعمار المشاركين ورفض الدخول في حالة عدم استيفاء الشرط.',
 };

@@ -29,9 +29,13 @@ import type { PlannerOptionResponse, PlannerSelection } from '../../models/day-p
 
 @Component({
   selector: 'app-planner-activity-editor',
+
   standalone: true,
+
   imports: [PlannerIssuesComponent],
+
   templateUrl: './planner-activity-editor.component.html',
+
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlannerActivityEditorComponent implements OnChanges {
@@ -52,6 +56,9 @@ export class PlannerActivityEditorComponent implements OnChanges {
   // ========================================
 
   readonly option = input.required<PlannerOptionResponse>();
+
+  // The parent provides an immutable snapshot
+  // captured when the editor was opened.
 
   readonly previousSelection = input<PlannerSelection | null>(null);
 
@@ -78,7 +85,7 @@ export class PlannerActivityEditorComponent implements OnChanges {
   protected readonly limits = DAY_PLANNER_LIMITS;
 
   // ========================================
-  // REQUIRED CONFIRMATIONS
+  // REQUIRED PLANNING CONFIRMATIONS
   // ========================================
 
   protected readonly needsGroupCoverage = computed(() =>
@@ -103,17 +110,89 @@ export class PlannerActivityEditorComponent implements OnChanges {
     this.requires('DayPlanner.EstimatedDurationRequired'),
   );
 
-  protected readonly needsRestrictions = computed(() =>
-    this.requires('DayPlanner.AgeConfirmationRequired'),
-  );
+  // Age confirmation is intentionally excluded.
+  //
+  // An activity may be planned without
+  // confirming eligibility for ticket purchase.
 
   protected readonly needsConfirmation = computed(
     () =>
       this.needsGroupCoverage() ||
       this.needsVisitorCategory() ||
       this.needsOpeningHours() ||
-      this.needsEstimatedDuration() ||
-      this.needsRestrictions(),
+      this.needsEstimatedDuration(),
+  );
+
+  // ========================================
+  // AGE INFORMATION
+  // ========================================
+
+  // Minimum age is informational in the editor.
+  //
+  // Explicit confirmation is managed by
+  // the activity card and shared planner state.
+
+  protected readonly minimumAge = computed<number | null>(() => {
+    const age = this.option().event.minimumAge;
+
+    return typeof age === 'number' && Number.isFinite(age) && age > 0 ? age : null;
+  });
+
+  // ========================================
+  // TRAVEL INFORMATION
+  // ========================================
+
+  protected readonly requiresTravelValidation = computed(
+    () =>
+      this.option().requiresTravelValidation === true ||
+      this.option().issues.some((issue) => issue.code === 'DayPlanner.TravelNotChecked'),
+  );
+
+  // ========================================
+  // OPTION ISSUE PRESENTATION
+  // ========================================
+
+  // Conditions represented by dedicated editor
+  // controls should not also appear as repeated
+  // RequiresInput warning messages.
+  //
+  // Actual errors must always remain visible.
+
+  protected readonly visibleIssues = computed(() =>
+    this.option().issues.filter((issue) => {
+      if (issue.scope !== 'Plan') {
+        return false;
+      }
+
+      if (
+        issue.code === 'DayPlanner.AgeConfirmationRequired' ||
+        issue.code === 'DayPlanner.TravelNotChecked'
+      ) {
+        return false;
+      }
+
+      if (issue.severity !== 'RequiresInput') {
+        return true;
+      }
+
+      switch (issue.code) {
+        case 'DayPlanner.GroupCoverageRequired':
+          return !this.needsGroupCoverage();
+
+        case 'DayPlanner.VisitorCategoryRequired':
+          return !this.needsVisitorCategory();
+
+        case 'DayPlanner.OpeningHoursRequired':
+        case 'DayPlanner.SpecialTimeRequired':
+          return !this.needsOpeningHours();
+
+        case 'DayPlanner.EstimatedDurationRequired':
+          return !this.needsEstimatedDuration();
+
+        default:
+          return true;
+      }
+    }),
   );
 
   // ========================================
@@ -139,7 +218,9 @@ export class PlannerActivityEditorComponent implements OnChanges {
 
     const initial = createPlannerSelection(
       option.event.id,
+
       option.session?.id ?? null,
+
       option.package?.id ?? null,
     );
 
@@ -160,14 +241,35 @@ export class PlannerActivityEditorComponent implements OnChanges {
             plannedEnd: this.extractTime(option.sessionEnd),
           };
 
-    // Use the actual fixed start returned
-    // by the backend.
+    // A new activity or a different booking
+    // option must never inherit age consent.
 
-    if (this.isFixedStart() && option.sessionStart) {
-      selection.plannedStart = this.extractTime(option.sessionStart);
+    if (!matchingPrevious) {
+      selection.confirmRestrictions = false;
     }
 
-    // Locked activities cannot reach the editor.
+    // Use the fixed start supplied by
+    // the current server option.
+
+    if (this.isFixedStart() && option.sessionStart) {
+      const fixedStart = this.extractTime(option.sessionStart);
+
+      if (selection.plannedStart !== fixedStart) {
+        selection.confirmRestrictions = false;
+      }
+
+      selection.plannedStart = fixedStart;
+    }
+
+    // A removed age requirement does not
+    // need a retained confirmation.
+
+    if (this.minimumAge() === null) {
+      selection.confirmRestrictions = false;
+    }
+
+    // Locked activities cannot reach
+    // the editor.
 
     selection.isLocked = false;
 
@@ -197,11 +299,21 @@ export class PlannerActivityEditorComponent implements OnChanges {
 
     this.selection.set({
       ...current,
+
       ...changes,
+
+      // Editing planning inputs cannot
+      // introduce purchase consent.
+      //
+      // When an actual booking choice
+      // changes, previous age consent
+      // must be reviewed again.
+
+      confirmRestrictions: false,
     });
 
-    // Previous validation feedback belongs to
-    // the previously submitted selection.
+    // Previous validation feedback belongs
+    // to the previously submitted selection.
 
     this.selectionChanged.emit();
   }
@@ -220,10 +332,11 @@ export class PlannerActivityEditorComponent implements OnChanges {
 
   protected updateTime(
     field: 'plannedStart' | 'plannedEnd' | 'confirmedOpeningStart' | 'confirmedOpeningEnd',
+
     value: string,
   ): void {
     // Fixed activity start times cannot
-    // be changed through the manual editor.
+    // be changed through the editor.
 
     if (field === 'plannedStart' && this.isFixedStart()) {
       return;
@@ -235,7 +348,7 @@ export class PlannerActivityEditorComponent implements OnChanges {
   }
 
   // ========================================
-  // CONFIRMATIONS
+  // PLANNING CONFIRMATIONS
   // ========================================
 
   protected confirmGroup(checked: boolean): void {
@@ -276,6 +389,10 @@ export class PlannerActivityEditorComponent implements OnChanges {
       return false;
     }
 
+    // ========================================
+    // GROUP COVERAGE
+    // ========================================
+
     if (this.needsGroupCoverage() && !selection.confirmGroupCoverage) {
       return false;
     }
@@ -292,9 +409,17 @@ export class PlannerActivityEditorComponent implements OnChanges {
       return false;
     }
 
+    // ========================================
+    // VISITOR CATEGORY
+    // ========================================
+
     if (this.needsVisitorCategory() && !selection.confirmVisitorCategory) {
       return false;
     }
+
+    // ========================================
+    // OPENING HOURS
+    // ========================================
 
     if (this.needsOpeningHours() && !selection.confirmOpeningHours) {
       return false;
@@ -309,13 +434,19 @@ export class PlannerActivityEditorComponent implements OnChanges {
       return false;
     }
 
+    // ========================================
+    // ESTIMATED DURATION
+    // ========================================
+
     if (this.needsEstimatedDuration() && !selection.confirmEstimatedDuration) {
       return false;
     }
 
-    if (this.needsRestrictions() && !selection.confirmRestrictions) {
-      return false;
-    }
+    // Age confirmation is not required
+    // for itinerary construction.
+    //
+    // Purchase eligibility is verified
+    // separately before basket mutation.
 
     return true;
   });
@@ -335,8 +466,11 @@ export class PlannerActivityEditorComponent implements OnChanges {
       return;
     }
 
-    // Travel feasibility must be checked
-    // by the backend, not the editor.
+    // Travel feasibility remains authoritative
+    // on the backend.
+    //
+    // The parent verifies editor freshness
+    // and the exact selected option.
 
     this.save.emit(structuredClone(this.selection()));
   }

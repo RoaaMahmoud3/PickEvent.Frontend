@@ -16,6 +16,7 @@ import { createPlannerSettings, getPlannerSelectionKey } from '../constants/day-
 
 import type {
   DayPlanResponse,
+  PlannerActivityResponse,
   PlannerMode,
   PlannerSelection,
   PlannerSettings,
@@ -30,17 +31,25 @@ export type PlannerOperation = 'generate' | 'validate' | 'purchase';
 
 export interface PlannerRequestContext {
   readonly requestId: number;
+
   readonly revision: number;
+
   readonly session: AuthSessionContext;
+
   readonly language: Language;
+
   readonly languageVersion: number;
+
   readonly operation: PlannerOperation;
 }
 
 export interface PlannerOptionsContext {
   readonly requestId: number;
+
   readonly revision: number;
+
   readonly session: AuthSessionContext;
+
   readonly languageVersion: number;
 }
 
@@ -50,7 +59,9 @@ export interface PlannerOptionsContext {
 
 export interface PlannerBasketRecord {
   readonly key: string;
+
   readonly selection: PlannerSelection;
+
   readonly status: 'added' | 'uncertain';
 }
 
@@ -95,16 +106,45 @@ export class DayPlannerStateService {
   private readonly _workspaceOpen = signal(false);
 
   // ========================================
+  // AGE REQUIREMENT STATE
+  // ========================================
+
+  // Tracks activities whose displayed minimum-age
+  // requirement changed in the latest accepted response.
+  //
+  // Confirmation remains part of the draft selection.
+
+  private readonly _ageRequirementChangedEventIds = signal<number[]>([]);
+
+  // ========================================
   // REVISION STATE
   // ========================================
 
+  // General operation revision.
+  // Changes invalidate previous purchase validation.
+
   private readonly _revision = signal(0);
+
+  // Structural draft revision.
+  // Changes invalidate the displayed server snapshot.
 
   private readonly _draftRevision = signal(0);
 
   private readonly _planRevision = signal<number | null>(null);
 
+  // Options request revision.
+  //
+  // Purchase checkboxes and age confirmations
+  // do not invalidate the options catalog.
+
+  private readonly _optionsRevision = signal(0);
+
   private readonly _validatedRevision = signal<number | null>(null);
+
+  // Purchase feedback may remain relevant even when
+  // validation was rejected by the server.
+
+  private readonly _purchaseFeedbackRevision = signal<number | null>(null);
 
   // ========================================
   // OPERATION STATE
@@ -156,7 +196,13 @@ export class DayPlannerStateService {
 
   readonly selectedEventIds = this._selectedEventIds.asReadonly();
 
+  readonly ageRequirementChangedEventIds = this._ageRequirementChangedEventIds.asReadonly();
+
   readonly revision = this._revision.asReadonly();
+
+  readonly draftRevision = this._draftRevision.asReadonly();
+
+  readonly optionsRevision = this._optionsRevision.asReadonly();
 
   readonly responseLanguage = this._responseLanguage.asReadonly();
 
@@ -211,6 +257,64 @@ export class DayPlannerStateService {
   );
 
   // ========================================
+  // RESOLVED PURCHASE SELECTION
+  // ========================================
+
+  readonly hasResolvedPurchaseSelection = computed(() => {
+    const plan = this.plan();
+
+    const selected = this.selectedActivities();
+
+    if (!plan || selected.length === 0) {
+      return false;
+    }
+
+    return selected.every((selection) =>
+      plan.activities.some((activity) => this.samePlanningSelection(activity.selection, selection)),
+    );
+  });
+
+  // ========================================
+  // DERIVED AGE REQUIREMENTS
+  // ========================================
+
+  readonly pendingAgeConfirmationEventIds = computed(() => {
+    const plan = this.plan();
+
+    if (!plan) {
+      return [];
+    }
+
+    const draft = this._draft();
+
+    return plan.activities
+      .filter((activity) => {
+        const minimumAge = this.getMinimumAge(activity);
+
+        if (minimumAge === null) {
+          return false;
+        }
+
+        const selection = draft.find((item) =>
+          this.samePlanningSelection(item, activity.selection),
+        );
+
+        return selection !== undefined && !selection.confirmRestrictions;
+      })
+      .map((activity) => activity.selection.eventId);
+  });
+
+  readonly selectedPendingAgeConfirmationEventIds = computed(() => {
+    const selectedIds = new Set(this._selectedEventIds());
+
+    return this.pendingAgeConfirmationEventIds().filter((eventId) => selectedIds.has(eventId));
+  });
+
+  readonly hasPendingPurchaseAgeConfirmation = computed(
+    () => this.selectedPendingAgeConfirmationEventIds().length > 0,
+  );
+
+  // ========================================
   // DERIVED BASKET STATE
   // ========================================
 
@@ -253,19 +357,38 @@ export class DayPlannerStateService {
       this._validatedRevision() === this._revision(),
   );
 
-  // Indicates that the user can initiate
-  // a fresh validation and purchase operation.
+  readonly hasCurrentPurchaseFeedback = computed(
+    () =>
+      this.hasCurrentPlan() &&
+      this._purchaseFeedbackRevision() !== null &&
+      this._purchaseFeedbackRevision() === this._revision(),
+  );
 
-  readonly canStartPurchase = computed(() => !this.busy() && this.selectedActivities().length > 0);
+  // Indicates that the user can initiate fresh
+  // validation and purchase.
+  //
+  // This is not authorization to mutate the basket.
 
-  // Indicates that the current selection
-  // passed the latest server validation.
-  // This is not a ticket reservation.
+  readonly canStartPurchase = computed(
+    () =>
+      !this.busy() &&
+      this.hasCurrentPlan() &&
+      this.hasResolvedPurchaseSelection() &&
+      !this.hasPendingPurchaseAgeConfirmation() &&
+      this.selectedActivities().length > 0,
+  );
+
+  // A successful server response alone is insufficient.
+  //
+  // The response must still match the current revision
+  // and the explicit purchase selection.
 
   readonly canAddToBasket = computed(
     () =>
       this.hasCurrentValidation() &&
       this.plan()?.canAddToBasket === true &&
+      this.hasResolvedPurchaseSelection() &&
+      !this.hasPendingPurchaseAgeConfirmation() &&
       this.selectedActivities().length > 0 &&
       !this.busy(),
   );
@@ -338,8 +461,8 @@ export class DayPlannerStateService {
 
     this._settings.set(next);
 
-    // Retain existing selections so that the
-    // backend can report invalid activities.
+    // Retain the itinerary so the user can repair
+    // invalid activities rather than losing the draft.
 
     if (dateChanged || locationChanged || peopleChanged || timeWindowChanged) {
       this._draft.update((activities) =>
@@ -348,9 +471,8 @@ export class DayPlannerStateService {
             ...activity,
           };
 
-          // Time confirmations must not be
-          // transferred to a different day,
-          // location or planning window.
+          // Time confirmations cannot be transferred
+          // to an incompatible planning context.
 
           if (dateChanged || locationChanged || timeWindowChanged) {
             updated.confirmOpeningHours = false;
@@ -362,8 +484,8 @@ export class DayPlannerStateService {
             updated.confirmEstimatedDuration = false;
           }
 
-          // Group eligibility must be confirmed
-          // again if the number of people changes.
+          // Group eligibility must be reconfirmed
+          // when its underlying context changes.
 
           if (peopleChanged || dateChanged || locationChanged) {
             updated.confirmGroupCoverage = false;
@@ -371,13 +493,24 @@ export class DayPlannerStateService {
             updated.confirmedPeoplePerUnit = null;
 
             updated.confirmVisitorCategory = false;
-
-            updated.confirmRestrictions = false;
           }
+
+          // Do not transfer age confirmation to
+          // a substantially changed planning context.
+
+          updated.confirmRestrictions = false;
 
           return updated;
         }),
       );
+
+      // Existing activities remain in the draft,
+      // but the previous purchase selection is no
+      // longer an exact reviewed choice.
+
+      this._selectedEventIds.set([]);
+
+      this._ageRequirementChangedEventIds.set([]);
     }
 
     this.invalidateDraft();
@@ -422,7 +555,22 @@ export class DayPlannerStateService {
       return;
     }
 
-    this.applyDraft(activities, true);
+    const previous = this._draft();
+
+    const next = activities.map((activity) => {
+      const existing = previous.find((item) => this.samePlanningSelection(item, activity));
+
+      return {
+        ...activity,
+
+        // A generic draft replacement must not
+        // introduce a new age confirmation.
+
+        confirmRestrictions: activity.confirmRestrictions && existing?.confirmRestrictions === true,
+      };
+    });
+
+    this.applyDraft(next);
 
     this.invalidateDraft();
   }
@@ -431,29 +579,39 @@ export class DayPlannerStateService {
   // INTERNAL DRAFT UPDATE
   // ========================================
 
-  private applyDraft(activities: PlannerSelection[], preserveSelection: boolean): void {
-    const previousIds = new Set(this._draft().map((activity) => activity.eventId));
+  private applyDraft(activities: PlannerSelection[]): void {
+    const previous = this._draft();
 
     const selectedIds = new Set(this._selectedEventIds());
 
     const snapshot = structuredClone(activities);
 
-    this._draft.set(snapshot);
-
-    // Preserve existing purchase choices.
-    // Newly added activities are selected
-    // by default.
+    // Preserve only exact, previously selected
+    // planning choices.
+    //
+    // New activities are never selected automatically.
+    // Lock and age confirmation are independent of
+    // purchase selection identity.
 
     const nextSelection = snapshot
-      .filter(
-        (activity) =>
-          !preserveSelection ||
-          !previousIds.has(activity.eventId) ||
-          selectedIds.has(activity.eventId),
-      )
+      .filter((activity) => {
+        if (!selectedIds.has(activity.eventId)) {
+          return false;
+        }
+
+        return previous.some((item) => this.samePlanningSelection(item, activity));
+      })
       .map((activity) => activity.eventId);
 
+    this._draft.set(snapshot);
+
     this.setPurchaseSelectionInternal(nextSelection);
+
+    const remainingIds = new Set(snapshot.map((activity) => activity.eventId));
+
+    this._ageRequirementChangedEventIds.update((ids) =>
+      ids.filter((eventId) => remainingIds.has(eventId)),
+    );
   }
 
   // ========================================
@@ -467,23 +625,29 @@ export class DayPlannerStateService {
       return;
     }
 
-    if (!this._draft().some((activity) => activity.eventId === eventId)) {
+    const current = this._draft().find((activity) => activity.eventId === eventId);
+
+    if (!current) {
       return;
     }
+
+    const isLocked = !current.isLocked;
 
     this._draft.update((activities) =>
       activities.map((activity) =>
         activity.eventId === eventId
           ? {
               ...activity,
-              isLocked: !activity.isLocked,
+              isLocked,
             }
           : activity,
       ),
     );
 
-    // Lock changes do not affect price or time.
-    // Keep displayed activity data synchronized.
+    // Lock changes do not affect price or travel.
+    //
+    // Preserve the server snapshot while keeping
+    // its lock metadata synchronized.
 
     const plan = this._lastPlan();
 
@@ -492,7 +656,7 @@ export class DayPlannerStateService {
         selection.eventId === eventId
           ? {
               ...selection,
-              isLocked: !selection.isLocked,
+              isLocked,
             }
           : selection;
 
@@ -501,6 +665,7 @@ export class DayPlannerStateService {
 
         activities: plan.activities.map((activity) => ({
           ...activity,
+
           selection: updateLock(activity.selection),
         })),
 
@@ -509,6 +674,80 @@ export class DayPlannerStateService {
     }
 
     this._rejectedGeneration.set(null);
+
+    // Lock changes may affect edit and replacement
+    // eligibility, so existing options are invalidated.
+
+    this.invalidateOptions();
+
+    this.invalidateValidation();
+  }
+
+  // ========================================
+  // DIRECT AGE CONFIRMATION
+  // ========================================
+
+  setAgeConfirmation(eventId: number, confirmed: boolean): void {
+    this.ensureSession();
+
+    if (this.busy()) {
+      return;
+    }
+
+    const plan = this.plan();
+
+    if (!plan) {
+      return;
+    }
+
+    const selection = this._draft().find((activity) => activity.eventId === eventId);
+
+    if (!selection) {
+      return;
+    }
+
+    const activity = plan.activities.find((item) =>
+      this.samePlanningSelection(item.selection, selection),
+    );
+
+    // Never confirm a requirement for an unknown
+    // or stale activity.
+
+    if (!activity || this.getMinimumAge(activity) === null) {
+      return;
+    }
+
+    if (selection.confirmRestrictions === confirmed) {
+      return;
+    }
+
+    // Age confirmation is independent of locking.
+    //
+    // A locked activity may still be confirmed or
+    // unconfirmed directly from its activity card.
+
+    this._draft.update((activities) =>
+      activities.map((item) =>
+        item.eventId === eventId
+          ? {
+              ...item,
+
+              confirmRestrictions: confirmed,
+            }
+          : item,
+      ),
+    );
+
+    if (confirmed) {
+      this._ageRequirementChangedEventIds.update((ids) => ids.filter((id) => id !== eventId));
+    }
+
+    // Do not invalidate the itinerary snapshot.
+    // Do not invalidate the options catalog.
+    // Do not trigger validation or Maps requests.
+    //
+    // Only the previous purchase authorization
+    // and purchase feedback become stale.
 
     this.invalidateValidation();
   }
@@ -529,11 +768,22 @@ export class DayPlannerStateService {
     this.setPurchaseSelectionInternal(eventIds);
 
     if (!this.sameIds(previous, this._selectedEventIds())) {
+      // Purchase selection is a local interaction.
+      //
+      // It does not change itinerary activities,
+      // prices, timing or travel transitions.
+
       this.invalidateValidation();
     }
   }
 
   togglePurchaseSelection(eventId: number): void {
+    this.ensureSession();
+
+    if (this.busy()) {
+      return;
+    }
+
     const current = this._selectedEventIds();
 
     this.setPurchaseSelection(
@@ -568,8 +818,8 @@ export class DayPlannerStateService {
       throw new Error('A planner operation is already running.');
     }
 
-    if (operation === 'purchase' && this.selectedActivities().length === 0) {
-      throw new Error('No activities are selected for purchase.');
+    if (operation === 'purchase' && !this.canStartPurchase()) {
+      throw new Error('The purchase selection is not ready for validation.');
     }
 
     this.cancelOptionsRequest();
@@ -593,6 +843,8 @@ export class DayPlannerStateService {
     this._activeOperation.set(operation);
 
     this._validatedRevision.set(null);
+
+    this._purchaseFeedbackRevision.set(null);
 
     this._rejectedGeneration.set(null);
 
@@ -629,29 +881,47 @@ export class DayPlannerStateService {
     }
 
     // Failed regeneration must not replace
-    // the complete previous draft with only
-    // the locked activities returned by the API.
+    // the previous draft with only the locked
+    // activities returned by the API.
 
     if (context.operation === 'generate' && response.status === 'InvalidLockedActivities') {
       this._rejectedGeneration.set(structuredClone(response));
 
       this._validatedRevision.set(null);
 
+      this._purchaseFeedbackRevision.set(null);
+
       return false;
     }
+
+    // Capture the user's explicit choice before
+    // adopting the new server response.
 
     const requestedSelections = structuredClone(this.selectedActivities());
 
     const requestedIds = [...this._selectedEventIds()];
 
-    const resolvedSelections = response.activities.map((activity) => activity.selection);
+    // ========================================
+    // AGE REQUIREMENT RECONCILIATION
+    // ========================================
 
-    const allSelections = [...resolvedSelections, ...response.unresolvedSelections];
+    const reconciled = this.reconcileResponseSelections(response, context.operation === 'generate');
 
-    // Preserve unresolved selections so the
-    // user can correct or remove them manually.
+    const changedAgeIds = new Set(reconciled.changedAgeEventIds);
 
-    this.applyDraft(allSelections, true);
+    const selectedAgeRequirementChanged = requestedIds.some((eventId) =>
+      changedAgeIds.has(eventId),
+    );
+
+    // Adopt the latest prices, metadata and travel
+    // information even when purchase is rejected.
+    //
+    // Preserve the server response as a snapshot.
+    // The local draft owns the current confirmations.
+
+    this.applyDraft(reconciled.selections);
+
+    this._ageRequirementChangedEventIds.set(reconciled.changedAgeEventIds);
 
     this._lastPlan.set(structuredClone(response));
 
@@ -661,19 +931,18 @@ export class DayPlannerStateService {
 
     this._planRevision.set(this._draftRevision());
 
-    this._revision.update((value) => value + 1);
+    this.invalidateOptions();
 
-    this._validatedRevision.set(null);
+    this.invalidateValidation();
 
-    // Generated plans have not been validated
-    // against the current user's basket.
+    // Generated plans are not authorized for purchase.
 
     if (context.operation === 'generate') {
       return true;
     }
 
     // ========================================
-    // VERIFY VALIDATED PURCHASE SELECTION
+    // VERIFY PURCHASE SELECTION
     // ========================================
 
     const responseIds = response.selectedEventIds;
@@ -682,9 +951,9 @@ export class DayPlannerStateService {
 
     const selected = new Set(responseIds);
 
-    const returnedSelections = resolvedSelections.filter((activity) =>
-      selected.has(activity.eventId),
-    );
+    const returnedSelections = response.activities
+      .map((activity) => activity.selection)
+      .filter((activity) => selected.has(activity.eventId));
 
     const resolvedKeys = new Set(
       returnedSelections.map((activity) => getPlannerSelectionKey(activity)),
@@ -697,24 +966,61 @@ export class DayPlannerStateService {
         returnedSelections.some((returned) => this.sameSelection(requested, returned)),
       );
 
-    // Keep the user's original purchase choices
-    // if an unexpected response is received.
+    // Never adopt purchase selections directly from
+    // the server.
+    //
+    // applyDraft has already retained only exact,
+    // explicit, previously selected activities.
 
-    this.setPurchaseSelectionInternal(selectionMatches ? responseIds : requestedIds);
+    const currentSelectionMatches = this.sameIds(requestedIds, this._selectedEventIds());
+
+    const currentSelections = this.selectedActivities();
+
+    const currentSelectionsMatch =
+      currentSelections.length === requestedSelections.length &&
+      requestedSelections.every((requested) =>
+        currentSelections.some((current) => this.sameSelection(requested, current)),
+      );
+
+    // ========================================
+    // PURCHASE FEEDBACK FRESHNESS
+    // ========================================
+
+    if (
+      selectionMatches &&
+      selectionsResolved &&
+      currentSelectionMatches &&
+      currentSelectionsMatch &&
+      !selectedAgeRequirementChanged
+    ) {
+      this._purchaseFeedbackRevision.set(this._revision());
+    }
+
+    // ========================================
+    // FINAL PURCHASE AUTHORIZATION
+    // ========================================
 
     const validationAccepted =
       selectionMatches &&
       selectionsResolved &&
-      this.sameIds(responseIds, this._selectedEventIds()) &&
+      currentSelectionMatches &&
+      currentSelectionsMatch &&
+      !selectedAgeRequirementChanged &&
+      !this.hasPendingPurchaseAgeConfirmation() &&
       response.unresolvedSelections.length === 0 &&
       response.status === 'Validated' &&
       response.canAddToBasket &&
       response.isTimelineValid &&
+      response.isTravelVerified &&
       response.isWithinBudget &&
+      response.isSelectedTimelineValid === true &&
       response.isBasketCompatible === true &&
       responseIds.length > 0;
 
     if (!validationAccepted) {
+      // The response was adopted for presentation,
+      // but no purchase authorization is granted.
+
       return true;
     }
 
@@ -727,6 +1033,7 @@ export class DayPlannerStateService {
       for (const selection of returnedSelections) {
         this.authorizedPurchaseItems.set(
           getPlannerSelectionKey(selection),
+
           structuredClone(selection),
         );
       }
@@ -734,6 +1041,7 @@ export class DayPlannerStateService {
 
     return true;
   }
+
   // ========================================
   // ACCEPT VALIDATED MANUAL EDIT
   // ========================================
@@ -752,13 +1060,14 @@ export class DayPlannerStateService {
 
     const returnedDraft = [...resolved, ...response.unresolvedSelections];
 
-    // Ensure the server returned exactly
-    // the submitted draft.
+    // Ensure the server returned the submitted
+    // draft without replacing its booking inputs.
 
     if (
       returnedDraft.length !== expectedDraft.length ||
       !this.sameIds(
         returnedDraft.map((item) => item.eventId),
+
         expectedDraft.map((item) => item.eventId),
       ) ||
       !expectedDraft.every((expected) =>
@@ -778,24 +1087,52 @@ export class DayPlannerStateService {
       return false;
     }
 
-    // Reject errors affecting the edited activity
-    // or the complete draft.
+    // Reject actual errors affecting the edited
+    // activity or the complete draft.
+    //
+    // Age confirmation is purchase-only once the
+    // activity has been successfully resolved.
+    //
+    // Other required planning inputs must still
+    // be satisfied.
 
-    const hasBlockingIssue = response.issues.some(
-      (issue) =>
-        (issue.eventId === editedEventId || issue.eventId === null) &&
-        (issue.severity === 'Error' || issue.severity === 'RequiresInput'),
-    );
+    const hasBlockingIssue = response.issues.some((issue) => {
+      const affectsEditedActivity = issue.eventId === editedEventId || issue.eventId === null;
+
+      if (!affectsEditedActivity) {
+        return false;
+      }
+
+      if (issue.scope === 'Search' || issue.scope === 'Purchase') {
+        return false;
+      }
+
+      if (issue.severity === 'Error') {
+        return true;
+      }
+
+      if (issue.severity !== 'RequiresInput') {
+        return false;
+      }
+
+      const isAgeRequirement =
+        issue.code === 'DayPlanner.AgeConfirmationRequired' && issue.eventId === editedEventId;
+
+      return !isAgeRequirement;
+    });
 
     if (hasBlockingIssue) {
       return false;
     }
 
-    // Existing unresolved activities remain visible.
-    // This allows users to repair their plan
-    // one activity at a time.
+    // Existing unresolved activities remain visible
+    // so the user can repair the plan one at a time.
 
-    this.applyDraft(returnedDraft, true);
+    const reconciled = this.reconcileResponseSelections(response, false);
+
+    this.applyDraft(reconciled.selections);
+
+    this._ageRequirementChangedEventIds.set(reconciled.changedAgeEventIds);
 
     this._lastPlan.set(structuredClone(response));
 
@@ -807,8 +1144,10 @@ export class DayPlannerStateService {
 
     this._rejectedGeneration.set(null);
 
-    // An accepted manual edit is not
-    // authorization to purchase tickets.
+    this.invalidateOptions();
+
+    // An accepted manual edit does not authorize
+    // any basket mutation.
 
     this.invalidateValidation();
 
@@ -816,12 +1155,105 @@ export class DayPlannerStateService {
   }
 
   // ========================================
+  // RESPONSE AGE RECONCILIATION
+  // ========================================
+
+  private reconcileResponseSelections(
+    response: DayPlanResponse,
+
+    preserveGeneratedConfirmation: boolean,
+  ): {
+    selections: PlannerSelection[];
+
+    changedAgeEventIds: number[];
+  } {
+    const previousDraft = this._draft();
+
+    const previousActivities = this._lastPlan()?.activities ?? [];
+
+    const changedAgeEventIds = new Set<number>();
+
+    const resolved = response.activities.map((activity) => {
+      const returned = activity.selection;
+
+      const key = getPlannerSelectionKey(returned);
+
+      const previousActivity = previousActivities.find(
+        (item) => getPlannerSelectionKey(item.selection) === key,
+      );
+
+      const previousSelection = previousDraft.find((item) =>
+        this.samePlanningSelection(item, returned),
+      );
+
+      const minimumAge = this.getMinimumAge(activity);
+
+      const previousMinimumAge = previousActivity ? this.getMinimumAge(previousActivity) : null;
+
+      const ageRequirementChanged =
+        previousActivity !== undefined && previousMinimumAge !== minimumAge;
+
+      if (ageRequirementChanged) {
+        changedAgeEventIds.add(returned.eventId);
+      }
+
+      // A confirmation must belong to the same
+      // reviewed activity and requirement.
+      //
+      // A server response must never introduce
+      // a new user confirmation.
+
+      const preserveConfirmation =
+        previousActivity !== undefined &&
+        previousSelection !== undefined &&
+        previousSelection.confirmRestrictions &&
+        minimumAge !== null &&
+        !ageRequirementChanged &&
+        (preserveGeneratedConfirmation || returned.confirmRestrictions);
+
+      return {
+        ...returned,
+
+        confirmRestrictions: preserveConfirmation,
+      };
+    });
+
+    // An unresolved activity has no current
+    // verified display metadata.
+    //
+    // Do not retain age consent for an unresolved
+    // selection whose requirement cannot be reviewed.
+
+    const unresolved = response.unresolvedSelections.map((selection) => ({
+      ...selection,
+
+      confirmRestrictions: false,
+    }));
+
+    return {
+      selections: [...resolved, ...unresolved],
+
+      changedAgeEventIds: [...changedAgeEventIds],
+    };
+  }
+
+  // ========================================
+  // MINIMUM AGE
+  // ========================================
+
+  private getMinimumAge(activity: PlannerActivityResponse): number | null {
+    const age = activity.event.minimumAge;
+
+    return typeof age === 'number' && Number.isFinite(age) && age > 0 ? age : null;
+  }
+
+  // ========================================
   // FINISH EXCLUSIVE OPERATION
   // ========================================
 
   finishRequest(context: PlannerRequestContext): void {
-    // An old request must not clear
-    // a newer request's operation state.
+    // An old request must not clear the state
+    // of a newer operation.
 
     if (this.activeRequestId !== context.requestId) {
       return;
@@ -857,7 +1289,10 @@ export class DayPlannerStateService {
     const context: PlannerOptionsContext = {
       requestId: ++this.optionsSequence,
 
-      revision: this._revision(),
+      // Options are tied to structural planning
+      // changes rather than purchase interactions.
+
+      revision: this._optionsRevision(),
 
       session: this.authService.getSessionContext(),
 
@@ -878,7 +1313,7 @@ export class DayPlannerStateService {
   isCurrentOptionsRequest(context: PlannerOptionsContext): boolean {
     return (
       this.activeOptionsId === context.requestId &&
-      this._revision() === context.revision &&
+      this._optionsRevision() === context.revision &&
       this.languageService.languageVersion() === context.languageVersion &&
       this.isSameSession(context.session) &&
       !this.busy()
@@ -920,28 +1355,40 @@ export class DayPlannerStateService {
 
     const authorized = this.authorizedPurchaseItems.get(key);
 
+    const current = this._draft().find((activity) => this.sameSelection(activity, selection));
+
     if (
       !authorized ||
+      !current ||
       !this.sameSelection(authorized, selection) ||
-      this.isBasketBlocked(selection)
+      this.isBasketBlocked(selection) ||
+      !this._selectedEventIds().includes(selection.eventId)
     ) {
       return false;
     }
 
-    // Consume the authorization so the same
-    // selection cannot be submitted twice.
+    // Consume authorization before dispatch.
+    //
+    // The same selection cannot be submitted
+    // twice during this purchase operation.
 
     this.authorizedPurchaseItems.delete(key);
 
     this.inFlightBasketKey = key;
 
     // Record uncertainty BEFORE dispatching
-    // the HTTP mutation. Cancellation or
-    // a lost response must not allow retries.
+    // the HTTP mutation.
+    //
+    // A lost response or cancelled request must
+    // not lead to an automatic duplicate retry.
 
     this.upsertBasketRecord(selection, 'uncertain');
 
     this.setPurchaseSelectionInternal(this._selectedEventIds());
+
+    // Invalidate public validation state without
+    // discarding the remaining single-use tokens
+    // belonging to this active purchase operation.
 
     this.invalidateValidation();
 
@@ -954,7 +1401,9 @@ export class DayPlannerStateService {
 
   completeBasketItem(
     selection: PlannerSelection,
+
     outcome: 'added' | 'failed' | 'uncertain',
+
     context: PlannerRequestContext,
   ): void {
     if (context.operation !== 'purchase' || !this.isActiveRequest(context)) {
@@ -972,15 +1421,22 @@ export class DayPlannerStateService {
     if (outcome === 'added') {
       this.upsertBasketRecord(selection, 'added');
     } else if (outcome === 'failed') {
-      // The server definitively rejected the mutation.
-      // Restore the activity to the user's selection.
+      // Restore only the user's previously
+      // authorized purchase selection.
+      //
+      // This is not automatic selection of a
+      // newly planned activity.
 
       this._basketRecords.update((records) => records.filter((record) => record.key !== key));
 
-      this.setPurchaseSelectionInternal([...this._selectedEventIds(), selection.eventId]);
+      const current = this._draft().find((activity) => this.sameSelection(activity, selection));
+
+      if (current) {
+        this.setPurchaseSelectionInternal([...this._selectedEventIds(), current.eventId]);
+      }
     } else {
-      // Do not automatically retry requests
-      // with an uncertain outcome.
+      // An uncertain mutation must not be
+      // automatically retried.
 
       this.upsertBasketRecord(selection, 'uncertain');
 
@@ -1001,6 +1457,7 @@ export class DayPlannerStateService {
 
   private upsertBasketRecord(
     selection: PlannerSelection,
+
     status: PlannerBasketRecord['status'],
   ): void {
     const key = getPlannerSelectionKey(selection);
@@ -1015,6 +1472,7 @@ export class DayPlannerStateService {
 
     this._basketRecords.update((records) => [
       ...records.filter((item) => item.key !== key),
+
       record,
     ]);
   }
@@ -1025,7 +1483,9 @@ export class DayPlannerStateService {
 
   reconcileBasketRecord(
     selection: PlannerSelection,
+
     outcome: 'added' | 'notAdded',
+
     session: AuthSessionContext,
   ): void {
     if (!this.isSameSession(session) || this.busy()) {
@@ -1040,11 +1500,11 @@ export class DayPlannerStateService {
       return;
     }
 
-    // The caller must first obtain fresh
-    // basket data and resolve any ambiguity.
+    // The caller must first obtain fresh basket
+    // data and resolve any ambiguity.
     //
-    // Never infer mutation success from
-    // the existence of an identical item alone.
+    // The existence of an identical basket item
+    // alone does not prove which mutation succeeded.
 
     if (outcome === 'added') {
       this.upsertBasketRecord(record.selection, 'added');
@@ -1052,12 +1512,22 @@ export class DayPlannerStateService {
       this._basketRecords.update((records) => records.filter((item) => item.key !== key));
     }
 
-    // Reconciliation never automatically
-    // selects the activity for another purchase.
+    // Reconciliation never automatically selects
+    // an activity for another purchase.
 
     this.setPurchaseSelectionInternal(this._selectedEventIds());
 
     this.invalidateValidation();
+  }
+
+  // ========================================
+  // INVALIDATE OPTIONS
+  // ========================================
+
+  private invalidateOptions(): void {
+    this._optionsRevision.update((value) => value + 1);
+
+    this.cancelOptionsRequest();
   }
 
   // ========================================
@@ -1068,6 +1538,8 @@ export class DayPlannerStateService {
     this._draftRevision.update((value) => value + 1);
 
     this._rejectedGeneration.set(null);
+
+    this.invalidateOptions();
 
     this.invalidateValidation();
   }
@@ -1081,7 +1553,17 @@ export class DayPlannerStateService {
 
     this._validatedRevision.set(null);
 
-    this.cancelOptionsRequest();
+    this._purchaseFeedbackRevision.set(null);
+
+    // During sequential purchase, remaining
+    // single-use authorizations belong to the
+    // already validated exclusive operation.
+    //
+    // User mutations are blocked while busy.
+
+    if (!this.isPurchasing()) {
+      this.authorizedPurchaseItems.clear();
+    }
   }
 
   // ========================================
@@ -1092,8 +1574,8 @@ export class DayPlannerStateService {
     this.ensureSession();
 
     if (!this.busy()) {
-      // Retain basket records within the
-      // current authentication session.
+      // Retain basket records within the current
+      // authentication session.
 
       this.resetState(false);
     }
@@ -1132,14 +1614,18 @@ export class DayPlannerStateService {
 
     this._selectedEventIds.set([]);
 
+    this._ageRequirementChangedEventIds.set([]);
+
     this._responseLanguage.set(null);
 
     this._planRevision.set(null);
 
     this._validatedRevision.set(null);
 
-    // Basket records must only be cleared
-    // when the authentication session changes.
+    this._purchaseFeedbackRevision.set(null);
+
+    // Basket records must only be cleared when
+    // the authentication session changes.
 
     if (clearBasketRecords) {
       this._basketRecords.set([]);
@@ -1149,10 +1635,14 @@ export class DayPlannerStateService {
   }
 
   // ========================================
-  // SELECTION COMPARISON
+  // ID COMPARISON
   // ========================================
 
-  private sameIds(first: readonly number[], second: readonly number[]): boolean {
+  private sameIds(
+    first: readonly number[],
+
+    second: readonly number[],
+  ): boolean {
     const firstSet = new Set(first);
 
     const secondSet = new Set(second);
@@ -1165,22 +1655,73 @@ export class DayPlannerStateService {
     );
   }
 
-  private sameSelection(first: PlannerSelection, second: PlannerSelection): boolean {
-    const normalize = (value: string | null): string | null => {
-      if (value === null) {
-        return null;
-      }
+  // ========================================
+  // NORMALIZE PLANNED TIME
+  // ========================================
 
-      const normalized = value.length === 5 ? `${value}:00` : value;
+  private normalizeTime(value: string | null): string | null {
+    if (value === null) {
+      return null;
+    }
 
-      return normalized.replace(/(\.\d*?[1-9])0+$|\.0+$/, '$1');
-    };
+    const normalized = value.length === 5 ? `${value}:00` : value;
 
+    return normalized.replace(
+      /(\.\d*?[1-9])0+$|\.0+$/,
+
+      '$1',
+    );
+  }
+
+  // ========================================
+  // PLANNING SELECTION IDENTITY
+  // ========================================
+
+  // Determines whether the actual booking choice
+  // remains unchanged.
+  //
+  // Lock and age confirmation are independent
+  // interactions and do not select or deselect
+  // an activity for purchase.
+
+  private samePlanningSelection(
+    first: PlannerSelection,
+
+    second: PlannerSelection,
+  ): boolean {
     return (
       getPlannerSelectionKey(first) === getPlannerSelectionKey(second) &&
       first.quantity === second.quantity &&
-      normalize(first.plannedStart) === normalize(second.plannedStart) &&
-      normalize(first.plannedEnd) === normalize(second.plannedEnd)
+      this.normalizeTime(first.plannedStart) === this.normalizeTime(second.plannedStart) &&
+      this.normalizeTime(first.plannedEnd) === this.normalizeTime(second.plannedEnd) &&
+      first.confirmGroupCoverage === second.confirmGroupCoverage &&
+      first.confirmedPeoplePerUnit === second.confirmedPeoplePerUnit &&
+      first.confirmVisitorCategory === second.confirmVisitorCategory &&
+      first.confirmOpeningHours === second.confirmOpeningHours &&
+      this.normalizeTime(first.confirmedOpeningStart) ===
+        this.normalizeTime(second.confirmedOpeningStart) &&
+      this.normalizeTime(first.confirmedOpeningEnd) ===
+        this.normalizeTime(second.confirmedOpeningEnd) &&
+      first.confirmEstimatedDuration === second.confirmEstimatedDuration
+    );
+  }
+
+  // ========================================
+  // EXACT AUTHORIZATION IDENTITY
+  // ========================================
+
+  // Server acceptance and basket mutations require
+  // an exact match including confirmation state.
+
+  private sameSelection(
+    first: PlannerSelection,
+
+    second: PlannerSelection,
+  ): boolean {
+    return (
+      this.samePlanningSelection(first, second) &&
+      first.confirmRestrictions === second.confirmRestrictions &&
+      first.isLocked === second.isLocked
     );
   }
 
