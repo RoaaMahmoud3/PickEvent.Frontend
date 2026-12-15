@@ -124,6 +124,8 @@ export interface PlannerSelection {
 
   confirmEstimatedDuration: boolean;
 
+  plannedVisitDurationMinutes?: number | null;
+
   // Explicit user confirmation of the currently
   // displayed minimum-age requirement.
   //
@@ -369,6 +371,14 @@ export interface DayPlanResponse {
 // MANUAL PLANNING OPTION
 // ========================================
 
+export interface PlannerManualProposalInput {
+  sessionId: number;
+  ticketPackageId: number | null;
+  preferredStart: string | null;
+  visitDurationMinutes: number | null;
+  confirmVisitorCategory: boolean;
+}
+
 export interface PlannerOptionResponse {
   event: EventResponse;
 
@@ -407,6 +417,10 @@ export interface PlannerOptionResponse {
   requiredInputs: string[];
 
   requiresTravelValidation: boolean;
+
+  placements: PlannerSelection[];
+
+  proposalVerified: boolean;
 }
 
 // ========================================
@@ -455,6 +469,10 @@ export interface GetDayPlannerOptionsRequest {
   replaceEventId?: number | null;
 
   eventId?: number | null;
+
+  catalogOnly?: boolean;
+
+  proposal?: PlannerManualProposalInput | null;
 
   pageNumber?: number;
 

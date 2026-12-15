@@ -29,6 +29,26 @@ export const dayPlannerManualEn = {
 
   // Activity editor
   'planner.editor.title': 'Customize your activity',
+  'planner.editor.autoQuantity': 'Calculated booking quantity',
+  'planner.editor.officialDuration': 'Provider duration',
+  'planner.editor.plannedVisitDuration': 'Estimated visit duration',
+  'planner.editor.minutes': '{value} min',
+  'planner.editor.preferredStart': 'Preferred start (optional)',
+  'planner.editor.visitLength': 'Planned visit length (minutes, optional)',
+  'planner.editor.visitLengthHint':
+    'Leave blank for the suggested visit length. This is a planning preference, not an official duration.',
+  'planner.editor.findTimes': 'Find suitable times',
+  'planner.editor.checkingTimes': 'Checking the activity against your schedule...',
+  'planner.editor.preferredUnavailable':
+    'Your preferred time is not available. Choose one of the alternatives below.',
+  'planner.editor.refreshRequired': 'Check your updated preferences before applying the activity.',
+  'planner.editor.availableTimes': 'Suitable times',
+  'planner.editor.checkedTimeNotice':
+    'These times were checked against the resolved neighbouring activities. The full itinerary will be checked again when you apply.',
+  'planner.editor.recommendedTime': 'Recommended',
+  'planner.editor.noVerifiedTimes':
+    'No verified timing is available with these details. Review the reason above or choose another activity.',
+  'planner.editor.activityTotal': 'Activity total',
   'planner.editor.session': 'Session',
   'planner.editor.package': 'Ticket package',
   'planner.editor.standardTicket': 'Standard ticket',
@@ -105,6 +125,25 @@ export const dayPlannerManualAr: Record<keyof typeof dayPlannerManualEn, string>
 
   // Activity editor
   'planner.editor.title': 'ظبط تفاصيل نشاطك',
+  'planner.editor.autoQuantity': 'كمية الحجز المحسوبة تلقائيًا',
+  'planner.editor.officialDuration': 'مدة النشاط المحددة من المنظم',
+  'planner.editor.plannedVisitDuration': 'مدة الزيارة التقديرية',
+  'planner.editor.minutes': '{value} دقيقة',
+  'planner.editor.preferredStart': 'وقت البداية المفضل (اختياري)',
+  'planner.editor.visitLength': 'مدة الزيارة اللي تناسبك بالدقائق (اختياري)',
+  'planner.editor.visitLengthHint':
+    'سيب الخانة فاضية علشان نستخدم المدة المقترحة. دي مدة للزيارة في خطتك، مش مدة رسمية للنشاط.',
+  'planner.editor.findTimes': 'اعرض المواعيد المناسبة',
+  'planner.editor.checkingTimes': 'جاري التحقق من مناسبة النشاط لجدولك...',
+  'planner.editor.preferredUnavailable': 'الوقت المفضل مش متاح. اختار واحد من المواعيد البديلة.',
+  'planner.editor.refreshRequired': 'راجع المواعيد بعد تعديل تفضيلاتك قبل إضافة النشاط.',
+  'planner.editor.availableTimes': 'المواعيد المناسبة',
+  'planner.editor.checkedTimeNotice':
+    'اتحققنا من مناسبة المواعيد للأنشطة اللي قبلها وبعدها وبياناتها مكتملة. هنراجع الجدول كامل مرة تانية عند الاعتماد.',
+  'planner.editor.recommendedTime': 'المقترح',
+  'planner.editor.noVerifiedTimes':
+    'مفيش موعد متحقق منه بالتفاصيل دي. راجع السبب أو اختار نشاط تاني.',
+  'planner.editor.activityTotal': 'إجمالي النشاط',
   'planner.editor.session': 'الموعد',
   'planner.editor.package': 'باقة التذاكر',
   'planner.editor.standardTicket': 'تذكرة عادية',

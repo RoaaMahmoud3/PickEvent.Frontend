@@ -70,14 +70,21 @@
            ======================================== -->
 
       @if (editingOption(); as option) {
-        <app-planner-activity-editor
-          [option]="option"
-          [previousSelection]="editorPreviousSelection()"
-          [disabled]="state.busy()"
-          (save)="apply($event)"
-          (selectionChanged)="clearValidationFeedback()"
-          (cancel)="closeEditor()"
-        />
+        @if (proposalInput(); as proposalRequest) {
+          <app-planner-activity-editor
+            [option]="option"
+            [proposal]="proposal()"
+            [request]="proposalRequest"
+            [planDate]="state.settings().date"
+            [disabled]="state.busy()"
+            [loading]="state.optionsLoading()"
+            [errors]="proposalErrors()"
+            (requestProposal)="fetchProposal($event)"
+            (save)="apply($event)"
+            (selectionChanged)="clearValidationFeedback()"
+            (cancel)="closeEditor()"
+          />
+        }
 
         <!-- Validation progress -->
 
@@ -236,7 +243,7 @@
                   <!-- Event image -->
 
                   <div
-                    class="relative aspect-[16/9] overflow-hidden bg-[#F7F0E7] dark:bg-(--theme-surface-muted)"
+                    class="relative  aspect-video overflow-hidden bg-[#F7F0E7] dark:bg-(--theme-surface-muted)"
                   >
                     <img
                       [src]="getImageUrl(option.event.imageUrl)"

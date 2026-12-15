@@ -373,6 +373,9 @@ export class DayPlannerStateService {
     () =>
       !this.busy() &&
       this.hasCurrentPlan() &&
+      this.plan()?.isTimelineValid === true &&
+      this.plan()?.isTravelVerified === true &&
+      this.plan()?.unresolvedSelections.length === 0 &&
       this.hasResolvedPurchaseSelection() &&
       !this.hasPendingPurchaseAgeConfirmation() &&
       this.selectedActivities().length > 0,
@@ -1077,6 +1080,26 @@ export class DayPlannerStateService {
       return false;
     }
 
+    // Preserve locked selections independently of the editor's guard.
+    if (
+      !this._draft()
+        .filter((item) => item.isLocked)
+        .every((locked) => expectedDraft.some((item) => this.sameSelection(locked, item)))
+    ) {
+      return false;
+    }
+
+    // A valid itinerary cannot be degraded by a proposed edit. An already
+    // invalid itinerary may only be repaired without adding a new problem.
+    // Soft manual budget warnings are not timeline failures.
+    const complete =
+      response.isTimelineValid &&
+      response.isTravelVerified &&
+      response.unresolvedSelections.length === 0;
+    if (!complete && !this.isSafeManualRepair(response, expectedDraft, editedEventId)) {
+      return false;
+    }
+
     // The edited activity must be resolved.
 
     const editedActivity = response.activities.find(
@@ -1125,9 +1148,8 @@ export class DayPlannerStateService {
       return false;
     }
 
-    // Existing unresolved activities remain visible
-    // so the user can repair the plan one at a time.
-
+    // An incomplete repair remains visibly invalid and never authorizes
+    // basket mutation. Its unrelated unresolved selections are retained.
     const reconciled = this.reconcileResponseSelections(response, false);
 
     this.applyDraft(reconciled.selections);
@@ -1152,6 +1174,133 @@ export class DayPlannerStateService {
     this.invalidateValidation();
 
     return true;
+  }
+
+  // ========================================
+  // CONSERVATIVE REPAIR OF AN INVALID DRAFT
+  // ========================================
+
+  private isSafeManualRepair(
+    response: DayPlanResponse,
+    expectedDraft: PlannerSelection[],
+    editedEventId: number,
+  ): boolean {
+    const previous = this.plan();
+
+    if (
+      !previous ||
+      (previous.isTimelineValid &&
+        previous.isTravelVerified &&
+        previous.unresolvedSelections.length === 0) ||
+      expectedDraft.length !== this._draft().length
+    ) {
+      return false;
+    }
+
+    // An incomplete repair is never a purchase-ready or fully verified plan.
+    if (
+      response.canAddToBasket ||
+      response.isValid ||
+      (response.unresolvedSelections.length > 0 &&
+        (response.isTimelineValid || response.isTravelVerified))
+    ) {
+      return false;
+    }
+
+    const currentDraft = this._draft();
+    const preserved = expectedDraft.filter((item) => item.eventId !== editedEventId);
+    const replaced = currentDraft.filter(
+      (item) => !preserved.some((other) => this.sameSelection(item, other)),
+    );
+
+    if (
+      replaced.length !== 1 ||
+      replaced[0].isLocked ||
+      preserved.length !== currentDraft.length - 1 ||
+      !preserved.every((item) => currentDraft.some((old) => this.sameSelection(old, item)))
+    ) {
+      return false;
+    }
+
+    // When unresolved selections remain, repair exactly one previously
+    // unresolved activity. Refreshing travel evidence alone is not progress.
+    if (
+      response.unresolvedSelections.length > 0 &&
+      (response.unresolvedSelections.length >= previous.unresolvedSelections.length ||
+        !previous.unresolvedSelections.some(
+          (old) =>
+            this.samePlanningSelection(old, replaced[0]) && old.isLocked === replaced[0].isLocked,
+        ))
+    ) {
+      return false;
+    }
+
+    const blocking = (issue: DayPlanResponse['issues'][number]) =>
+      issue.scope === 'Plan' &&
+      (issue.severity === 'Error' ||
+        (issue.severity === 'RequiresInput' &&
+          issue.code !== 'DayPlanner.AgeConfirmationRequired'));
+    const oldIssues = previous.issues.filter(blocking);
+    const newIssues = response.issues.filter(blocking);
+    const oldTransitions = previous.transitions.filter(
+      (item) => item.isFeasible !== true || item.travelStatus !== 'Success',
+    );
+    const newTransitions = response.transitions.filter(
+      (item) => item.isFeasible !== true || item.travelStatus !== 'Success',
+    );
+
+    // Every unresolved selection and failing edge must predate the edit.
+    // No newly affected neighbor or changed failure is silently accepted.
+    // The prior response may contain age consent which was cleared when
+    // its activity became unresolved. Never restore that consent.
+    if (
+      !response.unresolvedSelections.every(
+        (item) =>
+          item.eventId !== editedEventId &&
+          previous.unresolvedSelections.some(
+            (old) => this.samePlanningSelection(old, item) && old.isLocked === item.isLocked,
+          ) &&
+          currentDraft.some((old) => this.sameSelection(old, item)),
+      ) ||
+      !newIssues.every(
+        (issue) =>
+          issue.eventId !== editedEventId &&
+          oldIssues.some(
+            (old) =>
+              old.code === issue.code &&
+              old.eventId === issue.eventId &&
+              old.sessionId === issue.sessionId &&
+              old.ticketPackageId === issue.ticketPackageId &&
+              old.severity === issue.severity &&
+              old.limit === issue.limit &&
+              old.actual === issue.actual,
+          ),
+      ) ||
+      !newTransitions.every(
+        (item) =>
+          item.fromEventId !== editedEventId &&
+          item.toEventId !== editedEventId &&
+          oldTransitions.some(
+            (old) =>
+              old.fromEventId === item.fromEventId &&
+              old.toEventId === item.toEventId &&
+              old.fromSessionId === item.fromSessionId &&
+              old.toSessionId === item.toSessionId &&
+              old.travelStatus === item.travelStatus &&
+              old.isFeasible === item.isFeasible &&
+              old.actualGapMinutes === item.actualGapMinutes &&
+              old.requiredGapMinutes === item.requiredGapMinutes,
+          ),
+      )
+    ) {
+      return false;
+    }
+
+    return (
+      response.unresolvedSelections.length < previous.unresolvedSelections.length ||
+      newIssues.length < oldIssues.length ||
+      newTransitions.length < oldTransitions.length
+    );
   }
 
   // ========================================
@@ -1702,7 +1851,8 @@ export class DayPlannerStateService {
         this.normalizeTime(second.confirmedOpeningStart) &&
       this.normalizeTime(first.confirmedOpeningEnd) ===
         this.normalizeTime(second.confirmedOpeningEnd) &&
-      first.confirmEstimatedDuration === second.confirmEstimatedDuration
+      first.confirmEstimatedDuration === second.confirmEstimatedDuration &&
+      (first.plannedVisitDurationMinutes ?? null) === (second.plannedVisitDurationMinutes ?? null)
     );
   }
 

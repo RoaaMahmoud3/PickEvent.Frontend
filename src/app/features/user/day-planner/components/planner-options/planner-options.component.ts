@@ -14,7 +14,7 @@ import {
 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { finalize, type Subscription } from 'rxjs';
 
 import { SessionChangedError } from '../../../../auth/services/auth.service';
 
@@ -50,6 +50,7 @@ import type {
   DayPlanResponse,
   PlannerEligibility,
   PlannerIssue,
+  PlannerManualProposalInput,
   PlannerOptionResponse,
   PlannerOptionsResponse,
   PlannerSelection,
@@ -98,7 +99,10 @@ export class PlannerOptionsComponent implements OnChanges {
   // Editor state
 
   protected readonly editingOption = signal<PlannerOptionResponse | null>(null);
-  protected readonly editorPreviousSelection = signal<PlannerSelection | null>(null);
+  protected readonly proposal = signal<PlannerOptionResponse | null>(null);
+  protected readonly proposalInput = signal<PlannerManualProposalInput | null>(null);
+  protected readonly proposalErrors = signal<string[]>([]);
+  private proposalSubscription: Subscription | null = null;
 
   protected readonly validationIssues = signal<PlannerIssue[]>([]);
   protected readonly validationErrors = signal<string[] | null>(null);
@@ -208,6 +212,7 @@ export class PlannerOptionsComponent implements OnChanges {
             eventId: this.eventId(),
             pageNumber: this.pageNumber(),
             pageSize: DAY_PLANNER_LIMITS.defaultPageSize,
+            catalogOnly: true,
           })
           .pipe(
             takeUntilDestroyed(this.destroyRef),
@@ -315,7 +320,7 @@ export class PlannerOptionsComponent implements OnChanges {
       this.state.busy() ||
       this.state.optionsLoading() ||
       !this.isCurrentCatalog() ||
-      option.eligibility === 'Unavailable' ||
+      this.planningEligibility(option) === 'Unavailable' ||
       this.targetLocked() ||
       this.limitReached() ||
       !this.response()?.items.includes(option)
@@ -327,17 +332,139 @@ export class PlannerOptionsComponent implements OnChanges {
     this.editorOptionsRevision = this.state.optionsRevision();
     this.editorLanguageVersion = this.language.languageVersion();
 
-    const previous = this.previousSelection();
+    if (!option.session) return;
 
-    this.editorPreviousSelection.set(previous ? structuredClone(previous) : null);
+    const previous = this.previousSelection();
+    const matching =
+      previous !== null &&
+      previous.eventId === option.event.id &&
+      previous.sessionId === option.session.id &&
+      previous.ticketPackageId === (option.package?.id ?? null);
+
+    const previousActivity = matching
+      ? this.state
+          .plan()
+          ?.activities.find(
+            (activity) =>
+              activity.selection.eventId === previous.eventId &&
+              activity.selection.sessionId === previous.sessionId &&
+              activity.selection.ticketPackageId === previous.ticketPackageId,
+          )
+      : null;
+
+    const duration =
+      matching && option.isEstimatedDuration
+        ? (previous.plannedVisitDurationMinutes ??
+          (previous.confirmEstimatedDuration && previousActivity?.isEstimatedDuration
+            ? this.plannerDisplay.durationMinutes(
+                previousActivity.plannedStart,
+                previousActivity.plannedEnd,
+              )
+            : null))
+        : null;
 
     this.clearValidationFeedback();
     this.editingOption.set(option);
+    this.fetchProposal({
+      sessionId: option.session.id,
+      ticketPackageId: option.package?.id ?? null,
+      preferredStart: matching ? previous.plannedStart : null,
+      visitDurationMinutes: duration,
+      confirmVisitorCategory: matching && previous.confirmVisitorCategory,
+    });
+  }
+
+  // ========================================
+  // EXACT MANUAL PROPOSAL
+  // ========================================
+
+  protected fetchProposal(input: PlannerManualProposalInput): void {
+    this.state.synchronizeSession();
+
+    const option = this.editingOption();
+    if (
+      !option ||
+      !this.isCurrentCatalog() ||
+      this.state.busy() ||
+      this.targetLocked() ||
+      this.limitReached() ||
+      input.sessionId !== option.session?.id ||
+      input.ticketPackageId !== (option.package?.id ?? null) ||
+      !this.refreshEditorRevision(
+        this.state.revision(),
+        this.state.optionsRevision(),
+        this.language.languageVersion(),
+      )
+    ) {
+      return;
+    }
+
+    this.proposalSubscription?.unsubscribe();
+    this.proposalSubscription = null;
+    this.proposal.set(null);
+    this.proposalErrors.set([]);
+    this.proposalInput.set(structuredClone(input));
+    this.clearValidationFeedback();
+
+    const context = this.state.beginOptionsRequest();
+    const requested = this.proposalInput();
+
+    this.proposalSubscription = this.api
+      .getOptions({
+        settings: structuredClone(this.state.settings()),
+        draftActivities: structuredClone(this.state.draft()),
+        replaceEventId: this.target()?.eventId ?? null,
+        eventId: option.event.id,
+        pageNumber: 1,
+        pageSize: 1,
+        proposal: structuredClone(input),
+      })
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.state.finishOptionsRequest(context)),
+      )
+      .subscribe({
+        next: (result) => {
+          if (
+            !this.state.isCurrentOptionsRequest(context) ||
+            this.editingOption() !== option ||
+            this.proposalInput() !== requested
+          )
+            return;
+
+          const exact = result.items.length === 1 ? result.items[0] : null;
+          if (
+            !exact ||
+            exact.event.id !== option.event.id ||
+            exact.session?.id !== input.sessionId ||
+            (exact.package?.id ?? null) !== input.ticketPackageId
+          ) {
+            this.proposalErrors.set(['DayPlanner.InvalidSelection']);
+            return;
+          }
+
+          this.proposal.set(exact);
+        },
+        error: (error: unknown) => {
+          if (
+            this.state.isCurrentOptionsRequest(context) &&
+            this.editingOption() === option &&
+            this.proposalInput() === requested &&
+            !(error instanceof SessionChangedError)
+          ) {
+            this.proposalErrors.set(this.plannerDisplay.errorCodes(error));
+          }
+        },
+      });
   }
 
   protected closeEditor(): void {
+    this.proposalSubscription?.unsubscribe();
+    this.proposalSubscription = null;
     this.editingOption.set(null);
-    this.editorPreviousSelection.set(null);
+    this.proposal.set(null);
+    this.proposalInput.set(null);
+    this.proposalErrors.set([]);
 
     this.editorRevision = null;
     this.editorOptionsRevision = null;
@@ -387,7 +514,16 @@ export class PlannerOptionsComponent implements OnChanges {
   private samePlanningInputs(current: PlannerSelection, proposed: PlannerSelection): boolean {
     const keys = Object.keys(current) as (keyof PlannerSelection)[];
 
-    return keys.every((key) => key === 'confirmRestrictions' || current[key] === proposed[key]);
+    return (
+      (current.plannedVisitDurationMinutes ?? null) ===
+        (proposed.plannedVisitDurationMinutes ?? null) &&
+      keys.every(
+        (key) =>
+          key === 'confirmRestrictions' ||
+          key === 'plannedVisitDurationMinutes' ||
+          current[key] === proposed[key],
+      )
+    );
   }
 
   protected apply(selection: PlannerSelection): void {
@@ -423,6 +559,19 @@ export class PlannerOptionsComponent implements OnChanges {
     }
 
     this.clearValidationFeedback();
+
+    // Only selections returned by the current exact verified proposal may be applied.
+    const proposal = this.proposal();
+    if (
+      !proposal?.proposalVerified ||
+      !proposal.placements.some(
+        (placement) =>
+          this.samePlanningInputs(placement, selection) &&
+          placement.confirmRestrictions === selection.confirmRestrictions,
+      )
+    ) {
+      return;
+    }
 
     if (
       selection.eventId !== option.event.id ||
@@ -556,6 +705,19 @@ export class PlannerOptionsComponent implements OnChanges {
   }
 
   protected planningEligibility(option: PlannerOptionResponse): PlannerEligibility {
+    // Provider facts cannot be completed by the customer in the new editor.
+    if (
+      option.requiredInputs.some(
+        (code) =>
+          code === 'DayPlanner.GroupCoverageRequired' ||
+          code === 'DayPlanner.OpeningHoursRequired' ||
+          code === 'DayPlanner.SpecialTimeRequired' ||
+          code === 'DayPlanner.EstimatedDurationRequired',
+      )
+    ) {
+      return 'Unavailable';
+    }
+
     if (option.eligibility !== 'RequiresInput') {
       return option.eligibility;
     }

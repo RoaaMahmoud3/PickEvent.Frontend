@@ -162,10 +162,12 @@ export const dayPlannerResultsEn = {
   'DayPlanner.InvalidPrice': 'A valid price is unavailable.',
   'DayPlanner.InvalidMetadata': 'Activity information needs correction.',
   'DayPlanner.GroupSizeNotSupported': 'This activity cannot accommodate your group.',
-  'DayPlanner.GroupCoverageRequired': 'Confirm how many people the selected units cover.',
+  'DayPlanner.GroupCoverageRequired':
+    'The provider has not established sufficient booking coverage for your group.',
   'DayPlanner.GroupQuantityMismatch': 'The selected quantity does not cover the group correctly.',
   'DayPlanner.VisitorCategoryRequired': 'Confirm the applicable visitor category.',
-  'DayPlanner.EstimatedDurationRequired': 'Confirm the expected activity duration.',
+  'DayPlanner.EstimatedDurationRequired':
+    'The activity duration is not sufficiently established by the provider data.',
   'DayPlanner.InvalidDuration': 'Choose a valid activity duration.',
   'DayPlanner.PackageDurationMismatch': 'The duration does not match the selected package.',
   'DayPlanner.MultipleGameSlotsNotSupported': 'The requested games do not fit this slot.',
@@ -173,8 +175,9 @@ export const dayPlannerResultsEn = {
   'DayPlanner.OutsideWindow': 'The activity is outside your planning window.',
   'DayPlanner.OutsideOpeningHours': 'The activity is outside opening hours.',
   'DayPlanner.EventClosed': 'The activity is closed on this date.',
-  'DayPlanner.OpeningHoursRequired': 'Confirm the opening hours.',
-  'DayPlanner.SpecialTimeRequired': 'Confirm the special visit restrictions or timings.',
+  'DayPlanner.OpeningHoursRequired': 'The provider opening hours are not sufficiently established.',
+  'DayPlanner.SpecialTimeRequired':
+    'The provider visit restrictions or special timings are not sufficiently established.',
   'DayPlanner.SelectedTimeChanged': 'The activity time has changed. Review its new schedule.',
   'DayPlanner.DuplicateEvent': 'An activity appears more than once.',
   'DayPlanner.TimelineConflict':
@@ -204,7 +207,8 @@ export const dayPlannerResultsEn = {
   'DayPlanner.EstimatedTotalExcludesExtras': 'The estimated total excludes additional expenses.',
   'DayPlanner.ReplacementNotFound': 'The activity to replace was not found.',
   'DayPlanner.LockedActivityCannotBeReplaced': 'Unlock the activity before replacing it.',
-  'DayPlanner.DraftNeedsResolution': 'Resolve the current itinerary issues first.',
+  'DayPlanner.DraftNeedsResolution':
+    'The itinerary still needs repair. It cannot be fully verified or used for purchase until its issues are resolved.',
   'DayPlanner.Busy': 'Too many planning requests. Please try again later.',
   'DayPlanner.Timeout': 'Planning took too long. Try narrower settings.',
 
@@ -386,10 +390,11 @@ export const dayPlannerResultsAr: Record<keyof typeof dayPlannerResultsEn, strin
   'DayPlanner.InvalidPrice': 'السعر غير متاح بشكل صحيح.',
   'DayPlanner.InvalidMetadata': 'بيانات النشاط محتاجة تصحيح.',
   'DayPlanner.GroupSizeNotSupported': 'النشاط مش مناسب لعدد الأشخاص في مجموعتك.',
-  'DayPlanner.GroupCoverageRequired': 'أكد عدد الأشخاص اللي بتغطيهم الوحدات المختارة.',
+  'DayPlanner.GroupCoverageRequired':
+    'بيانات الحجز مش كافية علشان نتأكد إن الوحدات بتغطي كل أفراد المجموعة.',
   'DayPlanner.GroupQuantityMismatch': 'الكمية المختارة مش بتغطي المجموعة بشكل صحيح.',
   'DayPlanner.VisitorCategoryRequired': 'أكد فئة الزوار المناسبة.',
-  'DayPlanner.EstimatedDurationRequired': 'أكد المدة المتوقعة للنشاط.',
+  'DayPlanner.EstimatedDurationRequired': 'مدة النشاط مش محددة بشكل كافي في بيانات المنظم.',
   'DayPlanner.InvalidDuration': 'اختار مدة صحيحة للنشاط.',
   'DayPlanner.PackageDurationMismatch': 'المدة مش متوافقة مع الباقة.',
   'DayPlanner.MultipleGameSlotsNotSupported': 'عدد الألعاب مش مناسب للفترة المحددة.',
@@ -397,8 +402,9 @@ export const dayPlannerResultsAr: Record<keyof typeof dayPlannerResultsEn, strin
   'DayPlanner.OutsideWindow': 'النشاط خارج الفترة الزمنية المختارة.',
   'DayPlanner.OutsideOpeningHours': 'النشاط خارج مواعيد العمل.',
   'DayPlanner.EventClosed': 'النشاط مغلق في التاريخ ده.',
-  'DayPlanner.OpeningHoursRequired': 'أكد مواعيد العمل.',
-  'DayPlanner.SpecialTimeRequired': 'أكد شروط الزيارة أو المواعيد الخاصة.',
+  'DayPlanner.OpeningHoursRequired': 'مواعيد العمل مش محددة بشكل كافي في بيانات المنظم.',
+  'DayPlanner.SpecialTimeRequired':
+    'شروط الزيارة أو المواعيد الخاصة مش محددة بشكل كافي في بيانات المنظم.',
   'DayPlanner.SelectedTimeChanged': 'موعد النشاط اتغير. راجع موعده الجديد.',
   'DayPlanner.DuplicateEvent': 'فيه نشاط متكرر في الخطة.',
   'DayPlanner.TimelineConflict': 'عدّل مواعيد الأنشطة عشان تمنع التداخل وتوفر وقت كفاية للراحة.',
@@ -427,7 +433,8 @@ export const dayPlannerResultsAr: Record<keyof typeof dayPlannerResultsEn, strin
   'DayPlanner.EstimatedTotalExcludesExtras': 'الإجمالي التقديري لا يشمل المصاريف الإضافية.',
   'DayPlanner.ReplacementNotFound': 'النشاط المطلوب استبداله غير موجود.',
   'DayPlanner.LockedActivityCannotBeReplaced': 'الغي تثبيت النشاط قبل استبداله.',
-  'DayPlanner.DraftNeedsResolution': 'حل مشاكل جدول يومك الأول.',
+  'DayPlanner.DraftNeedsResolution':
+    'لسه فيه مشاكل في جدول يومك. لازم تتصلح قبل التحقق الكامل من الخطة وإتمام الشراء.',
   'DayPlanner.Busy': 'فيه طلبات تخطيط كتير. حاول تاني بعد شوية.',
   'DayPlanner.Timeout': 'التخطيط استغرق وقت طويل. جرّب اختيارات أضيق.',
 
