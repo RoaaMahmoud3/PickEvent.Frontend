@@ -1,6 +1,4 @@
-<!-- ========================================= -->
 <!-- MOBILE TOP BAR -->
-<!-- ========================================= -->
 
 <header
   class="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-[#E7DDD3] bg-[#F8F4EF]/95 px-4 backdrop-blur lg:hidden dark:border-(--admin-border) dark:bg-[#2C211B]/95"
@@ -41,9 +39,7 @@
   </button>
 </header>
 
-<!-- ========================================= -->
 <!-- MOBILE OVERLAY -->
-<!-- ========================================= -->
 
 @if (isMenuOpen()) {
   <button
@@ -54,18 +50,14 @@
   ></button>
 }
 
-<!-- ========================================= -->
 <!-- SIDEBAR / MOBILE DRAWER -->
-<!-- ========================================= -->
 
 <aside
   id="admin-sidebar"
   class="admin-sidebar fixed inset-y-0 inset-s-0 z-50 flex w-64 flex-col bg-[#221C16] text-[#E8DED3] lg:z-30 dark:bg-[#17110E] dark:text-[#EBDDD0]"
   [class.sidebar-open]="isMenuOpen()"
 >
-  <!-- ========================================= -->
   <!-- BRAND -->
-  <!-- ========================================= -->
 
   <div class="flex shrink-0 items-center justify-between gap-2 px-5 py-5 lg:px-6 lg:py-7">
     <div class="flex min-w-0 items-center gap-3">
@@ -84,7 +76,6 @@
       </div>
     </div>
 
-    <!-- Mobile Close -->
     <button
       type="button"
       (click)="closeMenu()"
@@ -97,15 +88,14 @@
 
   <div class="mx-4 shrink-0 border-t border-white/10 dark:border-white/10"></div>
 
-  <!-- ========================================= -->
   <!-- NAVIGATION -->
-  <!-- ========================================= -->
 
   <nav
     class="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-4"
     [attr.aria-label]="translation.t('admin.nav.label')"
   >
-    <!-- Dashboard -->
+    <!-- DASHBOARD -->
+
     <a
       routerLink="/admin"
       routerLinkActive="bg-[#4A3323] text-[#F0A15F]"
@@ -115,13 +105,11 @@
       class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#D8CDC2] transition hover:bg-white/5 hover:text-white dark:hover:bg-[#34271F]"
     >
       <svg lucideGrid2X2 [size]="18" class="shrink-0"></svg>
-
-      <span>
-        {{ translation.t('admin.nav.dashboard') }}
-      </span>
+      <span>{{ translation.t('admin.nav.dashboard') }}</span>
     </a>
 
-    <!-- Events -->
+    <!-- EVENTS -->
+
     <a
       routerLink="/admin/events"
       routerLinkActive="bg-[#4A3323] text-[#F0A15F]"
@@ -130,13 +118,38 @@
       class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#D8CDC2] transition hover:bg-white/5 hover:text-white dark:hover:bg-[#34271F]"
     >
       <svg lucideCalendarDays [size]="18" class="shrink-0"></svg>
-
-      <span>
-        {{ translation.t('nav.events') }}
-      </span>
+      <span>{{ translation.t('nav.events') }}</span>
     </a>
 
-    <!-- Bookings -->
+    <!-- PLANNER LOCATIONS -->
+
+    <a
+      routerLink="/admin/planner-locations"
+      routerLinkActive="bg-[#4A3323] text-[#F0A15F]"
+      ariaCurrentWhenActive="page"
+      (click)="closeMenu()"
+      class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#D8CDC2] transition hover:bg-white/5 hover:text-white dark:hover:bg-[#34271F]"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        width="18"
+        height="18"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        class="shrink-0"
+        aria-hidden="true"
+      >
+        <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" />
+        <circle cx="12" cy="10" r="2.5" />
+      </svg>
+      <span>{{ translation.t('admin.plannerLocations.title') }}</span>
+    </a>
+
+    <!-- BOOKINGS -->
+
     <a
       routerLink="/admin/bookings"
       routerLinkActive="bg-[#4A3323] text-[#F0A15F]"
@@ -145,13 +158,11 @@
       class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#D8CDC2] transition hover:bg-white/5 hover:text-white dark:hover:bg-[#34271F]"
     >
       <svg lucideTicket [size]="18" class="shrink-0"></svg>
-
-      <span>
-        {{ translation.t('admin.nav.bookings') }}
-      </span>
+      <span>{{ translation.t('admin.nav.bookings') }}</span>
     </a>
 
-    <!-- Categories -->
+    <!-- CATEGORIES -->
+
     <a
       routerLink="/admin/categories"
       routerLinkActive="bg-[#4A3323] text-[#F0A15F]"
@@ -160,13 +171,11 @@
       class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#D8CDC2] transition hover:bg-white/5 hover:text-white dark:hover:bg-[#34271F]"
     >
       <svg lucideTags [size]="18" class="shrink-0"></svg>
-
-      <span>
-        {{ translation.t('nav.categories') }}
-      </span>
+      <span>{{ translation.t('nav.categories') }}</span>
     </a>
 
-    <!-- Users -->
+    <!-- USERS -->
+
     <a
       routerLink="/admin/users"
       routerLinkActive="bg-[#4A3323] text-[#F0A15F]"
@@ -175,19 +184,13 @@
       class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#D8CDC2] transition hover:bg-white/5 hover:text-white dark:hover:bg-[#34271F]"
     >
       <svg lucideUsers [size]="18" class="shrink-0"></svg>
-
-      <span>
-        {{ translation.t('admin.nav.users') }}
-      </span>
+      <span>{{ translation.t('admin.nav.users') }}</span>
     </a>
   </nav>
 
-  <!-- ========================================= -->
-  <!-- THEME + LANGUAGE + LOGOUT -->
-  <!-- ========================================= -->
+  <!-- THEME / LANGUAGE / LOGOUT -->
 
   <div class="shrink-0 border-t border-white/10 p-4">
-    <!-- Theme Toggle -->
     <button
       type="button"
       (click)="toggleTheme()"
@@ -209,28 +212,20 @@
           <svg lucideMoonStar [size]="19" [strokeWidth]="1.9"></svg>
         }
       </span>
-
-      <span>
-        {{ translation.t(themeService.isDark() ? 'theme.light' : 'theme.dark') }}
-      </span>
+      <span>{{ translation.t(themeService.isDark() ? 'theme.light' : 'theme.dark') }}</span>
     </button>
 
-    <!-- Language Switcher -->
     @if (languageSwitcherEnabled) {
       <app-language-switcher [fullWidth]="true" class="admin-language-switcher mb-1" />
     }
 
-    <!-- Logout -->
     <button
       type="button"
       (click)="logout()"
       class="flex w-full cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-[#D8CDC2] transition hover:bg-white/5 hover:text-white dark:hover:bg-[#34271F]"
     >
       <svg lucideLogOut [size]="18" class="shrink-0 rtl:-scale-x-100"></svg>
-
-      <span>
-        {{ translation.t('nav.logout') }}
-      </span>
+      <span>{{ translation.t('nav.logout') }}</span>
     </button>
   </div>
 </aside>

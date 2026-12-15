@@ -1,22 +1,24 @@
+import { DOCUMENT } from '@angular/common';
 import {
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   inject,
   OnInit,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import { AuthService, SessionChangedError } from '../../../../auth/services/auth.service';
-
 import { TranslationService } from '../../../../../core/services/translation.service';
 import { LocaleFormatService } from '../../../../../core/services/locale-format.service';
 import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
-
 import type { TranslationKey } from '../../../../../core/localization/translations';
 
 import { SkeletonComponent } from '../../../../../shared/components/skeleton/skeleton.component';
@@ -34,9 +36,7 @@ import { PlannerIssuesComponent } from '../../components/planner-issues/planner-
 import { PlannerOptionsComponent } from '../../components/planner-options/planner-options.component';
 
 import { PLANNER_CITIES } from '../../constants/day-planner.constants';
-
 import type { PlannerIssue, PlannerMode } from '../../models/day-planner.model';
-
 import type { PlannerEditTarget } from '../../models/day-planner-manual.model';
 
 type RetryOperation = 'generate' | 'validate';
@@ -55,9 +55,14 @@ type RetryOperation = 'generate' | 'validate';
     ErrorStateComponent,
   ],
   templateUrl: './day-planner-page.component.html',
+  styleUrl: './day-planner-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DayPlannerPageComponent implements OnInit {
+  // ========================================
+  // DEPENDENCIES
+  // ========================================
+
   protected readonly state = inject(DayPlannerStateService);
   protected readonly translation = inject(TranslationService);
   protected readonly localeFormat = inject(LocaleFormatService);
@@ -68,6 +73,11 @@ export class DayPlannerPageComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly feedback = inject(UiFeedbackService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly document = inject(DOCUMENT);
+
+  // ========================================
+  // WORKSPACE STATE
+  // ========================================
 
   protected readonly requestErrors = signal<string[] | null>(null);
   protected readonly reviewRequired = signal(false);
@@ -76,6 +86,16 @@ export class DayPlannerPageComponent implements OnInit {
 
   protected readonly manualPanelOpen = signal(false);
   protected readonly manualTarget = signal<PlannerEditTarget | null>(null);
+
+  private readonly manualDialog = viewChild<ElementRef<HTMLDialogElement>>('manualDialog');
+  private readonly workspaceHeading = viewChild<ElementRef<HTMLElement>>('workspaceHeading');
+
+  private dialogOpener: HTMLElement | null = null;
+  private previousOverflow: string | null = null;
+
+  // ========================================
+  // COMPUTED WORKSPACE INFORMATION
+  // ========================================
 
   protected readonly cityName = computed(() => {
     const city = PLANNER_CITIES.find((item) => item.id === this.state.settings().cityId);
@@ -86,8 +106,6 @@ export class DayPlannerPageComponent implements OnInit {
   protected readonly activityLimitReached = computed(
     () => this.state.draft().length >= this.state.settings().maxActivities,
   );
-
-  // Generation outcomes
 
   protected readonly generationOutcome = computed<TranslationKey | null>(() => {
     const plan = this.state.plan();
@@ -104,10 +122,8 @@ export class DayPlannerPageComponent implements OnInit {
     switch (plan.status) {
       case 'PartialPlan':
         return 'planner.workspace.partialOutcome';
-
       case 'NoMatches':
         return 'planner.status.NoMatches';
-
       default:
         return null;
     }
@@ -137,8 +153,7 @@ export class DayPlannerPageComponent implements OnInit {
       plan.issues.filter((issue) => issue.scope === 'Search').map((issue) => issue.code),
     );
 
-    // Present at most one useful search notice.
-    // Individual excluded candidates are diagnostics, not plan failures.
+    // Candidate exclusions are search diagnostics, not individual plan failures.
 
     if (plan.alternativeType === 'Repeated' || searchCodes.has('DayPlanner.NoAlternativePlan')) {
       return 'DayPlanner.NoAlternativePlan';
@@ -155,7 +170,9 @@ export class DayPlannerPageComponent implements OnInit {
     return null;
   });
 
-  // Page-level issues only
+  // ========================================
+  // PLAN AND REGENERATION ISSUES
+  // ========================================
 
   protected readonly planIssues = computed<PlannerIssue[]>(() => {
     const plan = this.state.plan();
@@ -171,14 +188,11 @@ export class DayPlannerPageComponent implements OnInit {
         return false;
       }
 
-      // Timeline rows own activity-scoped issues.
-      // Their transitions own matching travel problems.
+      // Timeline activities and transitions own their contextual issues.
 
       if (issue.eventId !== null && draftIds.has(issue.eventId)) {
         return false;
       }
-
-      // The unified summary owns price-completeness and expense notices.
 
       if (
         issue.code === 'DayPlanner.EstimatedTotalExcludesExtras' ||
@@ -217,9 +231,6 @@ export class DayPlannerPageComponent implements OnInit {
         return false;
       }
 
-      // Failed generation feedback must describe planning problems,
-      // not optional purchase-related age confirmation.
-
       if (
         issue.code === 'DayPlanner.AgeConfirmationRequired' &&
         issue.severity === 'RequiresInput'
@@ -253,6 +264,41 @@ export class DayPlannerPageComponent implements OnInit {
       this.purchase.currentPurchaseIssues().length === 0,
   );
 
+  // ========================================
+  // CONSTRUCTOR AND LIFECYCLE
+  // ========================================
+
+  constructor() {
+    afterRenderEffect(() => {
+      const dialog = this.manualDialog()?.nativeElement;
+      const open = this.manualPanelOpen();
+
+      if (!dialog) {
+        return;
+      }
+
+      if (open && !dialog.open) {
+        this.lockPageScroll();
+        dialog.showModal();
+      } else if (!open && dialog.open) {
+        dialog.close();
+        this.unlockPageScroll();
+        this.restoreFocus();
+      }
+    });
+
+    this.destroyRef.onDestroy(() => {
+      const dialog = this.manualDialog()?.nativeElement;
+
+      if (dialog?.open) {
+        dialog.close();
+      }
+
+      this.unlockPageScroll();
+      this.dialogOpener = null;
+    });
+  }
+
   ngOnInit(): void {
     this.state.synchronizeSession();
 
@@ -261,6 +307,7 @@ export class DayPlannerPageComponent implements OnInit {
       this.reviewRequired.set(false);
       this.manualPanelOpen.set(false);
       this.manualTarget.set(null);
+      this.dialogOpener = null;
     });
 
     if (this.state.workspaceOpen() && this.state.mode() === 'manual' && !this.state.hasDraft()) {
@@ -268,7 +315,9 @@ export class DayPlannerPageComponent implements OnInit {
     }
   }
 
-  // Planning operations
+  // ========================================
+  // PLANNING OPERATIONS
+  // ========================================
 
   protected startPlanning(mode: PlannerMode): void {
     if (this.state.busy()) {
@@ -317,7 +366,6 @@ export class DayPlannerPageComponent implements OnInit {
 
           this.reviewRequired.set(!accepted);
         },
-
         error: (error: unknown) => {
           if (this.state.isActiveRequest(context) && !(error instanceof SessionChangedError)) {
             this.reviewRequired.set(true);
@@ -342,7 +390,7 @@ export class DayPlannerPageComponent implements OnInit {
         settings: structuredClone(this.state.settings()),
         activities: structuredClone(this.state.draft()),
 
-        // Check the itinerary without authorizing a purchase.
+        // Itinerary validation does not authorize a purchase.
         selectedEventIds: [],
       })
       .pipe(
@@ -359,7 +407,6 @@ export class DayPlannerPageComponent implements OnInit {
 
           this.reviewRequired.set(!accepted);
         },
-
         error: (error: unknown) => {
           if (this.state.isActiveRequest(context) && !(error instanceof SessionChangedError)) {
             this.reviewRequired.set(true);
@@ -369,13 +416,16 @@ export class DayPlannerPageComponent implements OnInit {
       });
   }
 
-  // Manual planning
+  // ========================================
+  // MANUAL PLANNING ACTIONS
+  // ========================================
 
   protected openManual(): void {
-    if (this.state.busy()) {
+    if (this.state.busy() || this.manualPanelOpen() || this.activityLimitReached()) {
       return;
     }
 
+    this.captureDialogOpener();
     this.state.setMode('manual');
     this.manualTarget.set(null);
     this.manualPanelOpen.set(true);
@@ -389,22 +439,6 @@ export class DayPlannerPageComponent implements OnInit {
     this.openActivityEditor(eventId, 'replace');
   }
 
-  private openActivityEditor(eventId: number, mode: PlannerEditTarget['mode']): void {
-    if (this.state.busy()) {
-      return;
-    }
-
-    const activity = this.state.draft().find((selection) => selection.eventId === eventId);
-
-    if (!activity || activity.isLocked) {
-      return;
-    }
-
-    this.state.setMode('manual');
-    this.manualTarget.set({ eventId, mode });
-    this.manualPanelOpen.set(true);
-  }
-
   protected onManualApplied(): void {
     this.closeManual();
     this.requestErrors.set(null);
@@ -414,6 +448,13 @@ export class DayPlannerPageComponent implements OnInit {
       this.translation.t('planner.manual.saved'),
       this.translation.t('planner.title'),
     );
+  }
+
+  protected cancelManualDialog(event: Event): void {
+    // Escape follows the same cancellation rules as the explicit close action.
+
+    event.preventDefault();
+    this.closeManual();
   }
 
   protected closeManual(): void {
@@ -454,7 +495,9 @@ export class DayPlannerPageComponent implements OnInit {
     }
   }
 
-  // Workspace actions
+  // ========================================
+  // WORKSPACE ACTIONS
+  // ========================================
 
   protected editSettings(): void {
     if (this.state.busy()) {
@@ -489,5 +532,65 @@ export class DayPlannerPageComponent implements OnInit {
     } else {
       this.validate();
     }
+  }
+
+  // ========================================
+  // MANUAL DIALOG MANAGEMENT
+  // ========================================
+
+  private openActivityEditor(eventId: number, mode: PlannerEditTarget['mode']): void {
+    if (this.state.busy() || this.manualPanelOpen()) {
+      return;
+    }
+
+    const activity = this.state.draft().find((selection) => selection.eventId === eventId);
+
+    if (!activity || activity.isLocked) {
+      return;
+    }
+
+    this.captureDialogOpener();
+    this.state.setMode('manual');
+    this.manualTarget.set({ eventId, mode });
+    this.manualPanelOpen.set(true);
+  }
+
+  private captureDialogOpener(): void {
+    const active = this.document.activeElement;
+
+    this.dialogOpener = active instanceof HTMLElement ? active : null;
+  }
+
+  private lockPageScroll(): void {
+    if (this.previousOverflow !== null) {
+      return;
+    }
+
+    const style = this.document.documentElement.style;
+
+    this.previousOverflow = style.overflow;
+    style.overflow = 'hidden';
+  }
+
+  private unlockPageScroll(): void {
+    if (this.previousOverflow === null) {
+      return;
+    }
+
+    this.document.documentElement.style.overflow = this.previousOverflow;
+    this.previousOverflow = null;
+  }
+
+  private restoreFocus(): void {
+    const opener = this.dialogOpener;
+
+    this.dialogOpener = null;
+
+    if (opener?.isConnected && !opener.matches(':disabled')) {
+      opener.focus({ preventScroll: true });
+      return;
+    }
+
+    this.workspaceHeading()?.nativeElement.focus({ preventScroll: true });
   }
 }

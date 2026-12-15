@@ -1,0 +1,355 @@
+<section class="mx-auto max-w-7xl space-y-5 p-4 sm:p-6 lg:p-8 text-(--admin-text)">
+  <!-- PAGE HEADER -->
+
+  <header>
+    <p class="text-xs font-extrabold uppercase tracking-widest text-[#C8752D] rtl:tracking-normal dark:text-[#F0A15F]">
+      PickEvent
+    </p>
+
+    <h1 class="mt-2 text-2xl font-extrabold sm:text-3xl">
+      {{ translation.t('admin.plannerLocations.title') }}
+    </h1>
+
+    <p class="mt-2 max-w-3xl text-sm leading-relaxed text-(--admin-text-muted)">
+      {{ translation.t('admin.plannerLocations.description') }}
+    </p>
+  </header>
+
+  <!-- OPERATION FEEDBACK -->
+
+  @if (busy()) {
+    <div role="status" class="flex items-center gap-3 rounded-xl bg-[#FFF1E3] px-4 py-3 text-sm font-semibold text-[#98603B] dark:bg-orange-500/10 dark:text-orange-200">
+      <span aria-hidden="true" class="size-4 shrink-0 animate-spin rounded-full border-2 border-orange-200 border-t-[#F07A24] motion-reduce:animate-none"></span>
+      {{ translation.t(operation() === 'reconcile' ? 'admin.plannerLocations.reconciling' : 'common.processing') }}
+    </div>
+  }
+
+  @if (error(); as message) {
+    <p role="alert" class="rounded-xl bg-red-50 p-4 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300">
+      {{ translation.t(message) }}
+    </p>
+  }
+
+  @if (notice(); as message) {
+    <p role="status" class="rounded-xl bg-green-50 p-4 text-sm text-green-700 dark:bg-green-500/10 dark:text-green-300">
+      {{ translation.t(message) }}
+    </p>
+  }
+
+  <!-- CATALOG RECONCILIATION -->
+
+  <section class="surface p-4 sm:p-5">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div class="min-w-0 flex-1">
+        <h2 class="text-lg font-extrabold">
+          {{ translation.t('admin.plannerLocations.reconcile') }}
+        </h2>
+        <p class="mt-1 max-w-2xl text-sm leading-relaxed text-(--admin-text-muted)">
+          {{ translation.t('admin.plannerLocations.reconcileHint') }}
+        </p>
+      </div>
+
+      <button type="button" class="action primary" [disabled]="busy()" (click)="reconcileAll()">
+        {{ translation.t('admin.plannerLocations.reconcile') }}
+      </button>
+    </div>
+
+    @if (reconciliation(); as result) {
+      <div class="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div class="rounded-xl bg-[#F7F0E7] p-3 dark:bg-white/5">
+          <p class="text-xs text-(--admin-text-muted)">{{ translation.t('admin.plannerLocations.processedEvents') }}</p>
+          <p class="mt-2 text-2xl font-extrabold">{{ localeFormat.formatNumber(result.processedEvents) }}</p>
+        </div>
+
+        <div class="rounded-xl bg-[#F7F0E7] p-3 dark:bg-white/5">
+          <p class="text-xs text-(--admin-text-muted)">{{ translation.t('admin.plannerLocations.processedIdentities') }}</p>
+          <p class="mt-2 text-2xl font-extrabold">{{ localeFormat.formatNumber(result.processedIdentities) }}</p>
+        </div>
+
+        <div class="rounded-xl bg-green-50 p-3 dark:bg-green-500/10">
+          <p class="text-xs text-green-700 dark:text-green-300">{{ translation.t('admin.plannerLocations.matchedMappings') }}</p>
+          <p class="mt-2 text-2xl font-extrabold text-green-700 dark:text-green-300">
+            {{ localeFormat.formatNumber(result.matchedLegacyKeys.length) }} / {{ localeFormat.formatNumber(result.totalLegacyMappings) }}
+          </p>
+        </div>
+
+        <div class="rounded-xl bg-amber-50 p-3 dark:bg-amber-500/10">
+          <p class="text-xs text-amber-700 dark:text-amber-300">{{ translation.t('admin.plannerLocations.unmatchedMappings') }}</p>
+          <p class="mt-2 text-2xl font-extrabold text-amber-700 dark:text-amber-300">
+            {{ localeFormat.formatNumber(result.unmatchedLegacyKeys.length) }}
+          </p>
+        </div>
+      </div>
+
+      <details class="mt-4 rounded-xl border border-(--admin-border) p-3">
+        <summary class="cursor-pointer text-sm font-bold">{{ translation.t('admin.plannerLocations.technicalDetails') }}</summary>
+        <pre dir="ltr" class="diagnostics mt-3 text-start">{{ result | json }}</pre>
+      </details>
+    }
+  </section>
+
+  <!-- LOCATION REGISTRY -->
+
+  <section class="surface p-4 sm:p-5">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <h2 class="text-lg font-extrabold">{{ translation.t('admin.plannerLocations.registry') }}</h2>
+
+      <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+        <select class="field min-w-36 flex-1 sm:w-auto" [attr.aria-label]="translation.t('admin.plannerLocations.registry')" [ngModel]="filter()" (ngModelChange)="changeFilter($event)" [disabled]="busy()">
+          <option value="NeedsAttention">{{ translation.t('admin.plannerLocations.needsAttention') }}</option>
+          <option value="All">{{ translation.t('admin.plannerLocations.allLocations') }}</option>
+          <option value="Verified">{{ translation.t('admin.plannerLocations.verified') }}</option>
+        </select>
+
+        <button type="button" class="action secondary" [disabled]="busy()" (click)="load()">
+          {{ translation.t('admin.plannerLocations.refresh') }}
+        </button>
+      </div>
+    </div>
+
+    @if (page(); as currentPage) {
+      @if (currentPage.items.length === 0) {
+        <p class="py-10 text-center text-sm text-(--admin-text-muted)">
+          {{ translation.t('admin.plannerLocations.noRegistrations') }}
+        </p>
+      } @else {
+        <div class="mt-5 grid gap-3 xl:grid-cols-2">
+          @for (item of currentPage.items; track item.id) {
+            <article class="min-w-0 rounded-xl border border-(--admin-border) p-4">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="min-w-0 flex-1">
+                  <span class="inline-flex rounded-full bg-[#F7F0E7] px-2.5 py-1 text-xs font-bold text-[#98603B] dark:bg-white/5 dark:text-orange-200">
+                    {{ status(item) }}
+                  </span>
+
+                  <h3 class="mt-2 wrap-break-word text-sm font-extrabold leading-relaxed">
+                    {{ item.searchText || item.sourceIdentity }}
+                  </h3>
+
+                  <p class="mt-1 text-xs text-(--admin-text-muted)">
+                    {{ translation.t('admin.plannerLocations.eventId') }}:
+                    {{ item.representativeEventId ?? item.eventId ?? '—' }}
+                  </p>
+
+                  @if (item.representativeSessionId ?? item.sessionId; as sessionId) {
+                    <p class="mt-1 text-xs text-(--admin-text-muted)">
+                      {{ translation.t('admin.plannerLocations.sessionId') }}: {{ sessionId }}
+                    </p>
+                  }
+                </div>
+
+                <button type="button" [disabled]="busy()" (click)="openReview(item)" class="action secondary shrink-0">
+                  {{ translation.t('admin.plannerLocations.review') }}
+                </button>
+              </div>
+
+              @if (item.isLocationOverride) {
+                <p class="mt-3 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                  {{ translation.t('admin.plannerLocations.override') }}
+                </p>
+              }
+
+              <dl class="mt-3 grid gap-2 text-xs">
+                <div>
+                  <dt class="font-semibold">{{ translation.t('admin.plannerLocations.placeId') }}</dt>
+                  <dd dir="ltr" class="mt-1 wrap-break-word text-start text-(--admin-text-muted)">
+                    {{ item.placeId || translation.t('common.notAvailable') }}
+                  </dd>
+                </div>
+
+                <div>
+                  <dt class="font-semibold">{{ translation.t('admin.plannerLocations.source') }}</dt>
+                  <dd class="mt-1 text-(--admin-text-muted)">
+                    {{ item.verificationSource || item.source || translation.t('common.notAvailable') }}
+                  </dd>
+                </div>
+
+                @if (item.failureReason || item.reviewNote) {
+                  <div>
+                    <dt class="font-semibold">{{ translation.t('admin.plannerLocations.reason') }}</dt>
+                    <dd class="mt-1 wrap-break-word text-(--admin-text-muted)">
+                      {{ item.failureReason || item.reviewNote }}
+                    </dd>
+                  </div>
+                }
+              </dl>
+
+              <details class="mt-3">
+                <summary class="cursor-pointer text-xs font-semibold">
+                  {{ translation.t('admin.plannerLocations.technicalDetails') }}
+                </summary>
+                <pre dir="ltr" class="diagnostics mt-2 text-start">{{ item | json }}</pre>
+              </details>
+
+              <!-- INLINE ADMINISTRATIVE REVIEW -->
+
+              @if (reviewing()?.id === item.id) {
+                <div class="mt-4 space-y-3 rounded-xl border border-[#E9AA80] bg-[#FFF9F2] p-3 dark:bg-orange-500/5">
+                  <p class="text-xs leading-relaxed text-[#98603B] dark:text-orange-200">
+                    {{ translation.t('admin.plannerLocations.reviewHint') }}
+                  </p>
+
+                  <label class="block space-y-1.5">
+                    <span class="text-sm font-semibold">{{ translation.t('admin.plannerLocations.placeId') }}</span>
+                    <input class="field" dir="ltr" maxlength="512" [ngModel]="placeId()" (ngModelChange)="placeId.set($event)" [disabled]="busy()" />
+                  </label>
+
+                  <label class="block space-y-1.5">
+                    <span class="text-sm font-semibold">{{ translation.t('admin.plannerLocations.reviewNote') }}</span>
+                    <textarea class="field min-h-24" [ngModel]="reviewNote()" (ngModelChange)="reviewNote.set($event)" [disabled]="busy()"></textarea>
+                  </label>
+
+                  <label class="flex items-start gap-3 text-sm leading-relaxed">
+                    <input type="checkbox" class="mt-1 size-4 shrink-0 accent-[#F07A24]" [ngModel]="confirmIdentity()" (ngModelChange)="confirmIdentity.set($event)" [disabled]="busy()" />
+                    {{ translation.t('admin.plannerLocations.confirmIdentity') }}
+                  </label>
+
+                  <div class="flex flex-wrap gap-2">
+                    <button type="button" class="action primary" [disabled]="!canReview() || !placeId().trim()" (click)="saveReview(false)">
+                      {{ translation.t('admin.plannerLocations.approve') }}
+                    </button>
+
+                    <button type="button" class="action secondary text-red-700 dark:text-red-300" [disabled]="!canReview()" (click)="saveReview(true)">
+                      {{ translation.t('admin.plannerLocations.revoke') }}
+                    </button>
+
+                    <button type="button" class="action secondary" [disabled]="busy()" (click)="clearReview()">
+                      {{ translation.t('common.cancel') }}
+                    </button>
+                  </div>
+                </div>
+              }
+            </article>
+          }
+        </div>
+      }
+
+      @if (currentPage.totalPages > 1) {
+        <nav class="mt-5 flex flex-wrap items-center justify-center gap-3" [attr.aria-label]="translation.t('pagination.label')">
+          <button type="button" class="action secondary" [disabled]="busy() || currentPage.pageNumber <= 1" (click)="load(currentPage.pageNumber - 1)">
+            {{ translation.t('common.previous') }}
+          </button>
+
+          <span class="text-sm font-semibold">
+            {{ localeFormat.formatNumber(currentPage.pageNumber) }} / {{ localeFormat.formatNumber(currentPage.totalPages) }}
+          </span>
+
+          <button type="button" class="action secondary" [disabled]="busy() || currentPage.pageNumber >= currentPage.totalPages" (click)="load(currentPage.pageNumber + 1)">
+            {{ translation.t('common.next') }}
+          </button>
+        </nav>
+      }
+    }
+  </section>
+
+  <!-- DATASET COVERAGE REPORT -->
+
+  <section class="surface p-4 sm:p-5">
+    <h2 class="text-lg font-extrabold">{{ translation.t('admin.plannerLocations.coverage') }}</h2>
+
+    <p class="mt-2 max-w-3xl text-sm leading-relaxed text-(--admin-text-muted)">
+      {{ translation.t('admin.plannerLocations.coverageHint') }}
+    </p>
+
+    <fieldset class="mt-5 grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3" [disabled]="busy()">
+      <label class="block space-y-1.5">
+        <span class="text-sm font-semibold">{{ translation.t('admin.lookup.city') }}</span>
+        <select class="field" [(ngModel)]="coverageSettings.cityId">
+          @for (city of cities; track city.id) {
+            <option [ngValue]="city.id">{{ translation.t(city.nameKey) }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="block space-y-1.5">
+        <span class="text-sm font-semibold">{{ translation.t('planner.date') }}</span>
+        <input type="date" class="field" [(ngModel)]="coverageSettings.date" />
+      </label>
+
+      <label class="block space-y-1.5">
+        <span class="text-sm font-semibold">{{ translation.t('planner.people') }}</span>
+        <input type="number" min="1" max="20" step="1" class="field" [(ngModel)]="coverageSettings.people" />
+      </label>
+
+      <label class="block space-y-1.5">
+        <span class="text-sm font-semibold">{{ translation.t('admin.plannerLocations.startTime') }}</span>
+        <input type="time" class="field" step="60" dir="ltr" [(ngModel)]="coverageSettings.startTime" />
+      </label>
+
+      <label class="block space-y-1.5">
+        <span class="text-sm font-semibold">{{ translation.t('admin.plannerLocations.endTime') }}</span>
+        <input type="time" class="field" step="60" dir="ltr" [(ngModel)]="coverageSettings.endTime" />
+      </label>
+
+      <label class="block space-y-1.5">
+        <span class="text-sm font-semibold">{{ translation.t('planner.mood') }}</span>
+        <select class="field" [(ngModel)]="coverageSettings.mood">
+          <option [ngValue]="null">{{ translation.t('planner.anyMood') }}</option>
+          @for (mood of moods; track mood.value) {
+            <option [ngValue]="mood.value">{{ moodLabel(mood.code) }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="block space-y-1.5 sm:col-span-2">
+        <span class="text-sm font-semibold">{{ translation.t('admin.plannerLocations.preferredCategoryIds') }}</span>
+        <input class="field" dir="ltr" [(ngModel)]="preferredCategories" />
+      </label>
+
+      <div class="flex items-end">
+        <button type="button" class="action primary w-full" [disabled]="busy()" (click)="runCoverage()">
+          {{ translation.t('admin.plannerLocations.runCoverage') }}
+        </button>
+      </div>
+    </fieldset>
+
+    @if (report(); as currentReport) {
+      <div class="mt-6 space-y-5 border-t border-(--admin-border) pt-5">
+        @if (summaryMetrics().length > 0) {
+          <div>
+            <h3 class="mb-3 font-extrabold">{{ translation.t('admin.plannerLocations.reportSummary') }}</h3>
+
+            <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              @for (metric of summaryMetrics(); track $index) {
+                <div class="rounded-xl bg-[#F7F0E7] p-3 dark:bg-white/5">
+                  <p class="text-xs text-(--admin-text-muted)">{{ metricLabel(metric.key) }}</p>
+                  <p class="mt-1 text-2xl font-extrabold">{{ localeFormat.formatNumber(metric.value) }}</p>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <div class="space-y-3">
+          <h3 class="font-extrabold">{{ translation.t('admin.plannerLocations.reportDetails') }}</h3>
+
+          @for (section of reportSections(); track section.key) {
+            <details class="rounded-xl border border-(--admin-border) p-3">
+              <summary class="cursor-pointer font-semibold">
+                {{ metricLabel(section.key) }} ({{ localeFormat.formatNumber(section.rows.length) }})
+              </summary>
+
+              <div class="mt-3 max-h-128 space-y-2 overflow-auto">
+                @for (row of section.rows; track $index) {
+                  <details class="rounded-lg border border-(--admin-border) p-3">
+                    <summary class="cursor-pointer text-sm font-medium">
+                      {{ diagnosticTitle(row, $index) }}
+                    </summary>
+                    <pre dir="ltr" class="diagnostics mt-2 text-start">{{ row | json }}</pre>
+                  </details>
+                }
+              </div>
+            </details>
+          }
+        </div>
+
+        <details class="rounded-xl border border-(--admin-border) p-3">
+          <summary class="cursor-pointer font-semibold">
+            {{ translation.t('admin.plannerLocations.rawReport') }}
+          </summary>
+          <pre dir="ltr" class="diagnostics mt-3 text-start">{{ currentReport | json }}</pre>
+        </details>
+      </div>
+    }
+  </section>
+</section>

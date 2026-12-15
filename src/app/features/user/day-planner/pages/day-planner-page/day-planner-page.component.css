@@ -1,0 +1,73 @@
+/* ========================================
+   ACCESSIBLE MANUAL WORKSPACE
+   ======================================== */
+
+.planner-manual-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(1120px, calc(100% - 3rem));
+  height: min(850px, calc(100dvh - 3rem));
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--theme-border, #e8ded5);
+  border-radius: 1.5rem;
+  background: var(--theme-surface, #ffffff);
+  color: var(--theme-text, #17233c);
+  box-shadow: 0 28px 90px rgb(24 15 10 / 28%);
+}
+
+.planner-manual-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  animation: planner-dialog-enter 160ms ease-out;
+}
+
+.planner-manual-dialog::backdrop {
+  background: rgb(25 17 12 / 58%);
+  backdrop-filter: blur(3px);
+}
+
+.planner-manual-dialog app-planner-options {
+  display: block;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ========================================
+   RESPONSIVE WORKSPACE
+   ======================================== */
+
+@media (max-width: 639px) {
+  .planner-manual-dialog {
+    width: 100%;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+}
+
+/* ========================================
+   MOTION PREFERENCES
+   ======================================== */
+
+@keyframes planner-dialog-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .planner-manual-dialog[open] {
+    animation: none;
+  }
+}
