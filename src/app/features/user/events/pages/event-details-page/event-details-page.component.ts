@@ -410,7 +410,7 @@ export class EventDetailsPageComponent implements OnInit, OnDestroy {
       return null;
     }
 
-    return this.ticketPackages().find((item) => item.id === packageId) ?? null;
+    return this.availableTicketPackages().find((item) => item.id === packageId) ?? null;
   });
 
   // ==========================================
@@ -464,14 +464,22 @@ export class EventDetailsPageComponent implements OnInit, OnDestroy {
 
   readonly timeStepComplete = computed(() => {
     if (!this.bookingConfiguration()?.requiresTimeSlot) {
-      return this.dateStepComplete();
+      return this.dateStepComplete() && this.selectedSession() !== null;
     }
 
     return this.selectedSessionId() !== null;
   });
 
+  readonly packageRequired = computed(
+    () =>
+      this.bookingConfiguration()?.requiresPackage === true ||
+      this.selectedSession()?.isBookableSeparately === false,
+  );
+
   readonly packageStepVisible = computed(
-    () => this.timeStepComplete() && this.availableTicketPackages().length > 0,
+    () =>
+      this.timeStepComplete() &&
+      (this.packageRequired() || this.availableTicketPackages().length > 0),
   );
 
   readonly packageStepComplete = computed(() => {
@@ -480,7 +488,12 @@ export class EventDetailsPageComponent implements OnInit, OnDestroy {
     }
 
     if (this.availableTicketPackages().length === 0) {
-      return true;
+      // No compatible mandatory package must never fall back to the event/session price.
+      return (
+        this.bookingConfiguration()?.requiresPackage === false &&
+        !this.packageRequired() &&
+        this.ticketPackages().every((item) => item.availability?.isValid === true)
+      );
     }
 
     const selectedPackage = this.selectedPackage();
@@ -620,18 +633,36 @@ export class EventDetailsPageComponent implements OnInit, OnDestroy {
   // ==========================================
 
   readonly availableTicketPackages = computed(() => {
-    const sessionId = this.selectedSessionId();
+    const session = this.selectedSession();
+    const dateKey = session ? this.getSessionDateKey(session) : null;
+    const weekday = dateKey ? new Date(dateKey + 'T00:00:00Z').getUTCDay() : null;
 
     return this.ticketPackages().filter((packageItem) => {
-      if (packageItem.linkedSessionIds.length === 0) {
-        return true;
-      }
+      const availability = packageItem.availability;
 
-      if (sessionId === null) {
+      // Operational eligibility comes from canonical server data, not translated descriptions.
+      if (!availability?.isValid || packageItem.status.toLowerCase() !== 'active') {
         return false;
       }
 
-      return packageItem.linkedSessionIds.includes(sessionId);
+      if (
+        packageItem.linkedSessionIds.length > 0 &&
+        (!session || !packageItem.linkedSessionIds.includes(session.id))
+      ) {
+        return false;
+      }
+
+      if (
+        availability.requiresDatedSession &&
+        (!dateKey || dateKey < this.calendarDate.todayKey())
+      ) {
+        return false;
+      }
+
+      return (
+        availability.allowedWeekdays == null ||
+        (weekday !== null && availability.allowedWeekdays.includes(weekday))
+      );
     });
   });
 
@@ -1032,7 +1063,8 @@ export class EventDetailsPageComponent implements OnInit, OnDestroy {
     }
 
     if (!this.bookingConfiguration()?.requiresTimeSlot) {
-      return false;
+      const dateKey = this.getSessionDateKey(session);
+      return !dateKey || dateKey < this.calendarDate.todayKey();
     }
 
     return this.getSessionTimestamp(session) <= Date.now();
@@ -1137,41 +1169,63 @@ export class EventDetailsPageComponent implements OnInit, OnDestroy {
 
     const sessionId = this.selectedSessionId();
 
-    const ticketPackageId =
-      this.availableTicketPackages().length > 0 ? this.selectedPackageId() : null;
+    const packageItem = this.selectedPackage();
+    const ticketPackageId = packageItem?.id ?? null;
+    const confirmationCategory = packageItem?.availability?.confirmationCategory ?? null;
+
+    if (confirmationCategory && packageItem) {
+      const category =
+        packageItem.name.trim() === confirmationCategory
+          ? this.getPackageName(packageItem)
+          : confirmationCategory;
+
+      if (
+        !window.confirm(
+          this.translation.t('eventDetails.confirmVisitorCategory', {
+            package: this.getPackageName(packageItem),
+            category,
+            count: this.localeFormat.formatNumber(this.quantity()),
+          }),
+        )
+      ) {
+        return;
+      }
+    }
 
     this.isAddingToBasket.set(true);
 
     // Mutations are not cancelled on language changes.
-    this.basketService.addItem(event.id, sessionId, ticketPackageId, this.quantity()).subscribe({
-      next: () => {
-        if (this.destroyed || !this.isSameSession()) {
-          return;
-        }
+    this.basketService
+      .addItem(event.id, sessionId, ticketPackageId, this.quantity(), confirmationCategory)
+      .subscribe({
+        next: () => {
+          if (this.destroyed || !this.isSameSession()) {
+            return;
+          }
 
-        this.isAddingToBasket.set(false);
+          this.isAddingToBasket.set(false);
 
-        this.feedback.success(
-          this.translation.t('eventDetails.basketAdded'),
-          this.translation.t('nav.basket'),
-        );
-      },
+          this.feedback.success(
+            this.translation.t('eventDetails.basketAdded'),
+            this.translation.t('nav.basket'),
+          );
+        },
 
-      error: (error) => {
-        if (this.destroyed || !this.isSameSession()) {
-          return;
-        }
+        error: (error) => {
+          if (this.destroyed || !this.isSameSession()) {
+            return;
+          }
 
-        console.error('Add to basket error:', error);
+          console.error('Add to basket error:', error);
 
-        this.isAddingToBasket.set(false);
+          this.isAddingToBasket.set(false);
 
-        this.feedback.error(
-          this.translation.t('eventDetails.basketError'),
-          this.translation.t('nav.basket'),
-        );
-      },
-    });
+          this.feedback.error(
+            this.translation.t('eventDetails.basketError'),
+            this.translation.t('nav.basket'),
+          );
+        },
+      });
   }
 
   // ==========================================

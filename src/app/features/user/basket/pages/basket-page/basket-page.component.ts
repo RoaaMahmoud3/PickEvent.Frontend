@@ -328,8 +328,36 @@ export class BasketPageComponent implements OnDestroy {
       return;
     }
 
+    if (!this.isSameSession() || this.controlsDisabled()) {
+      return;
+    }
+
+    const category = item.visitorConfirmationCategory ?? null;
+
+    if (quantity > item.quantity && category) {
+      const packageName = item.ticketPackage?.displayName || item.ticketPackage?.name || category;
+      const displayCategory =
+        item.ticketPackage?.name?.trim() === category ? packageName : category;
+
+      if (
+        !window.confirm(
+          this.translation.t('eventDetails.confirmVisitorCategory', {
+            package: packageName,
+            category: displayCategory,
+            count: this.localeFormat.formatNumber(quantity),
+          }),
+        )
+      ) {
+        return;
+      }
+    }
+
     this.runMutation(
-      this.basketService.updateItemQuantity(itemId, quantity),
+      this.basketService.updateItemQuantity(
+        itemId,
+        quantity,
+        quantity > item.quantity ? category : null,
+      ),
       'basket.quantityError',
     );
   }

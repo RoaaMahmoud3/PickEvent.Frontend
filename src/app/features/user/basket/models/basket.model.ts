@@ -20,6 +20,7 @@ export interface BasketItemResponse {
   maximumQuantity: number;
   availableQuantity: number;
   requiresTimeSlot: boolean;
+  visitorConfirmationCategory?: string | null;
 
   unitPrice: number;
   totalPrice: number;

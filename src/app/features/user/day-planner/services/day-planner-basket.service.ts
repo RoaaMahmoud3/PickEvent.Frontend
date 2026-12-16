@@ -7,6 +7,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, concatMap, defer, EMPTY, finalize, from, takeUntil, tap } from 'rxjs';
 
 import { AuthService, SessionChangedError } from '../../../auth/services/auth.service';
+import { TranslationService } from '../../../../core/services/translation.service';
+import { LocaleFormatService } from '../../../../core/services/locale-format.service';
 
 import { BasketService } from '../../basket/services/basket.service';
 
@@ -48,6 +50,9 @@ const BASKET_REJECTION_CODES: Readonly<Record<string, string>> = {
   'Basket.PackageUnavailable': 'DayPlanner.PackageUnavailable',
 
   'Basket.PackageSessionMismatch': 'DayPlanner.PackageSessionMismatch',
+  'Basket.PackageRequired': 'DayPlanner.PackageRequired',
+  'Basket.InvalidPackageMetadata': 'DayPlanner.InvalidMetadata',
+  'Basket.VisitorCategoryRequired': 'DayPlanner.VisitorCategoryRequired',
 
   'Basket.SoldOut': 'DayPlanner.SoldOut',
 
@@ -73,6 +78,8 @@ export class DayPlannerBasketService {
   private readonly authService = inject(AuthService);
 
   private readonly display = inject(DayPlannerDisplayService);
+  private readonly translation = inject(TranslationService);
+  private readonly localeFormat = inject(LocaleFormatService);
 
   private readonly destroyRef = inject(DestroyRef);
 
@@ -265,12 +272,14 @@ export class DayPlannerBasketService {
     // Preserve the exact prices displayed
     // before the user initiated the operation.
 
+    const reviewedVisitorCategories = new Map<string, string>();
+
     const reviewedPrices = new Map<
       string,
       {
         unitPrice: number;
-
         totalPrice: number;
+        quantity: number;
       }
     >();
 
@@ -287,10 +296,35 @@ export class DayPlannerBasketService {
         return;
       }
 
+      // Bind explicit visitor consent to the exact reviewed package category and quantity.
+      const category = activity.package?.availability?.confirmationCategory ?? null;
+
+      if (category) {
+        const packageName = activity.package?.displayName || activity.package?.name || category;
+        const displayCategory =
+          activity.package?.name?.trim() === category ? packageName : category;
+
+        if (
+          !selection.confirmVisitorCategory ||
+          !window.confirm(
+            this.translation.t('eventDetails.confirmVisitorCategory', {
+              package: packageName,
+              category: displayCategory,
+              count: this.localeFormat.formatNumber(selection.quantity),
+            }),
+          )
+        ) {
+          return;
+        }
+
+        reviewedVisitorCategories.set(key, category);
+      }
+
       reviewedPrices.set(key, {
         unitPrice: activity.unitPrice,
 
         totalPrice: activity.totalPrice,
+        quantity: activity.selection.quantity,
       });
     }
 
@@ -452,10 +486,27 @@ export class DayPlannerBasketService {
 
               return (
                 !previous ||
+                previous.quantity !== activity.selection.quantity ||
                 this.toCents(previous.unitPrice) !== this.toCents(activity.unitPrice) ||
                 this.toCents(previous.totalPrice) !== this.toCents(activity.totalPrice)
               );
             });
+
+          const visitorCategoryChanged = validatedActivities.some(
+            (activity) =>
+              (activity.package?.availability?.confirmationCategory ?? null) !==
+              (reviewedVisitorCategories.get(getPlannerSelectionKey(activity.selection)) ?? null),
+          );
+
+          if (visitorCategoryChanged) {
+            this.updateReport(context, {
+              status: 'validationRejected',
+              issues: [],
+              errorCodes: ['DayPlanner.VisitorCategoryRequired'],
+            });
+
+            return EMPTY;
+          }
 
           if (pricesChanged) {
             // The updated prices already exist
@@ -485,8 +536,8 @@ export class DayPlannerBasketService {
 
           return this.addSequentially(
             validatedActivities.map((activity) => activity.selection),
-
             context,
+            reviewedVisitorCategories,
           );
         }),
 
@@ -544,8 +595,8 @@ export class DayPlannerBasketService {
 
   private addSequentially(
     selections: PlannerSelection[],
-
     context: PlannerRequestContext,
+    reviewedVisitorCategories: ReadonlyMap<string, string>,
   ) {
     let stopped = false;
 
@@ -579,6 +630,7 @@ export class DayPlannerBasketService {
               selection.ticketPackageId,
 
               selection.quantity,
+              reviewedVisitorCategories.get(getPlannerSelectionKey(selection)) ?? null,
             )
             .pipe(
               tap((itemId) => {

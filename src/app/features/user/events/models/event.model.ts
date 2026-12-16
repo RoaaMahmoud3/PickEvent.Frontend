@@ -107,6 +107,14 @@ export interface EventSessionResponse {
   displayDetailsJson?: string | null;
 }
 
+// Canonical server-derived compatibility; weekday numbers follow Sunday = 0.
+export interface PackageAvailability {
+  isValid: boolean;
+  allowedWeekdays?: number[] | null;
+  confirmationCategory?: string | null;
+  requiresDatedSession: boolean;
+}
+
 export interface EventTicketPackageResponse {
   id: number;
   eventId: number;
@@ -125,6 +133,7 @@ export interface EventTicketPackageResponse {
   imageUrl: string | null;
 
   linkedSessionIds: number[];
+  availability?: PackageAvailability;
 
   // Stored translations
   nameAr?: string | null;
@@ -156,6 +165,7 @@ export interface EventBookingConfigurationResponse {
   peopleIncluded: number | null;
 
   requiresTimeSlot: boolean;
+  requiresPackage?: boolean;
 
   openingHoursJson: string | null;
   detailsJson: string | null;

@@ -424,6 +424,7 @@ export class BasketService {
     sessionId: number | null,
     ticketPackageId: number | null,
     quantity: number,
+    confirmedVisitorCategory: string | null = null,
   ): Observable<string> {
     if (
       !this.isPositiveInteger(eventId) ||
@@ -440,8 +441,8 @@ export class BasketService {
       sessionId,
 
       ticketPackageId,
-
       quantity,
+      confirmedVisitorCategory,
     };
 
     return this.mutate(() =>
@@ -453,15 +454,19 @@ export class BasketService {
   // UPDATE QUANTITY
   // ========================================
 
-  updateItemQuantity(itemId: string, quantity: number): Observable<string> {
+  updateItemQuantity(
+    itemId: string,
+    quantity: number,
+    confirmedVisitorCategory: string | null = null,
+  ): Observable<string> {
     if (!this.isValidItemId(itemId) || !this.isPositiveInteger(quantity)) {
       return throwError(() => new Error('Invalid basket item quantity.'));
     }
 
     const payload = {
       itemId,
-
       quantity,
+      confirmedVisitorCategory,
     };
 
     return this.mutate(() =>

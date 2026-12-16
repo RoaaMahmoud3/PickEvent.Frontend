@@ -73,6 +73,10 @@ export const eventDetailsEn = {
   'eventDetails.chooseOptionDescription': 'Select the ticket or package you want',
 
   'eventDetails.allPackagesSoldOut': 'All ticket options are currently sold out.',
+  'eventDetails.noCompatiblePackages':
+    'No eligible tickets are available for this date or session.',
+  'eventDetails.confirmVisitorCategory':
+    'Confirm that every visitor covered by these {count} tickets for {package} meets the eligibility requirement: {category}. Continue only if every visitor qualifies.',
 
   'eventDetails.peopleCount': 'People: {count}',
   'eventDetails.creditsCount': 'Credits: {count}',
@@ -200,6 +204,9 @@ export const eventDetailsAr: Record<keyof typeof eventDetailsEn, string> = {
   'eventDetails.chooseOptionDescription': 'اختار التذكرة أو الباقة المناسبة ليك',
 
   'eventDetails.allPackagesSoldOut': 'كل خيارات التذاكر نفدت حاليًا.',
+  'eventDetails.noCompatiblePackages': 'مفيش تذاكر مناسبة للتاريخ أو الموعد ده.',
+  'eventDetails.confirmVisitorCategory':
+    'أكد إن كل الزوار المشمولين بالتذاكر دي (عددها {count}) مستوفين شروط تذكرة {package}: {category}. كمّل بس لو الشروط بتنطبق على كل الزوار.',
 
   'eventDetails.peopleCount': 'عدد الأشخاص: {count}',
   'eventDetails.creditsCount': 'الرصيد: {count}',

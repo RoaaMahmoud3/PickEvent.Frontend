@@ -1,4 +1,4 @@
-import type { EventResponse, EventSessionResponse } from '../../events/models/event.model';
+import type { EventResponse, EventSessionResponse, PackageAvailability } from '../../events/models/event.model';
 
 // ========================================
 // PLANNING TYPES
@@ -187,6 +187,7 @@ export interface PlannerPackageResponse {
   detailsTranslationsJson: string | null;
 
   displayDetailsJson: string | null;
+  availability?: PackageAvailability;
 }
 
 // ========================================
