@@ -4,8 +4,8 @@ export const dayPlannerManualEn = {
   // ========================================
 
   'planner.demo.notice':
-    'Academic demo: dates, availability and marked planning values are simulated. Verified driving destinations may be demo meeting points; routes do not confirm organiser operation or a real booking.',
-  'planner.demo.duration': 'Simulated scheduled duration',
+    'Planning estimates are subject to confirmation. An itinerary does not constitute a confirmed booking.',
+  'planner.demo.duration': 'Planned duration',
   'planner.manual.hiddenOutsideWindow':
     'Some activities or sessions are hidden because their fixed timings fall outside your planning hours. Adjust your planning hours to explore more options.',
   'planner.recovery.discarded':
@@ -41,7 +41,7 @@ export const dayPlannerManualEn = {
   'planner.manual.locked': 'Unlock this activity before making changes.',
 
   // Eligibility
-  'planner.manual.Ready': 'Available in demo',
+  'planner.manual.Ready': 'Available for planning',
   'planner.manual.RequiresInput': 'Needs details',
   'planner.manual.Unavailable': 'Unavailable',
 
@@ -73,7 +73,7 @@ export const dayPlannerManualEn = {
   'planner.editor.unitPrice': 'Price per booking unit',
   'planner.editor.quantity': 'Booking quantity',
   'planner.editor.suggestedQuantity': 'Suggested quantity: {value}',
-  'planner.editor.availableQuantity': 'Demo availability: {value}',
+  'planner.editor.availableQuantity': 'Planning availability (unconfirmed): {value}',
   'planner.editor.start': 'Planned start time',
   'planner.editor.end': 'Planned end time',
   'planner.editor.duration': 'Expected duration',
@@ -119,9 +119,8 @@ export const dayPlannerManualAr: Record<keyof typeof dayPlannerManualEn, string>
   // FINAL REFINEMENT
   // ========================================
 
-  'planner.demo.notice':
-    'عرض جامعي تجريبي: المواعيد والإتاحة وقيم التخطيط المميزة للمحاكاة. بعض نقاط الوصول المتحقق منها للسيارة نقاط لقاء تجريبية، والتحقق من المسار لا يؤكد تشغيل المنظم أو وجود حجز فعلي.',
-  'planner.demo.duration': 'مدة مجدولة للعرض التجريبي',
+  'planner.demo.notice': 'تقديرات التخطيط قابلة للتأكيد، وإنشاء خطة لا يعني تأكيد الحجز.',
+  'planner.demo.duration': 'المدة المخططة',
   'planner.manual.hiddenOutsideWindow':
     'تم إخفاء بعض الأنشطة أو الجلسات لأن مواعيدها الثابتة خارج ساعات التخطيط. عدّل ساعات التخطيط لعرض خيارات إضافية.',
   'planner.recovery.discarded': 'الخطة المحفوظة انتهى موعدها أو لم تعد صالحة. ابدأ خطة جديدة.',
@@ -154,7 +153,7 @@ export const dayPlannerManualAr: Record<keyof typeof dayPlannerManualEn, string>
   'planner.manual.locked': 'الغي تثبيت النشاط قبل تعديله.',
 
   // Eligibility
-  'planner.manual.Ready': 'متاح في العرض التجريبي',
+  'planner.manual.Ready': 'متاح للتخطيط',
   'planner.manual.RequiresInput': 'محتاج تفاصيل',
   'planner.manual.Unavailable': 'غير متاح',
 
@@ -185,7 +184,7 @@ export const dayPlannerManualAr: Record<keyof typeof dayPlannerManualEn, string>
   'planner.editor.unitPrice': 'سعر وحدة الحجز',
   'planner.editor.quantity': 'كمية الحجز',
   'planner.editor.suggestedQuantity': 'الكمية المقترحة: {value}',
-  'planner.editor.availableQuantity': 'الكمية المتاحة تجريبيًا: {value}',
+  'planner.editor.availableQuantity': 'الإتاحة للتخطيط (غير مؤكدة): {value}',
   'planner.editor.start': 'وقت بداية النشاط',
   'planner.editor.end': 'وقت نهاية النشاط',
   'planner.editor.duration': 'المدة المتوقعة',

@@ -21,11 +21,8 @@
       {{ translation.t('nav.explore') }}
     </a>
 
-    <!-- ACADEMIC DEMO AND RECOVERY NOTICES -->
-    <p
-      role="note"
-      class="mb-5 rounded-xl border border-[#E8DED5] bg-[#FFF1E3] px-4 py-3 text-sm leading-relaxed text-[#715545] dark:border-(--theme-border) dark:bg-orange-500/10 dark:text-orange-200"
-    >
+    <!-- PLANNING AND RECOVERY NOTICES -->
+    <p role="note" class="mb-4 max-w-3xl text-xs leading-relaxed text-gray-600 dark:text-gray-300">
       {{ translation.t('planner.demo.notice') }}
     </p>
     @if (state.savedDraftDiscarded()) {
