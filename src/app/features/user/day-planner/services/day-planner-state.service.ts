@@ -13,6 +13,13 @@ import { CalendarDateService } from '../../calendar/services/calendar-date.servi
 import { LanguageService, type Language } from '../../../../core/services/language.service';
 
 import { createPlannerSettings, getPlannerSelectionKey } from '../constants/day-planner.constants';
+import {
+  clearPlannerDraft,
+  readPlannerBasketJournal,
+  readPlannerDraft,
+  savePlannerBasketJournal,
+  savePlannerDraft,
+} from '../helpers/day-planner-storage.helper';
 
 import type {
   DayPlanResponse,
@@ -173,6 +180,9 @@ export class DayPlannerStateService {
   // ========================================
 
   private readonly _basketRecords = signal<PlannerBasketRecord[]>([]);
+  private readonly _basketJournalAvailable = signal(true);
+  private readonly _draftStorageUnavailable = signal(false);
+  private readonly _savedDraftDiscarded = signal(false);
 
   private readonly authorizedPurchaseItems = new Map<string, PlannerSelection>();
 
@@ -211,6 +221,9 @@ export class DayPlannerStateService {
   readonly optionsLoading = this._optionsLoading.asReadonly();
 
   readonly basketRecords = this._basketRecords.asReadonly();
+  readonly basketJournalAvailable = this._basketJournalAvailable.asReadonly();
+  readonly draftStorageUnavailable = this._draftStorageUnavailable.asReadonly();
+  readonly savedDraftDiscarded = this._savedDraftDiscarded.asReadonly();
 
   readonly workspaceOpen = this._workspaceOpen.asReadonly();
 
@@ -371,6 +384,7 @@ export class DayPlannerStateService {
 
   readonly canStartPurchase = computed(
     () =>
+      this._basketJournalAvailable() &&
       !this.busy() &&
       this.hasCurrentPlan() &&
       this.plan()?.isTimelineValid === true &&
@@ -388,6 +402,7 @@ export class DayPlannerStateService {
 
   readonly canAddToBasket = computed(
     () =>
+      this._basketJournalAvailable() &&
       this.hasCurrentValidation() &&
       this.plan()?.canAddToBasket === true &&
       this.hasResolvedPurchaseSelection() &&
@@ -401,6 +416,8 @@ export class DayPlannerStateService {
   // ========================================
 
   constructor() {
+    this.restorePersistentState();
+
     this.authService.sessionChanges$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.synchronizeSession();
     });
@@ -422,7 +439,62 @@ export class DayPlannerStateService {
       this.stateSession = session;
 
       this.resetState(true);
+      this.restorePersistentState();
     }
+  }
+
+  // ========================================
+  // PERSISTENT DRAFT AND MUTATION RECOVERY
+  // ========================================
+
+  private restorePersistentState(): void {
+    this._draftStorageUnavailable.set(false);
+    this._savedDraftDiscarded.set(false);
+    this._basketJournalAvailable.set(true);
+
+    const userId = this.stateSession.userId;
+    if (userId === null || !this.isSameSession(this.stateSession)) return;
+
+    const journal = readPlannerBasketJournal(userId);
+    this._basketJournalAvailable.set(journal !== null);
+    this._basketRecords.set(journal ?? []);
+
+    const restored = readPlannerDraft(userId, (settings) => this.isCurrentDraftWindow(settings));
+    this._draftStorageUnavailable.set(restored.status === 'unavailable');
+    this._savedDraftDiscarded.set(restored.status === 'discarded');
+
+    if (restored.status !== 'restored') return;
+
+    this._settings.set(restored.draft.settings);
+    this._draft.set(restored.draft.activities);
+    this._workspaceOpen.set(true);
+    this._step.set(4);
+
+    // No server snapshot, validation, selection or authorization is restored.
+    // The page must validate the recovered itinerary before it can be used.
+    this.invalidateDraft();
+  }
+
+  private isCurrentDraftWindow(settings: PlannerSettings): boolean {
+    const start = this.calendarDate.parse(`${settings.date}T${settings.startTime}`);
+    const end = this.calendarDate.parse(`${settings.date}T${settings.endTime}`);
+    return (
+      settings.date >= this.calendarDate.todayKey() &&
+      start !== null &&
+      end !== null &&
+      start.dateKey === settings.date &&
+      end.dateKey === settings.date &&
+      end.timestamp > start.timestamp &&
+      end.timestamp > Date.now()
+    );
+  }
+
+  private persistDraft(): void {
+    const userId = this.stateSession.userId;
+    if (userId === null || !this.isSameSession(this.stateSession)) return;
+
+    this._draftStorageUnavailable.set(!savePlannerDraft(userId, this._settings(), this._draft()));
+    this._savedDraftDiscarded.set(false);
   }
 
   // ========================================
@@ -517,6 +589,7 @@ export class DayPlannerStateService {
     }
 
     this.invalidateDraft();
+    this.persistDraft();
   }
 
   // ========================================
@@ -615,6 +688,7 @@ export class DayPlannerStateService {
     this._ageRequirementChangedEventIds.update((ids) =>
       ids.filter((eventId) => remainingIds.has(eventId)),
     );
+    this.persistDraft();
   }
 
   // ========================================
@@ -684,6 +758,7 @@ export class DayPlannerStateService {
     this.invalidateOptions();
 
     this.invalidateValidation();
+    this.persistDraft();
   }
 
   // ========================================
@@ -1516,22 +1591,17 @@ export class DayPlannerStateService {
       return false;
     }
 
-    // Consume authorization before dispatch.
-    //
-    // The same selection cannot be submitted
-    // twice during this purchase operation.
+    // Durably record uncertainty BEFORE consuming authorization and
+    // dispatching the HTTP mutation. A storage failure stops the mutation.
+    if (!this.updateBasketRecord(selection, 'uncertain', true)) {
+      this.authorizedPurchaseItems.clear();
+      this.setPurchaseSelectionInternal(this._selectedEventIds());
+      this.invalidateValidation();
+      return false;
+    }
 
     this.authorizedPurchaseItems.delete(key);
-
     this.inFlightBasketKey = key;
-
-    // Record uncertainty BEFORE dispatching
-    // the HTTP mutation.
-    //
-    // A lost response or cancelled request must
-    // not lead to an automatic duplicate retry.
-
-    this.upsertBasketRecord(selection, 'uncertain');
 
     this.setPurchaseSelectionInternal(this._selectedEventIds());
 
@@ -1568,7 +1638,7 @@ export class DayPlannerStateService {
     this.inFlightBasketKey = null;
 
     if (outcome === 'added') {
-      this.upsertBasketRecord(selection, 'added');
+      this.updateBasketRecord(selection, 'added');
     } else if (outcome === 'failed') {
       // Restore only the user's previously
       // authorized purchase selection.
@@ -1576,18 +1646,18 @@ export class DayPlannerStateService {
       // This is not automatic selection of a
       // newly planned activity.
 
-      this._basketRecords.update((records) => records.filter((record) => record.key !== key));
+      const cleared = this.updateBasketRecord(selection, null);
 
       const current = this._draft().find((activity) => this.sameSelection(activity, selection));
 
-      if (current) {
+      if (cleared && current) {
         this.setPurchaseSelectionInternal([...this._selectedEventIds(), current.eventId]);
       }
     } else {
       // An uncertain mutation must not be
       // automatically retried.
 
-      this.upsertBasketRecord(selection, 'uncertain');
+      this.updateBasketRecord(selection, 'uncertain');
 
       // Stop the remaining purchase sequence
       // until the basket has been reconciled.
@@ -1604,26 +1674,47 @@ export class DayPlannerStateService {
   // STORE BASKET RECORD
   // ========================================
 
-  private upsertBasketRecord(
+  private updateBasketRecord(
     selection: PlannerSelection,
+    status: PlannerBasketRecord['status'] | null,
+    requireAbsent = false,
+  ): boolean {
+    const userId = this.stateSession.userId;
+    if (userId === null || !this.isSameSession(this.stateSession)) return false;
 
-    status: PlannerBasketRecord['status'],
-  ): void {
+    // Re-read immediately before each mutation. Do not replace another
+    // draft's journal with an obsolete in-memory snapshot.
+    const stored = readPlannerBasketJournal(userId);
+    if (stored === null) {
+      this._basketJournalAvailable.set(false);
+      return false;
+    }
+
+    const merged = new Map(this._basketRecords().map((record) => [record.key, record]));
+    for (const record of stored) {
+      merged.set(record.key, record);
+    }
+
     const key = getPlannerSelectionKey(selection);
+    if (requireAbsent && merged.has(key)) {
+      this._basketRecords.set([...merged.values()]);
+      return false;
+    }
 
-    const record: PlannerBasketRecord = {
-      key,
+    merged.delete(key);
+    if (status !== null) merged.set(key, { key, selection: structuredClone(selection), status });
+    const records = [...merged.values()];
 
-      selection: structuredClone(selection),
+    if (!savePlannerBasketJournal(userId, records)) {
+      // Keep the prior uncertain record and fail closed. Never retry a
+      // request merely because the final journal write failed.
+      this._basketJournalAvailable.set(false);
+      return false;
+    }
 
-      status,
-    };
-
-    this._basketRecords.update((records) => [
-      ...records.filter((item) => item.key !== key),
-
-      record,
-    ]);
+    this._basketRecords.set(records);
+    this._basketJournalAvailable.set(true);
+    return true;
   }
 
   // ========================================
@@ -1656,9 +1747,9 @@ export class DayPlannerStateService {
     // alone does not prove which mutation succeeded.
 
     if (outcome === 'added') {
-      this.upsertBasketRecord(record.selection, 'added');
+      this.updateBasketRecord(record.selection, 'added');
     } else {
-      this._basketRecords.update((records) => records.filter((item) => item.key !== key));
+      this.updateBasketRecord(record.selection, null);
     }
 
     // Reconciliation never automatically selects
@@ -1726,7 +1817,11 @@ export class DayPlannerStateService {
       // Retain basket records within the current
       // authentication session.
 
+      const userId = this.stateSession.userId;
+      const cleared = userId !== null && clearPlannerDraft(userId);
       this.resetState(false);
+      this._savedDraftDiscarded.set(false);
+      this._draftStorageUnavailable.set(!cleared);
     }
   }
 

@@ -1,13 +1,18 @@
 <section class="flex h-full min-h-0 flex-col bg-white dark:bg-(--theme-surface)">
   <!-- WORKSPACE HEADER -->
 
-  <header class="flex shrink-0 items-start justify-between gap-4 border-b border-[#E8DED5] bg-[#FFFAF6] px-4 py-4 sm:px-6 dark:border-(--theme-border) dark:bg-(--theme-surface-raised)">
+  <header
+    class="flex shrink-0 items-start justify-between gap-4 border-b border-[#E8DED5] bg-[#FFFAF6] px-4 py-4 sm:px-6 dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
+  >
     <div class="min-w-0 flex-1">
       <p class="mb-1 text-xs font-bold text-[#B45217] dark:text-orange-300">
         {{ translation.t('planner.title') }}
       </p>
 
-      <h2 id="planner-manual-heading" class="text-xl font-extrabold leading-snug text-[#17233C] sm:text-2xl dark:text-(--theme-text)">
+      <h2
+        id="planner-manual-heading"
+        class="text-xl font-extrabold leading-snug text-[#17233C] sm:text-2xl dark:text-(--theme-text)"
+      >
         @if (target()?.mode === 'replace') {
           {{ translation.t('planner.manual.replacing') }}
         } @else if (target()?.mode === 'edit') {
@@ -18,12 +23,34 @@
       </h2>
 
       <p class="mt-1 max-w-2xl text-xs leading-relaxed text-gray-600 sm:text-sm dark:text-gray-300">
-        {{ target()?.mode === 'edit' ? translation.t('planner.manual.editing') : translation.t('planner.manual.description') }}
+        {{
+          target()?.mode === 'edit'
+            ? translation.t('planner.manual.editing')
+            : translation.t('planner.manual.description')
+        }}
+      </p>
+      <p role="note" class="mt-2 text-xs leading-relaxed text-[#98603B] dark:text-orange-200">
+        {{ translation.t('planner.demo.notice') }}
       </p>
     </div>
 
-    <button type="button" autofocus [disabled]="state.busy()" (click)="closed.emit()" class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-[#E8DED5] bg-white px-3 py-2 text-sm font-bold text-[#17233C] transition hover:bg-[#F7F0E7] disabled:opacity-50 dark:border-(--theme-border) dark:bg-(--theme-surface) dark:text-(--theme-text)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true">
+    <button
+      type="button"
+      autofocus
+      [disabled]="state.busy()"
+      (click)="closed.emit()"
+      class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-[#E8DED5] bg-white px-3 py-2 text-sm font-bold text-[#17233C] transition hover:bg-[#F7F0E7] disabled:opacity-50 dark:border-(--theme-border) dark:bg-(--theme-surface) dark:text-(--theme-text)"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        class="size-4"
+        aria-hidden="true"
+      >
         <path d="m6 6 12 12M18 6 6 18" />
       </svg>
       {{ translation.t('common.close') }}
@@ -34,8 +61,15 @@
 
   @if (limitReached() || targetLocked()) {
     <div class="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
-      <p role="status" class="rounded-xl bg-amber-50 p-4 text-sm leading-relaxed text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
-        {{ targetLocked() ? translation.t('planner.manual.locked') : translation.t('planner.manual.limitReached') }}
+      <p
+        role="status"
+        class="rounded-xl bg-amber-50 p-4 text-sm leading-relaxed text-amber-900 dark:bg-amber-500/10 dark:text-amber-200"
+      >
+        {{
+          targetLocked()
+            ? translation.t('planner.manual.locked')
+            : translation.t('planner.manual.limitReached')
+        }}
       </p>
     </div>
   } @else if (editingOption(); as option) {
@@ -43,14 +77,23 @@
 
     <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-5">
       @if (state.isValidating()) {
-        <div role="status" class="mb-3 flex items-center gap-3 rounded-xl bg-[#FBF4ED] p-4 text-sm font-semibold text-[#98603B] dark:bg-(--theme-surface-muted) dark:text-orange-200">
-          <span class="size-4 shrink-0 animate-spin rounded-full border-2 border-orange-200 border-t-[#F07A24] motion-reduce:animate-none" aria-hidden="true"></span>
+        <div
+          role="status"
+          class="mb-3 flex items-center gap-3 rounded-xl bg-[#FBF4ED] p-4 text-sm font-semibold text-[#98603B] dark:bg-(--theme-surface-muted) dark:text-orange-200"
+        >
+          <span
+            class="size-4 shrink-0 animate-spin rounded-full border-2 border-orange-200 border-t-[#F07A24] motion-reduce:animate-none"
+            aria-hidden="true"
+          ></span>
           {{ translation.t('planner.workspace.validating') }}
         </div>
       }
 
       @if (editRejected()) {
-        <section role="alert" class="mb-4 space-y-3 rounded-2xl border border-red-200 bg-red-50/40 p-4 dark:border-red-500/30 dark:bg-red-500/5">
+        <section
+          role="alert"
+          class="mb-4 space-y-3 rounded-2xl border border-red-200 bg-red-50/40 p-4 dark:border-red-500/30 dark:bg-red-500/5"
+        >
           <p class="text-sm font-bold text-red-700 dark:text-red-300">
             {{ translation.t('planner.manual.rejected') }}
           </p>
@@ -66,7 +109,11 @@
           @if (rejectedTransitions().length > 0) {
             <div class="space-y-3">
               @for (transition of rejectedTransitions(); track transitionKey(transition)) {
-                <app-planner-transition [transition]="transition" [routeLabel]="routeLabel(transition)" [usesLiveTraffic]="usesLiveTraffic()" />
+                <app-planner-transition
+                  [transition]="transition"
+                  [routeLabel]="routeLabel(transition)"
+                  [usesLiveTraffic]="usesLiveTraffic()"
+                />
               }
             </div>
           }
@@ -93,9 +140,25 @@
     <!-- CATALOG NAVIGATION -->
 
     @if (eventId() !== null && target()?.mode !== 'edit') {
-      <div class="shrink-0 border-b border-[#E8DED5] px-4 py-2 sm:px-6 dark:border-(--theme-border)">
-        <button type="button" [disabled]="state.busy()" (click)="backToEvents()" class="inline-flex min-h-10 items-center gap-2 rounded-xl text-sm font-bold text-[#B93445] hover:text-[#98603B] disabled:opacity-50 dark:text-orange-300">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="size-4 rtl:rotate-180" aria-hidden="true">
+      <div
+        class="shrink-0 border-b border-[#E8DED5] px-4 py-2 sm:px-6 dark:border-(--theme-border)"
+      >
+        <button
+          type="button"
+          [disabled]="state.busy()"
+          (click)="backToEvents()"
+          class="inline-flex min-h-10 items-center gap-2 rounded-xl text-sm font-bold text-[#B93445] hover:text-[#98603B] disabled:opacity-50 dark:text-orange-300"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="size-4 rtl:rotate-180"
+            aria-hidden="true"
+          >
             <path d="m12 5-7 7 7 7M5 12h14" />
           </svg>
           {{ translation.t('planner.manual.backToEvents') }}
@@ -107,8 +170,13 @@
 
     @if (state.optionsLoading()) {
       <div role="status" class="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
-        <p class="mb-4 flex items-center gap-3 text-sm font-medium text-gray-600 dark:text-gray-300">
-          <span class="size-4 shrink-0 animate-spin rounded-full border-2 border-orange-200 border-t-[#F07A24] motion-reduce:animate-none" aria-hidden="true"></span>
+        <p
+          class="mb-4 flex items-center gap-3 text-sm font-medium text-gray-600 dark:text-gray-300"
+        >
+          <span
+            class="size-4 shrink-0 animate-spin rounded-full border-2 border-orange-200 border-t-[#F07A24] motion-reduce:animate-none"
+            aria-hidden="true"
+          ></span>
           {{ translation.t('planner.manual.loading') }}
         </p>
 
@@ -121,7 +189,9 @@
         <app-error-state [message]="translation.t('planner.workspace.error')" (retry)="retry()" />
 
         @for (code of requestErrors() ?? []; track code) {
-          <p class="mt-2 text-sm text-red-700 dark:text-red-300">{{ plannerDisplay.issue(code) }}</p>
+          <p class="mt-2 text-sm text-red-700 dark:text-red-300">
+            {{ plannerDisplay.issue(code) }}
+          </p>
         }
       </div>
     } @else if (response(); as result) {
@@ -135,15 +205,37 @@
             </div>
           }
 
+          @if ((page.hiddenOutsideWindowCount ?? 0) > 0) {
+            <p
+              role="status"
+              class="mb-4 rounded-xl bg-[#FFF1E3] p-3 text-sm leading-relaxed text-[#715545] dark:bg-orange-500/10 dark:text-orange-200"
+            >
+              {{ translation.t('planner.manual.hiddenOutsideWindow') }}
+            </p>
+          }
+
           @if (page.items.length === 0) {
             <div class="py-12 text-center">
-              <span class="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-[#F7F0E7] text-[#98603B] dark:bg-(--theme-surface-muted) dark:text-orange-300">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="size-7" aria-hidden="true">
+              <span
+                class="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-[#F7F0E7] text-[#98603B] dark:bg-(--theme-surface-muted) dark:text-orange-300"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="size-7"
+                  aria-hidden="true"
+                >
                   <circle cx="11" cy="11" r="7" />
                   <path d="m20 20-4-4" />
                 </svg>
               </span>
-              <p class="text-sm text-gray-500 dark:text-gray-400">{{ translation.t('planner.manual.empty') }}</p>
+              <p class="text-sm text-gray-500 dark:text-gray-400">
+                {{ translation.t('planner.manual.empty') }}
+              </p>
             </div>
           } @else {
             <!-- CATALOG CARDS -->
@@ -154,29 +246,59 @@
                 @let age = minimumAge(option);
                 @let issues = optionIssues(option);
 
-                <article class="flex min-w-0 flex-col rounded-2xl border border-[#E8DED5] bg-white p-3 transition-colors hover:border-[#E9AA80] dark:border-(--theme-border) dark:bg-(--theme-surface-raised)">
+                <article
+                  class="flex min-w-0 flex-col rounded-2xl border border-[#E8DED5] bg-white p-3 transition-colors hover:border-[#E9AA80] dark:border-(--theme-border) dark:bg-(--theme-surface-raised)"
+                >
                   <div class="flex min-w-0 items-start gap-3">
-                    <div class="size-20 shrink-0 overflow-hidden rounded-xl bg-[#F7F0E7] sm:size-24 dark:bg-(--theme-surface-muted)">
-                      <img [src]="getImageUrl(option.event.imageUrl)" [alt]="display.title(option.event)" (error)="handleImageError($event)" class="size-full object-cover" loading="lazy" />
+                    <div
+                      class="size-20 shrink-0 overflow-hidden rounded-xl bg-[#F7F0E7] sm:size-24 dark:bg-(--theme-surface-muted)"
+                    >
+                      <img
+                        [src]="getImageUrl(option.event.imageUrl)"
+                        [alt]="display.title(option.event)"
+                        (error)="handleImageError($event)"
+                        class="size-full object-cover"
+                        loading="lazy"
+                      />
                     </div>
 
                     <div class="min-w-0 flex-1">
                       <div class="mb-1.5">
-                        <span class="inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold" [class]="eligibilityState === 'Unavailable'
-                          ? 'bg-gray-100 text-gray-600 dark:bg-(--theme-surface-muted) dark:text-gray-300'
-                          : eligibilityState === 'RequiresInput' || requiresTravelValidation(option)
-                            ? 'bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-200'
-                            : 'bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300'">
+                        <span
+                          class="inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold"
+                          [class]="
+                            eligibilityState === 'Unavailable'
+                              ? 'bg-gray-100 text-gray-600 dark:bg-(--theme-surface-muted) dark:text-gray-300'
+                              : eligibilityState === 'RequiresInput' ||
+                                  requiresTravelValidation(option)
+                                ? 'bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-200'
+                                : 'bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300'
+                          "
+                        >
                           {{ eligibility(option) }}
                         </span>
                       </div>
 
-                      <a [routerLink]="['/events', option.event.id]" class="wrap-break-word text-sm font-extrabold leading-snug text-[#17233C] hover:text-[#B93445] sm:text-base dark:text-(--theme-text) dark:hover:text-orange-300">
+                      <a
+                        [routerLink]="['/events', option.event.id]"
+                        class="wrap-break-word text-sm font-extrabold leading-snug text-[#17233C] hover:text-[#B93445] sm:text-base dark:text-(--theme-text) dark:hover:text-orange-300"
+                      >
                         {{ display.title(option.event) }}
                       </a>
 
-                      <p class="mt-1 flex items-start gap-1.5 text-xs text-gray-500 dark:text-gray-400">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="mt-0.5 size-3.5 shrink-0" aria-hidden="true">
+                      <p
+                        class="mt-1 flex items-start gap-1.5 text-xs text-gray-500 dark:text-gray-400"
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.7"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          class="mt-0.5 size-3.5 shrink-0"
+                          aria-hidden="true"
+                        >
                           <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" />
                           <circle cx="12" cy="10" r="2.5" />
                         </svg>
@@ -188,10 +310,17 @@
                   @if (page.pageUnit === 'Selections') {
                     <!-- SESSION AND PACKAGE -->
 
-                    <div class="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 rounded-xl bg-[#F7F0E7] p-3 dark:bg-(--theme-surface-muted)">
+                    <div
+                      class="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 rounded-xl bg-[#F7F0E7] p-3 dark:bg-(--theme-surface-muted)"
+                    >
                       <div class="min-w-0 space-y-1">
-                        <p class="wrap-break-word text-sm font-bold text-[#17233C] dark:text-(--theme-text)">
-                          {{ plannerDisplay.packageName(option.package) || translation.t('planner.editor.standardTicket') }}
+                        <p
+                          class="wrap-break-word text-sm font-bold text-[#17233C] dark:text-(--theme-text)"
+                        >
+                          {{
+                            plannerDisplay.packageName(option.package) ||
+                              translation.t('planner.editor.standardTicket')
+                          }}
                         </p>
 
                         <p class="text-xs text-gray-600 dark:text-gray-300">
@@ -199,7 +328,10 @@
                         </p>
 
                         @if (option.sessionStart !== null) {
-                          <p dir="ltr" class="text-start text-xs font-semibold text-[#98603B] dark:text-orange-200">
+                          <p
+                            dir="ltr"
+                            class="text-start text-xs font-semibold text-[#98603B] dark:text-orange-200"
+                          >
                             {{ plannerDisplay.time(option.sessionStart) }}
                             @if (option.sessionEnd !== null) {
                               – {{ plannerDisplay.time(option.sessionEnd) }}
@@ -208,25 +340,48 @@
                         }
 
                         <p class="text-xs text-gray-600 dark:text-gray-300">
-                          {{ translation.t('planner.editor.availableQuantity', { value: localeFormat.formatNumber(option.availableQuantity) }) }}
+                          {{
+                            translation.t('planner.editor.availableQuantity', {
+                              value: localeFormat.formatNumber(option.availableQuantity),
+                            })
+                          }}
                         </p>
                       </div>
 
                       <div class="text-end">
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">{{ translation.t('planner.editor.unitPrice') }}</p>
+                        <p class="text-[11px] text-gray-500 dark:text-gray-400">
+                          {{ translation.t('planner.editor.unitPrice') }}
+                        </p>
                         <p class="mt-1 text-sm font-extrabold text-[#B93445] dark:text-orange-300">
-                          {{ option.unitPrice === null ? translation.t('common.notAvailable') : localeFormat.formatCurrency(option.unitPrice, option.currency) }}
+                          {{
+                            option.unitPrice === null
+                              ? translation.t('common.notAvailable')
+                              : localeFormat.formatCurrency(option.unitPrice, option.currency)
+                          }}
                         </p>
                       </div>
                     </div>
                   }
 
                   @if (age !== null) {
-                    <div class="mt-3 flex items-center gap-2 text-xs font-semibold text-[#98603B] dark:text-orange-200">
-                      <span class="rounded-lg bg-[#FFF1E3] px-2 py-1 font-extrabold dark:bg-orange-500/10" dir="ltr">
-                        {{ translation.t('planner.age.badge', { age: localeFormat.formatNumber(age) }) }}
+                    <div
+                      class="mt-3 flex items-center gap-2 text-xs font-semibold text-[#98603B] dark:text-orange-200"
+                    >
+                      <span
+                        class="rounded-lg bg-[#FFF1E3] px-2 py-1 font-extrabold dark:bg-orange-500/10"
+                        dir="ltr"
+                      >
+                        {{
+                          translation.t('planner.age.badge', {
+                            age: localeFormat.formatNumber(age),
+                          })
+                        }}
                       </span>
-                      <span>{{ translation.t('planner.age.minimum', { age: localeFormat.formatNumber(age) }) }}</span>
+                      <span>{{
+                        translation.t('planner.age.minimum', {
+                          age: localeFormat.formatNumber(age),
+                        })
+                      }}</span>
                     </div>
                   }
 
@@ -240,14 +395,37 @@
 
                   <div class="mt-auto pt-3">
                     @if (page.pageUnit === 'Events') {
-                      <button type="button" [disabled]="state.busy() || state.optionsLoading()" (click)="openEvent(option.event.id)" class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#F7F0E7] px-3 py-2 text-sm font-bold text-[#17233C] transition hover:bg-[#FCE4CD] disabled:opacity-50 dark:bg-(--theme-surface-muted) dark:text-(--theme-text)">
+                      <button
+                        type="button"
+                        [disabled]="state.busy() || state.optionsLoading()"
+                        (click)="openEvent(option.event.id)"
+                        class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#F7F0E7] px-3 py-2 text-sm font-bold text-[#17233C] transition hover:bg-[#FCE4CD] disabled:opacity-50 dark:bg-(--theme-surface-muted) dark:text-(--theme-text)"
+                      >
                         {{ translation.t('planner.manual.chooseSelection') }}
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="size-4 rtl:rotate-180" aria-hidden="true">
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.8"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          class="size-4 rtl:rotate-180"
+                          aria-hidden="true"
+                        >
                           <path d="M5 12h14m-6-6 6 6-6 6" />
                         </svg>
                       </button>
                     } @else {
-                      <button type="button" [disabled]="state.busy() || state.optionsLoading() || eligibilityState === 'Unavailable'" (click)="chooseOption(option)" class="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#F07A24] px-3 py-2 text-sm font-bold text-white transition hover:bg-[#D96519] disabled:cursor-not-allowed disabled:opacity-40">
+                      <button
+                        type="button"
+                        [disabled]="
+                          state.busy() ||
+                          state.optionsLoading() ||
+                          eligibilityState === 'Unavailable'
+                        "
+                        (click)="chooseOption(option)"
+                        class="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#F07A24] px-3 py-2 text-sm font-bold text-white transition hover:bg-[#D96519] disabled:cursor-not-allowed disabled:opacity-40"
+                      >
                         {{ translation.t('planner.manual.choose') }}
                       </button>
                     }
@@ -261,16 +439,32 @@
         <!-- FIXED CATALOG PAGINATION -->
 
         @if (page.totalPages > 1) {
-          <nav [attr.aria-label]="translation.t('pagination.label')" class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#E8DED5] bg-white px-4 py-3 sm:justify-center dark:border-(--theme-border) dark:bg-(--theme-surface)">
-            <button type="button" [disabled]="page.pageNumber <= 1 || state.busy() || state.optionsLoading()" (click)="changePage(page.pageNumber - 1)" class="min-h-10 rounded-xl bg-[#F7F0E7] px-4 py-2 text-sm font-bold text-[#17233C] disabled:opacity-40 dark:bg-(--theme-surface-muted) dark:text-(--theme-text)">
+          <nav
+            [attr.aria-label]="translation.t('pagination.label')"
+            class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#E8DED5] bg-white px-4 py-3 sm:justify-center dark:border-(--theme-border) dark:bg-(--theme-surface)"
+          >
+            <button
+              type="button"
+              [disabled]="page.pageNumber <= 1 || state.busy() || state.optionsLoading()"
+              (click)="changePage(page.pageNumber - 1)"
+              class="min-h-10 rounded-xl bg-[#F7F0E7] px-4 py-2 text-sm font-bold text-[#17233C] disabled:opacity-40 dark:bg-(--theme-surface-muted) dark:text-(--theme-text)"
+            >
               {{ translation.t('common.previous') }}
             </button>
 
             <span class="text-sm font-semibold text-gray-600 dark:text-gray-300">
-              {{ localeFormat.formatNumber(page.pageNumber) }} / {{ localeFormat.formatNumber(page.totalPages) }}
+              {{ localeFormat.formatNumber(page.pageNumber) }} /
+              {{ localeFormat.formatNumber(page.totalPages) }}
             </span>
 
-            <button type="button" [disabled]="page.pageNumber >= page.totalPages || state.busy() || state.optionsLoading()" (click)="changePage(page.pageNumber + 1)" class="min-h-10 rounded-xl bg-[#F7F0E7] px-4 py-2 text-sm font-bold text-[#17233C] disabled:opacity-40 dark:bg-(--theme-surface-muted) dark:text-(--theme-text)">
+            <button
+              type="button"
+              [disabled]="
+                page.pageNumber >= page.totalPages || state.busy() || state.optionsLoading()
+              "
+              (click)="changePage(page.pageNumber + 1)"
+              class="min-h-10 rounded-xl bg-[#F7F0E7] px-4 py-2 text-sm font-bold text-[#17233C] disabled:opacity-40 dark:bg-(--theme-surface-muted) dark:text-(--theme-text)"
+            >
               {{ translation.t('common.next') }}
             </button>
           </nav>

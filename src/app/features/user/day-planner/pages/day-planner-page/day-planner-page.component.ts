@@ -308,10 +308,24 @@ export class DayPlannerPageComponent implements OnInit {
       this.manualPanelOpen.set(false);
       this.manualTarget.set(null);
       this.dialogOpener = null;
+      this.validateRestoredDraft();
     });
+
+    this.validateRestoredDraft();
 
     if (this.state.workspaceOpen() && this.state.mode() === 'manual' && !this.state.hasDraft()) {
       this.manualPanelOpen.set(true);
+    }
+  }
+
+  private validateRestoredDraft(): void {
+    if (
+      this.state.workspaceOpen() &&
+      this.state.hasDraft() &&
+      !this.state.hasCurrentPlan() &&
+      !this.state.busy()
+    ) {
+      this.validate();
     }
   }
 

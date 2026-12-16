@@ -21,6 +21,52 @@
       {{ translation.t('nav.explore') }}
     </a>
 
+    <!-- ACADEMIC DEMO AND RECOVERY NOTICES -->
+    <p
+      role="note"
+      class="mb-5 rounded-xl border border-[#E8DED5] bg-[#FFF1E3] px-4 py-3 text-sm leading-relaxed text-[#715545] dark:border-(--theme-border) dark:bg-orange-500/10 dark:text-orange-200"
+    >
+      {{ translation.t('planner.demo.notice') }}
+    </p>
+    @if (state.savedDraftDiscarded()) {
+      <p
+        role="status"
+        class="mb-4 rounded-xl bg-[#F7F0E7] p-3 text-sm text-[#715545] dark:bg-(--theme-surface-muted) dark:text-gray-200"
+      >
+        {{ translation.t('planner.recovery.discarded') }}
+      </p>
+    }
+    @if (state.draftStorageUnavailable()) {
+      <p
+        role="alert"
+        class="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200"
+      >
+        {{ translation.t('planner.recovery.storageUnavailable') }}
+      </p>
+    }
+    @if (!state.basketJournalAvailable()) {
+      <p
+        role="alert"
+        class="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200"
+      >
+        {{ translation.t('planner.recovery.journalUnavailable') }}
+        <a routerLink="/basket" class="font-bold underline">{{
+          translation.t('planner.basket.view')
+        }}</a>
+      </p>
+    }
+    @if (state.uncertainKeys().length > 0 && !state.workspaceOpen()) {
+      <p
+        role="status"
+        class="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200"
+      >
+        {{ translation.t('planner.recovery.uncertain') }}
+        <a routerLink="/basket" class="font-bold underline">{{
+          translation.t('planner.basket.view')
+        }}</a>
+      </p>
+    }
+
     @if (!state.workspaceOpen()) {
       <!-- PLANNING WIZARD -->
 

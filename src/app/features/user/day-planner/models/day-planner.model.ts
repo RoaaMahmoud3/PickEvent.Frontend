@@ -1,4 +1,8 @@
-import type { EventResponse, EventSessionResponse, PackageAvailability } from '../../events/models/event.model';
+import type {
+  EventResponse,
+  EventSessionResponse,
+  PackageAvailability,
+} from '../../events/models/event.model';
 
 // ========================================
 // PLANNING TYPES
@@ -429,6 +433,8 @@ export interface PlannerOptionResponse {
 // ========================================
 
 export interface PlannerOptionsResponse {
+  hiddenOutsideWindowCount?: number;
+
   pageUnit: PlannerPageUnit;
 
   items: PlannerOptionResponse[];

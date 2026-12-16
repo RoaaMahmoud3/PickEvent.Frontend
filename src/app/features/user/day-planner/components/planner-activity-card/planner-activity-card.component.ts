@@ -7,6 +7,7 @@ import { getImageUrl, handleImageError } from '../../../../../shared/helpers/ima
 
 import { EventDisplayService } from '../../../events/services/event-display.service';
 import { DayPlannerDisplayService } from '../../services/day-planner-display.service';
+import { hasDemoDuration } from '../../helpers/day-planner-demo.helper';
 import { PlannerIssuesComponent } from '../planner-issues/planner-issues.component';
 
 import type {
@@ -46,6 +47,8 @@ export class PlannerActivityCardComponent {
 
   protected readonly getImageUrl = getImageUrl;
   protected readonly handleImageError = handleImageError;
+
+  protected readonly demoDuration = computed(() => hasDemoDuration(this.activity()));
 
   protected readonly duration = computed(() =>
     this.stale()

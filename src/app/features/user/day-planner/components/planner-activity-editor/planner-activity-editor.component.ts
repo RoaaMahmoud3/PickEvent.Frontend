@@ -1,10 +1,25 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, OnChanges, output, signal, type SimpleChanges } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  OnChanges,
+  output,
+  signal,
+  type SimpleChanges,
+} from '@angular/core';
 import { TranslationService } from '../../../../../core/services/translation.service';
 import { LocaleFormatService } from '../../../../../core/services/locale-format.service';
 import { EventDisplayService } from '../../../events/services/event-display.service';
 import { DayPlannerDisplayService } from '../../services/day-planner-display.service';
+import { hasDemoDuration } from '../../helpers/day-planner-demo.helper';
 import { PlannerIssuesComponent } from '../planner-issues/planner-issues.component';
-import type { PlannerManualProposalInput, PlannerOptionResponse, PlannerSelection } from '../../models/day-planner.model';
+import type {
+  PlannerManualProposalInput,
+  PlannerOptionResponse,
+  PlannerSelection,
+} from '../../models/day-planner.model';
 
 @Component({
   selector: 'app-planner-activity-editor',
@@ -50,15 +65,23 @@ export class PlannerActivityEditorComponent implements OnChanges {
   protected readonly chosenStart = signal<string | null>(null);
 
   protected readonly current = computed(() => this.proposal() ?? this.option());
+  protected readonly demoDuration = computed(() => hasDemoDuration(this.current()));
 
   protected readonly isFlexible = computed(() => this.option().scheduleType === 'Flexible');
 
-  protected readonly canCustomizeDuration = computed(() => this.isFlexible() && (this.option().isEstimatedDuration || this.proposal()?.isEstimatedDuration === true));
+  protected readonly canCustomizeDuration = computed(
+    () =>
+      this.isFlexible() &&
+      (this.option().isEstimatedDuration || this.proposal()?.isEstimatedDuration === true),
+  );
 
-  protected readonly needsVisitorCategory = computed(() =>
-    !this.current().issues.some(issue => issue.code === 'DayPlanner.InvalidMetadata' && issue.severity === 'Error') &&
-    (this.option().requiredInputs.includes('DayPlanner.VisitorCategoryRequired') ||
-     this.current().requiredInputs.includes('DayPlanner.VisitorCategoryRequired')),
+  protected readonly needsVisitorCategory = computed(
+    () =>
+      !this.current().issues.some(
+        (issue) => issue.code === 'DayPlanner.InvalidMetadata' && issue.severity === 'Error',
+      ) &&
+      (this.option().requiredInputs.includes('DayPlanner.VisitorCategoryRequired') ||
+        this.current().requiredInputs.includes('DayPlanner.VisitorCategoryRequired')),
   );
 
   protected readonly minimumAge = computed(() => {
@@ -71,7 +94,9 @@ export class PlannerActivityEditorComponent implements OnChanges {
     return proposal?.proposalVerified === true ? proposal.placements : [];
   });
 
-  protected readonly selection = computed(() => this.placements().find(item => item.plannedStart === this.chosenStart()) ?? null);
+  protected readonly selection = computed(
+    () => this.placements().find((item) => item.plannedStart === this.chosenStart()) ?? null,
+  );
 
   protected readonly total = computed(() => {
     const selection = this.selection();
@@ -79,31 +104,53 @@ export class PlannerActivityEditorComponent implements OnChanges {
     return selection && price !== null ? selection.quantity * price : null;
   });
 
-  protected readonly visibleIssues = computed(() => this.current().issues.filter(issue =>
-    issue.scope === 'Plan' && issue.code !== 'DayPlanner.AgeConfirmationRequired' &&
-    issue.code !== 'DayPlanner.TravelNotChecked' && issue.code !== 'DayPlanner.VisitorCategoryRequired',
-  ));
+  protected readonly visibleIssues = computed(() =>
+    this.current().issues.filter(
+      (issue) =>
+        issue.scope === 'Plan' &&
+        issue.code !== 'DayPlanner.AgeConfirmationRequired' &&
+        issue.code !== 'DayPlanner.TravelNotChecked' &&
+        issue.code !== 'DayPlanner.VisitorCategoryRequired',
+    ),
+  );
 
   protected readonly preferredUnavailable = computed(() => {
     const preferred = this.request().preferredStart;
-    return preferred !== null && this.placements().length > 0 && !this.placements().some(item => item.plannedStart === preferred);
+    return (
+      preferred !== null &&
+      this.placements().length > 0 &&
+      !this.placements().some((item) => item.plannedStart === preferred)
+    );
   });
 
   protected readonly validInputs = computed(() => {
     const value = this.visitDuration();
     const minutes = Number(value);
-    return !this.canCustomizeDuration() || value === '' || (Number.isInteger(minutes) && minutes >= 1 && minutes <= 1440);
+    return (
+      !this.canCustomizeDuration() ||
+      value === '' ||
+      (Number.isInteger(minutes) && minutes >= 1 && minutes <= 1440)
+    );
   });
 
   protected readonly dirty = computed(() => {
     const previous = this.request();
-    return this.normalizeTime(this.preferredStart()) !== previous.preferredStart ||
+    return (
+      this.normalizeTime(this.preferredStart()) !== previous.preferredStart ||
       this.durationInput() !== previous.visitDurationMinutes ||
-      this.visitorConfirmed() !== previous.confirmVisitorCategory;
+      this.visitorConfirmed() !== previous.confirmVisitorCategory
+    );
   });
 
-  protected readonly canApply = computed(() => !this.disabled() && !this.loading() && !this.dirty() &&
-    this.validInputs() && this.proposal()?.proposalVerified === true && this.selection() !== null);
+  protected readonly canApply = computed(
+    () =>
+      !this.disabled() &&
+      !this.loading() &&
+      !this.dirty() &&
+      this.validInputs() &&
+      this.proposal()?.proposalVerified === true &&
+      this.selection() !== null,
+  );
 
   // ========================================
   // INITIALIZATION
@@ -156,7 +203,8 @@ export class PlannerActivityEditorComponent implements OnChanges {
   }
 
   protected choose(selection: PlannerSelection): void {
-    if (this.disabled() || this.loading() || this.dirty() || !this.placements().includes(selection)) return;
+    if (this.disabled() || this.loading() || this.dirty() || !this.placements().includes(selection))
+      return;
     this.chosenStart.set(selection.plannedStart);
     this.selectionChanged.emit();
   }
@@ -171,7 +219,9 @@ export class PlannerActivityEditorComponent implements OnChanges {
   // ========================================
 
   protected time(value: string | null): string {
-    return value ? this.plannerDisplay.time(this.planDate() + 'T' + value) : this.translation.t('common.notAvailable');
+    return value
+      ? this.plannerDisplay.time(this.planDate() + 'T' + value)
+      : this.translation.t('common.notAvailable');
   }
 
   private durationInput(): number | null {

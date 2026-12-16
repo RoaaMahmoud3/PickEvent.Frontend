@@ -1,4 +1,22 @@
 export const dayPlannerManualEn = {
+  // ========================================
+  // FINAL REFINEMENT
+  // ========================================
+
+  'planner.demo.notice':
+    'Academic demo: dates, availability and marked planning values are simulated. Verified driving destinations may be demo meeting points; routes do not confirm organiser operation or a real booking.',
+  'planner.demo.duration': 'Simulated scheduled duration',
+  'planner.manual.hiddenOutsideWindow':
+    'Some activities or sessions are hidden because their fixed timings fall outside your planning hours. Adjust your planning hours to explore more options.',
+  'planner.recovery.discarded':
+    'Your saved plan has expired or is no longer valid. Start a new plan.',
+  'planner.recovery.storageUnavailable':
+    'Your plan could not be saved or restored on this device. It may be lost if you close or refresh this page.',
+  'planner.recovery.journalUnavailable':
+    'Basket safety storage is unavailable. Adding from the planner is disabled; review your basket before trying again.',
+  'planner.recovery.uncertain':
+    'A previous basket addition could not be confirmed. Review your basket; the planner will not automatically retry it.',
+
   // Manual planning
   'planner.manual.title': 'Make it your own',
   'planner.manual.description': 'Explore activities and build a schedule that suits your day.',
@@ -23,14 +41,14 @@ export const dayPlannerManualEn = {
   'planner.manual.locked': 'Unlock this activity before making changes.',
 
   // Eligibility
-  'planner.manual.Ready': 'Available',
+  'planner.manual.Ready': 'Available in demo',
   'planner.manual.RequiresInput': 'Needs details',
   'planner.manual.Unavailable': 'Unavailable',
 
   // Activity editor
   'planner.editor.title': 'Customize your activity',
   'planner.editor.autoQuantity': 'Calculated booking quantity',
-  'planner.editor.officialDuration': 'Provider duration',
+  'planner.editor.officialDuration': 'Scheduled duration',
   'planner.editor.plannedVisitDuration': 'Estimated visit duration',
   'planner.editor.minutes': '{value} min',
   'planner.editor.preferredStart': 'Preferred start (optional)',
@@ -55,7 +73,7 @@ export const dayPlannerManualEn = {
   'planner.editor.unitPrice': 'Price per booking unit',
   'planner.editor.quantity': 'Booking quantity',
   'planner.editor.suggestedQuantity': 'Suggested quantity: {value}',
-  'planner.editor.availableQuantity': 'Available quantity: {value}',
+  'planner.editor.availableQuantity': 'Demo availability: {value}',
   'planner.editor.start': 'Planned start time',
   'planner.editor.end': 'Planned end time',
   'planner.editor.duration': 'Expected duration',
@@ -97,6 +115,23 @@ export const dayPlannerManualEn = {
 } as const;
 
 export const dayPlannerManualAr: Record<keyof typeof dayPlannerManualEn, string> = {
+  // ========================================
+  // FINAL REFINEMENT
+  // ========================================
+
+  'planner.demo.notice':
+    'عرض جامعي تجريبي: المواعيد والإتاحة وقيم التخطيط المميزة للمحاكاة. بعض نقاط الوصول المتحقق منها للسيارة نقاط لقاء تجريبية، والتحقق من المسار لا يؤكد تشغيل المنظم أو وجود حجز فعلي.',
+  'planner.demo.duration': 'مدة مجدولة للعرض التجريبي',
+  'planner.manual.hiddenOutsideWindow':
+    'تم إخفاء بعض الأنشطة أو الجلسات لأن مواعيدها الثابتة خارج ساعات التخطيط. عدّل ساعات التخطيط لعرض خيارات إضافية.',
+  'planner.recovery.discarded': 'الخطة المحفوظة انتهى موعدها أو لم تعد صالحة. ابدأ خطة جديدة.',
+  'planner.recovery.storageUnavailable':
+    'معرفناش نحفظ أو نسترجع خطتك على الجهاز ده. ممكن تضيع لو قفلت الصفحة أو أعدت تحميلها.',
+  'planner.recovery.journalUnavailable':
+    'تخزين بيانات حماية السلة غير متاح. الإضافة من المخطط متوقفة؛ راجع سلتك قبل المحاولة مرة أخرى.',
+  'planner.recovery.uncertain':
+    'في إضافة سابقة للسلة لم يتم التأكد منها. راجع سلتك؛ المخطط مش هيكرر الإضافة تلقائيًا.',
+
   // Manual planning
   'planner.manual.title': 'رتّب يومك على مزاجك',
   'planner.manual.description': 'اكتشف الأنشطة ورتّب جدول يناسب يومك.',
@@ -119,14 +154,14 @@ export const dayPlannerManualAr: Record<keyof typeof dayPlannerManualEn, string>
   'planner.manual.locked': 'الغي تثبيت النشاط قبل تعديله.',
 
   // Eligibility
-  'planner.manual.Ready': 'متاح',
+  'planner.manual.Ready': 'متاح في العرض التجريبي',
   'planner.manual.RequiresInput': 'محتاج تفاصيل',
   'planner.manual.Unavailable': 'غير متاح',
 
   // Activity editor
   'planner.editor.title': 'ظبط تفاصيل نشاطك',
   'planner.editor.autoQuantity': 'كمية الحجز المحسوبة تلقائيًا',
-  'planner.editor.officialDuration': 'مدة النشاط المحددة من المنظم',
+  'planner.editor.officialDuration': 'المدة المجدولة للنشاط',
   'planner.editor.plannedVisitDuration': 'مدة الزيارة التقديرية',
   'planner.editor.minutes': '{value} دقيقة',
   'planner.editor.preferredStart': 'وقت البداية المفضل (اختياري)',
@@ -150,7 +185,7 @@ export const dayPlannerManualAr: Record<keyof typeof dayPlannerManualEn, string>
   'planner.editor.unitPrice': 'سعر وحدة الحجز',
   'planner.editor.quantity': 'كمية الحجز',
   'planner.editor.suggestedQuantity': 'الكمية المقترحة: {value}',
-  'planner.editor.availableQuantity': 'الكمية المتاحة: {value}',
+  'planner.editor.availableQuantity': 'الكمية المتاحة تجريبيًا: {value}',
   'planner.editor.start': 'وقت بداية النشاط',
   'planner.editor.end': 'وقت نهاية النشاط',
   'planner.editor.duration': 'المدة المتوقعة',

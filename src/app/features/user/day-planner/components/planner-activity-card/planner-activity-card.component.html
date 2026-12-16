@@ -134,6 +134,12 @@
         </span>
       }
 
+      @if (demoDuration()) {
+        <span class="font-semibold text-amber-700 dark:text-amber-300">{{
+          translation.t('planner.demo.duration')
+        }}</span>
+      }
+
       @if (activity().isEstimatedDuration) {
         <span class="text-amber-700 dark:text-amber-300">
           {{ translation.t('planner.timeline.estimated') }}
