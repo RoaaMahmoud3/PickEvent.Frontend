@@ -1,13 +1,10 @@
 import { Component, DestroyRef, inject, OnDestroy, OnInit, signal } from '@angular/core';
-
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-
 import { Router } from '@angular/router';
-
 import { exhaustMap, takeWhile, timer } from 'rxjs';
 
 import { AuthService } from '../../../../auth/services/auth.service';
-
+import { BookingService } from '../../../booking/services/booking.service';
 import { PaymentService } from '../../services/payment.service';
 
 import { UiFeedbackService } from '../../../../../core/services/ui-feedback.service';
@@ -30,13 +27,10 @@ export class PaymentReturnComponent implements OnInit, OnDestroy {
   // ========================================
 
   private readonly paymentService = inject(PaymentService);
-
+  private readonly bookingService = inject(BookingService);
   private readonly router = inject(Router);
-
   private readonly feedback = inject(UiFeedbackService);
-
   private readonly authService = inject(AuthService);
-
   private readonly destroyRef = inject(DestroyRef);
 
   readonly translation = inject(TranslationService);
@@ -46,7 +40,6 @@ export class PaymentReturnComponent implements OnInit, OnDestroy {
   // ========================================
 
   private readonly pageUserId = this.authService.getUserId();
-
   private readonly pageSessionVersion = this.authService.getSessionVersion();
 
   private destroyed = false;
@@ -58,9 +51,7 @@ export class PaymentReturnComponent implements OnInit, OnDestroy {
   readonly state = signal<PaymentReturnState>('checking');
 
   private readonly maxAttempts = 8;
-
   private attempts = 0;
-
   private redirectTimeout?: ReturnType<typeof setTimeout>;
 
   // ========================================
@@ -69,14 +60,11 @@ export class PaymentReturnComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     const storedBookingId = sessionStorage.getItem('paymentBookingId');
-
     const bookingId = Number(storedBookingId);
 
     if (!storedBookingId || !Number.isSafeInteger(bookingId) || bookingId <= 0) {
       sessionStorage.removeItem('paymentBookingId');
-
       this.router.navigate(['/bookings']);
-
       return;
     }
 
@@ -92,7 +80,6 @@ export class PaymentReturnComponent implements OnInit, OnDestroy {
 
     if (this.redirectTimeout !== undefined) {
       clearTimeout(this.redirectTimeout);
-
       this.redirectTimeout = undefined;
     }
   }
@@ -123,7 +110,6 @@ export class PaymentReturnComponent implements OnInit, OnDestroy {
 
   private isFinalFailure(payment: PaymentStatusResponse): boolean {
     const paymentStatus = payment.paymentStatus?.toLowerCase();
-
     const bookingStatus = payment.bookingStatus.toLowerCase();
 
     return paymentStatus === 'failed' || paymentStatus === 'expired' || bookingStatus === 'expired';
@@ -140,8 +126,7 @@ export class PaymentReturnComponent implements OnInit, OnDestroy {
       .pipe(
         takeWhile(() => this.isSameSession()),
 
-        // Never cancel an active verification
-        // just because another timer tick occurs.
+        // Never cancel an active verification because another timer tick occurs.
         exhaustMap(() => this.paymentService.getPaymentStatus(bookingId)),
 
         takeWhile((payment) => {
@@ -192,7 +177,6 @@ export class PaymentReturnComponent implements OnInit, OnDestroy {
   private handlePaymentStatus(payment: PaymentStatusResponse, bookingId: number): void {
     if (this.isSuccessful(payment)) {
       this.handleSuccessfulPayment(payment, bookingId);
-
       return;
     }
 
@@ -205,7 +189,6 @@ export class PaymentReturnComponent implements OnInit, OnDestroy {
       );
 
       this.router.navigate(['/bookings', bookingId]);
-
       return;
     }
 
@@ -227,8 +210,11 @@ export class PaymentReturnComponent implements OnInit, OnDestroy {
 
   private handleSuccessfulPayment(payment: PaymentStatusResponse, bookingId: number): void {
     this.clearStoredBookingId(bookingId);
-
     this.state.set('success');
+
+    // Reconcile only a checkout associated with a planner draft.
+    // A cleanup failure must never invalidate a successful payment.
+    this.refreshPlannerBooking(bookingId);
 
     this.feedback.success(
       this.translation.t('payment.completed'),
@@ -246,11 +232,35 @@ export class PaymentReturnComponent implements OnInit, OnDestroy {
       this.router.navigate(['/basket'], {
         state: {
           paymentSuccess: true,
-
           bookingReference: payment.bookingReference,
         },
       });
     }, 5000);
+  }
+
+  // ========================================
+  // PLANNER RECONCILIATION
+  // ========================================
+
+  private refreshPlannerBooking(bookingId: number): void {
+    if (!this.isSameSession()) {
+      return;
+    }
+
+    this.bookingService
+      .refreshPlannerBooking(bookingId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        error: (error) => {
+          if (!this.isSameSession()) {
+            return;
+          }
+
+          // The confirmed booking remains valid.
+          // Opening its details later can retry draft reconciliation.
+          console.error('Failed to reconcile planner checkout:', error);
+        },
+      });
   }
 
   // ========================================
