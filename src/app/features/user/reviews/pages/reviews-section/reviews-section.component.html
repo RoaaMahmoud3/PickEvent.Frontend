@@ -1,5 +1,5 @@
 <section class="mt-8">
-  <!-- Header -->
+  <!-- HEADER -->
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div>
       <p class="text-xs font-bold uppercase tracking-[0.16em] rtl:tracking-normal text-orange-500">
@@ -20,7 +20,7 @@
     </div>
   </div>
 
-  <!-- Review Form -->
+  <!-- REVIEW FORM -->
   @if (isMyReviewLoading()) {
     <p role="status" class="mt-4 text-sm text-slate-500 dark:text-(--theme-text-muted)">
       {{ translation.t('reviews.checkingOwnReview') }}
@@ -44,7 +44,7 @@
     </div>
   }
 
-  <!-- Reviews -->
+  <!-- REVIEWS -->
   <div class="mt-5">
     @if (isLoading()) {
       <app-skeleton variant="review" [count]="3" />
@@ -70,17 +70,30 @@
       </div>
     } @else {
       <div class="relative px-12 sm:px-14">
-        <!-- Previous Arrow -->
+        <!-- PREVIOUS ARROW -->
         <button
           type="button"
           (click)="scrollReviews('previous')"
           [attr.aria-label]="translation.t('reviews.previous')"
           class="absolute inset-s-0 top-1/2 z-10 flex h-14 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-orange-200 bg-white text-xl font-bold text-orange-500 shadow-sm transition-all duration-200 hover:border-(--orange-3) hover:bg-(--orange-3) hover:text-white hover:shadow-md active:scale-95 dark:border-(--theme-border) dark:bg-(--theme-surface-raised) dark:text-orange-300 dark:hover:border-(--orange-3) dark:hover:bg-(--orange-3) dark:hover:text-white dark:hover:shadow-lg dark:hover:shadow-orange-500/30"
         >
-          <span class="inline-block rtl:-scale-x-100" aria-hidden="true"> ‹ </span>
+          <svg
+            class="h-4 w-4 rtl:rotate-180"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="m15 18-6-6 6-6" />
+          </svg>
         </button>
 
-        <!-- Reviews Scroller -->
+        <!-- REVIEWS SCROLLER -->
         <div
           #reviewsScroller
           class="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-2 scrollbar-none [&::-webkit-scrollbar]:hidden"
@@ -98,19 +111,32 @@
           }
         </div>
 
-        <!-- Next Arrow -->
+        <!-- NEXT ARROW -->
         <button
           type="button"
           (click)="scrollReviews('next')"
           [attr.aria-label]="translation.t('reviews.next')"
           class="absolute inset-e-0 top-1/2 z-10 flex h-14 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-orange-200 bg-white text-xl font-bold text-orange-500 shadow-sm transition-all duration-200 hover:border-(--orange-3) hover:bg-(--orange-3) hover:text-white hover:shadow-md active:scale-95 dark:border-(--theme-border) dark:bg-(--theme-surface-raised) dark:text-orange-300 dark:hover:border-(--orange-3) dark:hover:bg-(--orange-3) dark:hover:text-white dark:hover:shadow-lg dark:hover:shadow-orange-500/30"
         >
-          <span class="inline-block rtl:-scale-x-100" aria-hidden="true"> › </span>
+          <svg
+            class="h-4 w-4 rtl:rotate-180"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="m9 18 6-6-6-6" />
+          </svg>
         </button>
       </div>
     }
 
-    <!-- Pagination -->
+    <!-- PAGINATION -->
     @if (!isLoading() && !reviewsError() && totalPages() > 1) {
       <div class="mt-4 flex justify-center">
         <app-pagination
@@ -123,7 +149,7 @@
   </div>
 </section>
 
-<!-- Delete Review Modal -->
+<!-- DELETE REVIEW MODAL -->
 @if (showDeleteModal()) {
   <div
     class="fixed inset-0 z-100 flex items-center justify-center bg-black/40 px-4 dark:bg-black/70"
@@ -171,7 +197,7 @@
           (click)="confirmDelete()"
           [disabled]="isDeleting()"
           [attr.aria-busy]="isDeleting()"
-          class="cursor-pointer rounded-xl bg-rose-500 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-rose-600 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+          class="cursor-pointer rounded-xl bg-rose-500 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-rose-600 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50 dark:bg-rose-600 dark:hover:bg-rose-500"
         >
           {{ translation.t(isDeleting() ? 'reviews.deleting' : 'reviews.delete') }}
         </button>
